@@ -112,9 +112,8 @@ Validated at startup in `src/config/env.ts`.
 | Distribution | ID | Domain | Aliases | S3 Origin | Serves |
 |---|---|---|---|---|---|
 | **Production** | `E2ZHTJ5XV3DHIV` | `d3bfof98puvj92.cloudfront.net` | `chronas.org`, `*.chronas.org` | `chronas-frontend-new` | New frontend (main site + all subdomains) |
-| **Legacy** | `E3V9JG5DMH4162` | `d2ou8t1mjzx1m7.cloudfront.net` | `old.chronas.org` | `chronas-frontend-937826731833` | Old/classic frontend |
 
-Both distributions use Origin Access Control (OAC) with SigV4 signing. Custom error responses map 403/404 → `index.html` for SPA routing.
+The distribution uses Origin Access Control (OAC) with SigV4 signing. Custom error responses map 403/404 → `index.html` for SPA routing.
 
 ### Security headers and mail/CAA records
 
@@ -127,9 +126,8 @@ Hosted zone: `chronas.org` (ID: `Z005461139KF8GDMY491N`)
 | Record | Type | Target |
 |---|---|---|
 | `chronas.org` | A (alias) | `d3bfof98puvj92.cloudfront.net` (production dist) |
-| `old.chronas.org` | CNAME | `d2ou8t1mjzx1m7.cloudfront.net` (legacy dist) |
 | `www.chronas.org` | CNAME | `d3bfof98puvj92.cloudfront.net` |
-| `api.chronas.org` | A (alias) | API Gateway (`d-hghcknax0i.execute-api.eu-west-1.amazonaws.com`) |
+| `api.chronas.org` | A (alias) | `d24mkpax7rmotx.cloudfront.net` (API distribution `E1KTIK2H0W8J2Q`, managed in `chronas-api`) |
 | **Language subdomains** | CNAME | `d3bfof98puvj92.cloudfront.net` |
 | **Special subdomains** | CNAME | `d3bfof98puvj92.cloudfront.net` |
 
@@ -170,7 +168,6 @@ Workflow at `.github/workflows/deploy-prod.yml`:
 
 - **App:** `https://chronas.org` (served via CloudFront distribution `E2ZHTJ5XV3DHIV`)
 - **API:** `https://api.chronas.org/v1`
-- **Legacy frontend:** `https://old.chronas.org` (served via CloudFront distribution `E3V9JG5DMH4162`)
 
 ## Completion Checklist
 

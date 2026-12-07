@@ -95,7 +95,7 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] Banner is visible on first load with "Welcome to Chronas" text
 - [ ] Dismiss button hides the banner
 - [ ] GitHub link points to `https://github.com/Chronasorg/chronas-frontend/issues`
-- [ ] Classic version link points to `https://old.chronas.org`
+- [ ] No "Classic version" link (old.chronas.org was removed 2026-12-07)
 
 ## 12. Keyboard Accessibility
 

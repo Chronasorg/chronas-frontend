@@ -477,12 +477,13 @@ test.describe('Announcement Banner', () => {
     );
   });
 
-  test('classic version link points to old.chronas.org', async ({ page }) => {
+  test('banner has no link to the removed classic version', async ({ page }) => {
     await page.goto('/');
     await waitForMap(page);
 
-    const link = page.getByRole('link', { name: 'Classic version' });
-    await expect(link).toHaveAttribute('href', 'https://old.chronas.org');
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Classic version' })).toHaveCount(0);
+    await expect(page.locator('a[href*="old.chronas.org"]')).toHaveCount(0);
   });
 });
 

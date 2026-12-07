@@ -18,15 +18,6 @@ export const AnnouncementBanner: React.FC = () => {
       >
         Let us know on GitHub
       </a>
-      {' · '}
-      <a
-        className={styles['link']}
-        href="https://old.chronas.org"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Classic version
-      </a>
       <button
         className={styles['closeButton']}
         onClick={toggleBanner}
