@@ -29,9 +29,9 @@ test.describe('Timeline Component', () => {
       const timeline = page.locator('[data-testid="timeline"]');
       await expect(timeline).toBeVisible();
       
-      // Check that timeline has collapsed height (120px)
+      // Collapsed height is TIMELINE_HEIGHT_COLLAPSED (110px) in Timeline.tsx
       const height = await timeline.evaluate((el) => (el as HTMLElement).offsetHeight);
-      expect(height).toBe(120);
+      expect(height).toBe(110);
     });
 
     test('should display year in data attribute', async ({ page }) => {
@@ -73,14 +73,13 @@ test.describe('Timeline Component', () => {
     test('should toggle expand button aria-label based on state', async ({ page }) => {
       const expandButton = page.locator('[data-testid="expand-button"]');
       
-      // Initially should say "Expand timeline"
-      await expect(expandButton).toHaveAttribute('aria-label', 'Expand timeline');
+      // Labels come from timeline.expandTimeline / timeline.collapseTimeline in en.json
+      await expect(expandButton).toHaveAttribute('aria-label', 'Expand Timeline');
       
       // Click to expand using JavaScript
       await expandButton.evaluate((btn) => (btn as HTMLButtonElement).click());
       
-      // Should now say "Collapse timeline"
-      await expect(expandButton).toHaveAttribute('aria-label', 'Collapse timeline');
+      await expect(expandButton).toHaveAttribute('aria-label', 'Collapse Timeline');
     });
   });
 

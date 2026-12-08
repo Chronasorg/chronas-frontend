@@ -1,20 +1,21 @@
 /**
  * Unit 1: Visual Parity Fixes — E2E Tests
  *
- * Validates the visual parity fixes deployed to the dev environment.
- * Tests run against the deployed CloudFront URL using headless Chromium.
+ * Validates the sidebar, logo, navigation icons and MenuDrawer styling.
+ * Tests run against the local dev server (http://localhost:5173) unless
+ * BASE_URL names another deployment.
  *
  * Stories covered:
  * - US-1.1: Sidebar displays with correct theme styling
  * - US-1.2: Logo displays with correct theme color
- * - US-1.3: Navigation icons match production
+ * - US-1.3: Navigation icons
  * - US-1.4: Loading bar shows during data fetch
  * - US-2.4 partial: MenuDrawer close icon is chevron-left
  */
 
 import { test, expect } from '@playwright/test';
 
-const DEV_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.net';
+const DEV_URL = process.env['BASE_URL'] ?? 'http://localhost:5173';
 
 test.describe('Unit 1: Visual Parity Fixes', () => {
 
@@ -77,8 +78,9 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       const logo = page.getByTestId('sidebar-logo');
       await expect(logo).toBeVisible();
 
+      // The app uses HashRouter, so the link to /info renders as #/info
       const href = await logo.getAttribute('href');
-      expect(href).toBe('/info');
+      expect(href).toBe('#/info');
     });
 
     test('logo SVG has correct fill color for light theme', async ({ page }) => {
@@ -128,15 +130,20 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       await expect(page.getByTestId('nav-item-logout')).toHaveCount(0);
     });
 
-    test('nav icons are 24x24px', async ({ page }) => {
+    test('nav icons are 22px wide in a 22x22 slot', async ({ page }) => {
       await page.goto(DEV_URL, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="nav-item-layers"]', { timeout: 15000 });
 
+      // NavItem.module.css: the icon slot is 22x22 and the icon fills its width
       const layersIcon = page.getByTestId('nav-item-layers').locator('svg');
       const box = await layersIcon.boundingBox();
       expect(box).not.toBeNull();
-      expect(box!.width).toBe(24);
-      expect(box!.height).toBe(24);
+      expect(box!.width).toBe(22);
+
+      const slotBox = await layersIcon.locator('..').boundingBox();
+      expect(slotBox).not.toBeNull();
+      expect(slotBox!.width).toBe(22);
+      expect(slotBox!.height).toBe(22);
     });
   });
 
@@ -181,7 +188,9 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       await page.goto(DEV_URL, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="nav-item-layers"]', { timeout: 15000 });
 
-      await page.getByTestId('nav-item-layers').click();
+      // The Configuration panel shows the MenuDrawer header with the close button
+      // (the Layers panel hides it and has its own header)
+      await page.getByTestId('nav-item-settings').click();
       await page.waitForSelector('[data-testid="menu-drawer"]', { timeout: 5000 });
 
       const closeButton = page.getByTestId('menu-drawer-close');
@@ -211,13 +220,11 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       await page.waitForSelector('[data-testid="menu-drawer"]', { timeout: 5000 });
 
       const drawer = page.getByTestId('menu-drawer');
-      const box = await drawer.boundingBox();
-      expect(box).not.toBeNull();
-      // Should be positioned right of the 50px sidebar
-      expect(box!.x).toBe(50);
+      // The drawer slides in over 280ms; once it rests it is right of the 50px sidebar
+      await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(50);
     });
 
-    test('MenuDrawer width is 300px', async ({ page }) => {
+    test('MenuDrawer width is 320px', async ({ page }) => {
       await page.goto(DEV_URL, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="nav-item-layers"]', { timeout: 15000 });
 
@@ -227,7 +234,7 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       const drawer = page.getByTestId('menu-drawer');
       const box = await drawer.boundingBox();
       expect(box).not.toBeNull();
-      expect(box!.width).toBe(300);
+      expect(box!.width).toBe(320);
     });
 
     test('Escape key closes the MenuDrawer', async ({ page }) => {

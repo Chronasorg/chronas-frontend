@@ -10,14 +10,21 @@
  * - Fit bounds and URL state (Requirements 8.1, 9.4, 9.6)
  *
  * Run with: npm run test:e2e
- * Or for deployed environment: npm run test:deploy
  */
 
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// Get URL from environment or use the dev deployment URL
-const BASE_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.net';
+// Get URL from environment or use the local dev server
+const BASE_URL = process.env['BASE_URL'] ?? 'http://localhost:5173';
+
+/** The part of the MapLibre instance these tests read. */
+interface TestMap {
+  loaded: () => boolean;
+  isMoving: () => boolean;
+}
+
+type MapWindow = Window & { __chronasMap?: TestMap };
 
 /**
  * Helper function to wait for app to fully load
@@ -25,6 +32,34 @@ const BASE_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.n
 async function waitForAppLoad(page: Page, timeout = 15000): Promise<void> {
   await page.waitForSelector('[data-testid="app-shell"]', { timeout });
   await page.waitForTimeout(1000);
+}
+
+/**
+ * Waits until the map has nothing left to draw: style, tiles and GeoJSON
+ * sources are loaded and no zoom or pan animation is running.
+ *
+ * Reads `window.__chronasMap`, which MapView installs in dev and test builds
+ * only. A build without it (production) falls through, and the callers' fixed
+ * waits apply as before. Polled on a timer: frames get sparse while MapLibre
+ * decodes tiles, and a frame-driven predicate would stall with them.
+ */
+async function waitForMapIdle(page: Page): Promise<void> {
+  const hasMapHook = await page
+    .waitForFunction(() => '__chronasMap' in window, undefined, { timeout: 5000, polling: 250 })
+    .then(
+      () => true,
+      () => false
+    );
+  if (!hasMapHook) return;
+
+  await page.waitForFunction(
+    () => {
+      const map = (window as unknown as MapWindow).__chronasMap;
+      return map !== undefined && map.loaded() && !map.isMoving();
+    },
+    undefined,
+    { timeout: 30000, polling: 250 }
+  );
 }
 
 /**
@@ -52,6 +87,7 @@ async function waitForMapLoad(page: Page): Promise<void> {
     await page.waitForSelector('.maplibregl-canvas', { timeout: 15000 });
   }
 
+  await waitForMapIdle(page);
   await page.waitForTimeout(2000);
 }
 
@@ -1090,39 +1126,52 @@ test.describe('Map Interactions Visual Tests', () => {
     await page.waitForTimeout(3000);
 
     const canvasBox = await getMapCanvasBounds(page);
+    expect(canvasBox).not.toBeNull();
     if (!canvasBox) return;
 
-    // Open drawer
-    await page.mouse.click(canvasBox.x + canvasBox.width * 0.5, canvasBox.y + canvasBox.height * 0.4);
-    await page.waitForTimeout(1000);
+    // Open drawer: the canvas centre is the default map centre (37°N 37°E), which is land
+    await page.mouse.click(canvasBox.x + canvasBox.width * 0.5, canvasBox.y + canvasBox.height * 0.5);
 
+    // The drawer stays in the DOM while closed (off-screen, aria-hidden), so wait for its open state
     const rightDrawer = page.locator('[data-testid="right-drawer"]');
-    const isVisible = await rightDrawer.isVisible().catch(() => false);
+    await expect(rightDrawer).toHaveAttribute('aria-hidden', 'false');
+    await expect(page).toHaveURL(/type=area&value=/);
+    await expect
+      .poll(async () => {
+        const drawerBox = await rightDrawer.boundingBox();
+        const viewportWidth = page.viewportSize()?.width ?? 0;
+        return drawerBox !== null && drawerBox.x + drawerBox.width <= viewportWidth + 1;
+      })
+      .toBe(true);
+    await waitForMapIdle(page);
 
-    if (isVisible) {
-      await expect(page).toHaveScreenshot('right-drawer-open.png', {
-        fullPage: false,
-        maxDiffPixelRatio: 0.15,
-      });
-      console.log('   ✅ Right drawer screenshot captured');
-    }
+    await expect(page).toHaveScreenshot('right-drawer-open.png', {
+      fullPage: false,
+      maxDiffPixelRatio: 0.15,
+      // The article is a third-party Wikipedia page: its content and load time vary
+      mask: [page.locator('[data-testid="article-iframe-container"]')],
+    });
+    console.log('   ✅ Right drawer screenshot captured');
   });
 
   test('should capture layers menu open state', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForAppLoad(page);
 
-    const layersButton = page.locator('[data-testid="layers-button"]');
-    if ((await layersButton.count()) > 0) {
-      await layersButton.click();
-      await page.waitForTimeout(500);
+    await waitForMapLoad(page);
 
-      await expect(page).toHaveScreenshot('layers-menu-open.png', {
-        fullPage: false,
-        maxDiffPixelRatio: 0.15,
-      });
-      console.log('   ✅ Layers menu screenshot captured');
-    }
+    // The Layers item of the sidebar opens the menu drawer
+    await page.locator('[data-testid="nav-item-layers"]').click();
+    await expect(page.locator('[data-testid="menu-drawer"]')).toHaveAttribute('aria-hidden', 'false');
+    await expect(page.locator('[data-testid="layers-content"]')).toBeVisible();
+    await expect(page.locator('[data-testid="layer-toggle"]')).toBeVisible();
+    await page.waitForTimeout(500);
+
+    await expect(page).toHaveScreenshot('layers-menu-open.png', {
+      fullPage: false,
+      maxDiffPixelRatio: 0.15,
+    });
+    console.log('   ✅ Layers menu screenshot captured');
   });
 });
 

@@ -1,42 +1,27 @@
 /**
- * Navigation Production Comparison Tests
+ * Navigation Layout Tests
  *
- * Compares the new navigation implementation against the production chronas.org site.
- * These tests help ensure visual parity during migration.
+ * Checks the dimensions, spacing and position of the sidebar and the menu
+ * drawer. The file started as a comparison with the previous chronas.org
+ * frontend; that site was removed on 2026-12-07, so the tests now pin the
+ * layout of this app (Sidebar.module.css, NavItem.module.css,
+ * MenuDrawer.module.css).
  *
  * Requirements: 12.1-12.6, 13.6
- *
- * Note: These tests require the production site to be accessible.
- * They capture baseline screenshots from production for comparison.
  */
 
 import { test, expect } from '@playwright/test';
 
-test.describe('Production Comparison', () => {
-  test.describe('Sidebar Visual Parity', () => {
-    test.skip('capture production sidebar baseline', async ({ page }) => {
-      // Skip by default - run manually to update baselines
-      // This test captures the production sidebar for comparison
-      await page.goto('https://chronas.org');
-      
-      // Wait for the sidebar to load
-      await page.waitForSelector('[data-testid="sidebar-toggle"]', { timeout: 10000 });
-      
-      // Capture the sidebar area
-      const sidebar = page.locator('.leftMenu, [class*="leftMenu"]').first();
-      if (await sidebar.isVisible()) {
-        await expect(sidebar).toHaveScreenshot('production-sidebar-baseline.png');
-      }
-    });
-
+test.describe('Navigation Layout', () => {
+  test.describe('Sidebar Dimensions', () => {
     test('new sidebar matches expected dimensions', async ({ page }) => {
       await page.goto('/');
       
       const sidebar = page.getByTestId('navigation-sidebar');
       const box = await sidebar.boundingBox();
       
-      // Sidebar should be 56px wide (matching legacy)
-      expect(box?.width).toBeCloseTo(56, 5);
+      // The rail is 50px wide; map and timeline offsets depend on this width
+      expect(box?.width).toBe(50);
     });
 
     test('navigation items have correct spacing', async ({ page }) => {
@@ -59,21 +44,23 @@ test.describe('Production Comparison', () => {
 
     test('icon sizes are consistent', async ({ page }) => {
       await page.goto('/');
-      
-      const layersButton = page.getByTestId('nav-item-layers');
-      const icon = layersButton.locator('svg').first();
-      
-      const iconBox = await icon.boundingBox();
-      
-      // Icons should be 24x24 pixels
-      if (iconBox) {
-        expect(iconBox.width).toBeCloseTo(24, 2);
-        expect(iconBox.height).toBeCloseTo(24, 2);
+
+      // Every nav item draws its icon in a 22x22 slot, and the icon fills the slot's width
+      const items = page.locator('[data-testid^="nav-item-"]');
+      await expect(items).toHaveCount(8);
+
+      for (const item of await items.all()) {
+        const slotBox = await item.locator('span').first().boundingBox();
+        const iconBox = await item.locator('svg').boundingBox();
+
+        expect(slotBox?.width).toBe(22);
+        expect(slotBox?.height).toBe(22);
+        expect(iconBox?.width).toBe(22);
       }
     });
   });
 
-  test.describe('Menu Drawer Visual Parity', () => {
+  test.describe('Menu Drawer Dimensions', () => {
     test('drawer has correct width', async ({ page }) => {
       await page.goto('/');
       
@@ -85,8 +72,8 @@ test.describe('Production Comparison', () => {
       
       const box = await drawer.boundingBox();
       
-      // Drawer should be 300px wide (matching legacy)
-      expect(box?.width).toBeCloseTo(300, 10);
+      // Drawer is 320px wide on desktop
+      expect(box?.width).toBe(320);
     });
 
     test('drawer is positioned correctly', async ({ page }) => {
@@ -98,31 +85,34 @@ test.describe('Production Comparison', () => {
       const drawer = page.getByTestId('menu-drawer');
       const sidebar = page.getByTestId('navigation-sidebar');
       
-      const drawerBox = await drawer.boundingBox();
+      await expect(drawer).toBeVisible();
+
       const sidebarBox = await sidebar.boundingBox();
-      
-      // Drawer should be positioned to the right of the sidebar
-      if (drawerBox && sidebarBox) {
-        expect(drawerBox.x).toBeGreaterThanOrEqual(sidebarBox.x + sidebarBox.width - 5);
-      }
+      expect(sidebarBox).not.toBeNull();
+      const sidebarRight = (sidebarBox?.x ?? 0) + (sidebarBox?.width ?? 0);
+
+      // The drawer slides in over 280ms; once it rests it starts at the sidebar's right edge
+      await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(sidebarRight);
     });
 
     test('drawer header displays correct title', async ({ page }) => {
       await page.goto('/');
       
-      // Test layers drawer
+      const drawer = page.getByTestId('menu-drawer');
+
+      // Layers drawer: the title is in the Layers panel's own header
       await page.getByTestId('nav-item-layers').click();
-      let drawer = page.getByTestId('menu-drawer');
-      await expect(drawer).toContainText('Layers');
-      
-      // Close and open collections
-      await page.getByTestId('nav-item-collections').click();
-      drawer = page.getByTestId('menu-drawer');
-      await expect(drawer).toContainText('Collections');
+      await expect(page.getByTestId('layers-header')).toHaveText('Layers');
+
+      // Switch to the Configuration drawer (Collections is disabled)
+      await page.getByTestId('nav-item-settings').click();
+      const title = drawer.getByTestId('menu-drawer-title');
+      await expect(title).toBeVisible();
+      await expect(title).toHaveText('Configuration');
     });
   });
 
-  test.describe('Theme Color Parity', () => {
+  test.describe('Theme Colors', () => {
     test('light theme colors match expected values', async ({ page }) => {
       await page.goto('/');
       
@@ -158,25 +148,6 @@ test.describe('Production Comparison', () => {
       
       // Background should be a dark color
       expect(backgroundColor).toBeTruthy();
-    });
-  });
-
-  test.describe('Documented Differences', () => {
-    /**
-     * This section documents intentional differences from the production site.
-     * These are design decisions made during the migration.
-     */
-    
-    test('documents intentional differences', async ({ page }) => {
-      await page.goto('/');
-      
-      // Document: Using CSS modules instead of inline styles
-      // Document: Using React Router v6 instead of v5
-      // Document: Using Zustand instead of Redux
-      // Document: Using TypeScript for type safety
-      
-      // This test passes to document that differences are intentional
-      expect(true).toBe(true);
     });
   });
 });

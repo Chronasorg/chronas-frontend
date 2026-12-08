@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Playwright config for deployment/remote E2E tests.
- * No webServer — tests run against the deployed CloudFront URL.
+ * No webServer — tests run against the deployed site: production
+ * (https://chronas.org) unless BASE_URL names another deployed origin.
  */
 export default defineConfig({
   testDir: './tests/e2e',
@@ -13,7 +14,7 @@ export default defineConfig({
   reporter: 'html',
   timeout: 60000,
   use: {
-    baseURL: process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.net',
+    baseURL: process.env['BASE_URL'] ?? 'https://chronas.org',
     trace: 'on-first-retry',
   },
   projects: [
