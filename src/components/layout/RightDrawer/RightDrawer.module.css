@@ -15,7 +15,9 @@
 
 .drawer {
   position: fixed;
-  top: 0;
+  /* Start below the announcement banner while it is shown (it is fixed over
+     the top edge and would cover the title and the close button). */
+  top: var(--banner-height, 0px);
   right: 0;
   bottom: 0;
   width: 35%;

@@ -54,6 +54,23 @@
   position: relative;
   /* Enable pointer events for timeline interaction */
   pointer-events: auto;
+  /* Epic items that start before the visible range must not run left over the
+     sidebar and take its clicks. Vertical overflow stays visible. */
+  overflow-x: clip;
+}
+
+/* VisTimelineWrapper pins .vis-timeline to the collapsed height. Expanded, it
+   has to fill the bar: otherwise the axis and the year marker stay in the top
+   110px and stacked epic items are laid out upwards from there, over the map. */
+.expanded .visTimeline :global(.vis-timeline) {
+  height: 100% !important;
+}
+
+/* Expanded, items are stacked. Rows that don't fit stay inside the bar (vis
+   scrolls them with a vertical drag) instead of being drawn over the map. */
+.expanded .visTimeline :global(.vis-panel.vis-center),
+.expanded .visTimeline :global(.vis-panel.vis-left) {
+  overflow: hidden !important;
 }
 
 /* Placeholder content (temporary until sub-components are added) */

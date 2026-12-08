@@ -53,6 +53,33 @@ async function waitForStableTimeline(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Expands the timeline and waits until vis-timeline has taken the expanded
+ * height. It used to stay at the collapsed 110px: the axis and the year marker
+ * filled only the top of the 280px bar and stacked items were drawn over the
+ * map. The heights are asserted here so that cannot come back unnoticed.
+ */
+async function expandTimeline(page: Page): Promise<void> {
+  await page.locator('[data-testid="expand-button"]').click();
+  await expect(page.locator('[data-testid="timeline"]')).toHaveAttribute('data-expanded', 'true');
+  const heights = (): Promise<number[]> =>
+    page.evaluate(() =>
+      ['[data-testid="timeline"]', '.vis-timeline'].map((selector) =>
+        Math.round(document.querySelector(selector)?.getBoundingClientRect().height ?? 0)
+      )
+    );
+  await expect.poll(heights).toEqual([280, 280]);
+  // The item panel fills the bar between the century bar and the axis
+  await expect
+    .poll(() => page.locator('.vis-panel.vis-center').evaluate((el) => el.getBoundingClientRect().height))
+    .toBeGreaterThan(200);
+  // Park the pointer on the banner: over the button its tooltip is part of
+  // the snapshot, and over the map a province tooltip is
+  await page.mouse.move(640, 12);
+  await expect(page.locator('[role="tooltip"][aria-hidden="false"]')).toHaveCount(0);
+  await waitForStableTimeline(page);
+}
+
 test.describe('Timeline Visual Regression', () => {
   test.beforeEach(async ({ page }) => {
     // networkidle: the areas, markers and metadata responses have arrived
@@ -75,9 +102,7 @@ test.describe('Timeline Visual Regression', () => {
 
   test.describe('Expanded State', () => {
     test('should match snapshot in expanded state', async ({ page }) => {
-      // Expand the timeline using JavaScript click
-      await page.locator('[data-testid="expand-button"]').evaluate((btn) => (btn as HTMLButtonElement).click());
-      await page.waitForTimeout(600); // Wait for animation
+      await expandTimeline(page);
 
       const timeline = page.locator('[data-testid="timeline"]');
       await expect(timeline).toHaveScreenshot('timeline-expanded.png');
@@ -171,9 +196,7 @@ test.describe('Timeline Visual Regression', () => {
     });
 
     test('should match full page snapshot with expanded timeline', async ({ page }) => {
-      // Use JavaScript click to bypass pointer event issues
-      await page.locator('[data-testid="expand-button"]').evaluate((btn) => (btn as HTMLButtonElement).click());
-      await page.waitForTimeout(600);
+      await expandTimeline(page);
 
       await expect(page).toHaveScreenshot('full-page-timeline-expanded.png', {
         fullPage: true,

@@ -2,7 +2,8 @@
  * Logo Component
  *
  * Displays the Chronas logo as inline SVG for CSS styling.
- * Links to the /info route when clicked.
+ * A click opens the info dialog on its Welcome tab, like the Help item. There
+ * is no /info route: the href is kept for the link semantics only.
  * Matches production styling (light theme).
  *
  * Production reference: chronas/src/components/menu/Menu.js
@@ -39,11 +40,12 @@ export interface LogoProps {
 }
 
 /**
- * Logo component that displays the Chronas logo and links to /info.
+ * Logo component that displays the Chronas logo and opens the info dialog.
  * Uses inline SVG so CSS can style the fill color for light/dark themes.
  */
 export function Logo({ className, testId }: LogoProps) {
   const { theme } = useUIStore();
+  const openInfoDialog = useUIStore((s) => s.openInfoDialog);
   const themeClass = themeClassMap[theme] ?? 'lightTheme';
 
   const combinedClassName = [
@@ -59,12 +61,11 @@ export function Logo({ className, testId }: LogoProps) {
       className={combinedClassName}
       aria-label="Chronas - Go to info page"
       data-testid={testId}
-      onClick={() => {
-        try {
-          localStorage.setItem('chs_info_section', 'welcome');
-        } catch {
-          // Ignore localStorage errors
-        }
+      onClick={(event) => {
+        // Without this the router follows /info, finds no route and sends the
+        // user back to the map: the logo did nothing.
+        event.preventDefault();
+        openInfoDialog('welcome');
       }}
     >
       <svg

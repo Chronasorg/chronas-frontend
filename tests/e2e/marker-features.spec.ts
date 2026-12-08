@@ -5,10 +5,9 @@
  * - Marker limit slider affects marker count
  * - Marker clustering switch
  *
- * The clustering tests cover the switch and its state. They do not assert that
- * the map draws clusters: with the switch on, the map currently keeps drawing
- * single markers (the `cluster` prop of the markers <Source> is not applied to
- * the existing MapLibre source).
+ * The clustering tests cover the switch, its state, and that the map really
+ * draws clusters while it is on (it once changed nothing: the `cluster` prop of
+ * the markers <Source> was not applied to the existing MapLibre source).
  *
  * Requirements: 4.2, 5.2 (production-parity-fixes)
  *
@@ -28,6 +27,7 @@ const DETAIL_LEVEL_MARKER_LIMITS = [2000, 5000, 10000];
 /** The part of the MapLibre instance (window.__chronasMap, dev build only) these tests read. */
 interface MapHandle {
   getSource: (id: string) => { serialize: () => { data?: unknown } } | undefined;
+  queryRenderedFeatures: (options: { layers: string[] }) => unknown[];
   isMoving: () => boolean;
   areTilesLoaded: () => boolean;
 }
@@ -287,6 +287,35 @@ test.describe('Marker Clustering Toggle Tests', () => {
     // The switch also works from the keyboard
     await toggle.press('Space');
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('should draw clusters on the map while clustering is on', async ({ page }) => {
+    await loadApp(page);
+    await openLayersMenu(page);
+
+    const rendered = (layer: string): Promise<number> =>
+      page.evaluate(
+        (id) => (window as MapWindow).__chronasMap?.queryRenderedFeatures({ layers: [id] }).length ?? -1,
+        layer
+      );
+
+    // Off: single markers, no cluster circles
+    const toggle = clusterSwitch(page);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(() => rendered('markers-layer')).toBeGreaterThan(0);
+    expect(await rendered('clusters')).toBe(0);
+    const singleMarkers = await rendered('markers-layer');
+
+    // On: cluster circles appear and take most single markers with them
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => rendered('clusters')).toBeGreaterThan(0);
+    await expect.poll(() => rendered('markers-layer')).toBeLessThan(singleMarkers);
+
+    // Off again: back to single markers
+    await toggle.click();
+    await expect.poll(() => rendered('clusters')).toBe(0);
+    await expect.poll(() => rendered('markers-layer')).toBeGreaterThan(0);
   });
 
   test('should persist clustering state during navigation', async ({ page }) => {

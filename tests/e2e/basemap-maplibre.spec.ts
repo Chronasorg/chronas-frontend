@@ -1877,6 +1877,28 @@ test.describe('Basemap: attribution', () => {
 
     expect(covering, 'something is painted over the attribution credits').toEqual([]);
   });
+
+  test('credits move above the timeline when it is expanded', async ({ page }) => {
+    await gotoMap(page);
+
+    await page.locator('[data-testid="expand-button"]').click();
+    const timeline = page.locator('[data-testid="timeline"]');
+    await expect(timeline).toHaveAttribute('data-expanded', 'true');
+
+    // The expanded bar is 280px high with a dark gradient. The credits used to
+    // stay 114px from the bottom, inside it and dimmed; they have to end above
+    // the bar (the offset animates with it).
+    const gap = (): Promise<number> =>
+      page.evaluate(() => {
+        const credits = document.querySelector('.maplibregl-ctrl-attrib')?.getBoundingClientRect();
+        const bar = document.querySelector('[data-testid="timeline"]')?.getBoundingClientRect();
+        if (!credits || !bar) return Number.NaN;
+        return Math.round(bar.top - credits.bottom);
+      });
+    await expect.poll(async () => (await timeline.boundingBox())?.height).toBe(280);
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    await expect(page.locator('.maplibregl-ctrl-attrib')).toBeVisible();
+  });
 });
 
 // ---------------------------------------------------------------------------

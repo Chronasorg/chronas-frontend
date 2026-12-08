@@ -319,7 +319,7 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
         )}
       </div>
 
-      {/* Advanced section - hidden visually but accessible for tests */}
+      {/* Advanced section: basemap and province borders */}
       <div className={styles['hiddenSection']} data-testid="advanced-section">
         <button type="button" className={styles['cardHeaderBtn']} onClick={() => setAdvancedExpanded(!advancedExpanded)}
           aria-expanded={advancedExpanded} aria-controls="advanced-section-content" data-testid="advanced-section-toggle">

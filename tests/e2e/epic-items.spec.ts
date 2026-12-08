@@ -324,12 +324,10 @@ test.describe('Epic Click Opens Right Drawer Tests', () => {
     await clickEpicItem(page);
     await expectRightDrawer(page, 'open');
 
-    // The announcement banner is a fixed strip over the top 30 px of the page
-    // and lies over the upper half of the drawer's close button, centre
-    // included. Dismiss it first, as a user has to.
-    await page.getByRole('button', { name: 'Dismiss banner' }).click();
-    await expect(page.getByRole('banner')).toBeHidden();
-
+    // The announcement banner is a fixed strip over the top of the page. The
+    // drawer starts below it, so the close button is clickable with the banner
+    // still shown (the banner once covered the button's centre).
+    await expect(page.getByRole('banner')).toBeVisible();
     await page.locator('[data-testid="right-drawer-close"]').click();
 
     await expectRightDrawer(page, 'closed');
@@ -401,6 +399,31 @@ test.describe('Epic Type Filtering Tests', () => {
     // Enabling the type again brings them back
     await epicCheckbox(page, 'empire').check();
     await expect(empireItems).toHaveCount(initialEmpireCount);
+  });
+
+  test('should show each type\'s own items: Wars shows wars, Empires shows empires', async ({ page }) => {
+    // "Wars" once showed nothing and the wars appeared under "Other": the
+    // API's subtype for wars (ew) was not mapped to the war type.
+    const cases = [
+      { type: 'war', subtypeClass: 'timelineItem_ew' },
+      { type: 'empire', subtypeClass: 'timelineItem_ei' },
+    ] as const;
+    for (const { type, subtypeClass } of cases) {
+      // A new document each time: the epics parameter is read when the app starts
+      await page.goto('about:blank');
+      await loadApp(page, 1000, `epics=${type}`);
+      const items = page.locator(EPIC_ITEM);
+      await expect(items.first()).toBeVisible({ timeout: 20_000 });
+      const total = await items.count();
+      expect(total).toBeGreaterThan(0);
+      await expect(page.locator(`${EPIC_ITEM}.${subtypeClass}`)).toHaveCount(total);
+    }
+
+    // No war is left for "Other"
+    await page.goto('about:blank');
+    await loadApp(page, 1000, 'epics=other');
+    await expect(page.locator('[data-testid="vis-timeline"]')).toBeVisible();
+    await expect(page.locator(`${EPIC_ITEM}.timelineItem_ew`)).toHaveCount(0);
   });
 
   test('should have Check All / Uncheck All buttons for epic filters', async ({ page }) => {
@@ -555,11 +578,6 @@ test.describe('Epic Items Visual Regression Tests', () => {
 
   test('should capture right drawer with epic content', async ({ page }) => {
     await loadAppWithEpics(page);
-
-    // The announcement banner lies over the drawer's header; capture the drawer
-    // without it
-    await page.getByRole('button', { name: 'Dismiss banner' }).click();
-    await expect(page.getByRole('banner')).toBeHidden();
 
     const epic = await clickEpicItem(page);
     await expectRightDrawer(page, 'open');

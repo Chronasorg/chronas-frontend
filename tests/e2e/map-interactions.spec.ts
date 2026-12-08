@@ -368,41 +368,27 @@ test.describe('Province Click and Right Drawer Tests', () => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForAppLoad(page);
     await waitForMapLoad(page);
-    await page.waitForTimeout(3000);
+    await waitForMapIdle(page);
 
     const box = await getMapCanvasBounds(page);
+    expect(box).not.toBeNull();
     if (!box) return;
 
-    // Open drawer
-    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.4);
-    await page.waitForTimeout(1000);
-
+    // Open the drawer: the canvas centre is the default map centre (37°N 37°E), which is land.
+    // The drawer stays in the DOM while closed (off-screen, aria-hidden), so its
+    // open state is read from aria-hidden, not from visibility.
+    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
     const rightDrawer = page.locator('[data-testid="right-drawer"]');
-    const isVisible = await rightDrawer.isVisible().catch(() => false);
+    await expect(rightDrawer).toHaveAttribute('aria-hidden', 'false');
+    await expect(page).toHaveURL(/type=area&value=/);
 
-    if (isVisible) {
-      // Click close button
-      const closeButton = page.locator('[data-testid="drawer-close-button"]');
-      const hasCloseButton = (await closeButton.count()) > 0;
+    // The announcement banner is still shown. The drawer starts below it, so the
+    // close button takes the click (the banner once covered the button's centre).
+    await expect(page.getByRole('banner')).toBeVisible();
+    await page.locator('[data-testid="right-drawer-close"]').click();
 
-      if (hasCloseButton) {
-        await closeButton.click();
-        await page.waitForTimeout(500);
-
-        // Verify drawer is closed
-        const stillVisible = await rightDrawer.isVisible().catch(() => false);
-        if (!stillVisible) {
-          console.log('   ✅ Drawer closed on close button click');
-        }
-
-        // Verify URL is cleared
-        const url = page.url();
-        const hasType = url.includes('type=');
-        if (!hasType) {
-          console.log('   ✅ URL cleared after drawer close');
-        }
-      }
-    }
+    await expect(rightDrawer).toHaveAttribute('aria-hidden', 'true');
+    await expect(page).not.toHaveURL(/[?&](type|value)=/);
   });
 
   test('should close drawer on Escape key', async ({ page }) => {
@@ -988,14 +974,15 @@ test.describe('Map Width Adjustment Tests', () => {
     await page.waitForTimeout(1000);
 
     const rightDrawer = page.locator('[data-testid="right-drawer"]');
-    const drawerOpen = await rightDrawer.isVisible().catch(() => false);
+    // The drawer stays in the DOM while closed, so "visible" says nothing here
+    const drawerOpen = (await rightDrawer.getAttribute('aria-hidden')) === 'false';
 
     if (drawerOpen) {
       const mapContainer = page.locator('[data-testid="map-container"], .maplibregl-map').first();
       const widthWithDrawer = (await mapContainer.boundingBox())?.width ?? 0;
 
       // Close drawer
-      const closeButton = page.locator('[data-testid="drawer-close-button"]');
+      const closeButton = page.locator('[data-testid="right-drawer-close"]');
       if ((await closeButton.count()) > 0) {
         await closeButton.click();
         await page.waitForTimeout(500);

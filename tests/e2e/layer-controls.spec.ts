@@ -144,13 +144,15 @@ async function openLayersMenu(page: Page): Promise<void> {
 /**
  * Expands the Advanced section of the Layers drawer.
  *
- * The section is the last one in the drawer and ends up underneath the timeline,
- * which takes pointer events there, so it is operated with the keyboard.
+ * The section is the last one in the drawer. The drawer's scroll area ends
+ * above the timeline, so it is operated with the mouse (it once ended up
+ * underneath the timeline, which took the pointer events there).
  */
 async function expandAdvancedSection(page: Page): Promise<void> {
   const advancedToggle = page.locator('[data-testid="advanced-section-toggle"]');
   if ((await advancedToggle.getAttribute('aria-expanded')) !== 'true') {
-    await advancedToggle.press('Enter');
+    await advancedToggle.scrollIntoViewIfNeeded();
+    await advancedToggle.click();
   }
   await expect(advancedToggle).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('[data-testid="advanced-section-content"]')).toBeVisible();
@@ -272,11 +274,11 @@ test.describe('Province Borders Toggle Tests', () => {
     const bordersSwitch = provinceBordersSwitch(page);
     await expect(bordersSwitch).toHaveAttribute('aria-checked', 'true');
 
-    await bordersSwitch.press('Space');
+    await bordersSwitch.click();
     await expect(bordersSwitch).toHaveAttribute('aria-checked', 'false');
     await expect.poll(() => getProvinceBorderVisibility(page)).toBe('none');
 
-    await bordersSwitch.press('Space');
+    await bordersSwitch.click();
     await expect(bordersSwitch).toHaveAttribute('aria-checked', 'true');
     await expect.poll(() => getProvinceBorderVisibility(page)).toBe('visible');
   });
@@ -296,7 +298,7 @@ test.describe('Province Borders Toggle Tests', () => {
     });
 
     // Switch off to hide borders
-    await bordersSwitch.press('Space');
+    await bordersSwitch.click();
     await expect(bordersSwitch).toHaveAttribute('aria-checked', 'false');
     await expect.poll(() => getProvinceBorderVisibility(page)).toBe('none');
     await settleForScreenshot(page);
@@ -336,7 +338,7 @@ test.describe('Combined Layer Controls Tests', () => {
     const basemapSelect = page.locator('[data-testid="basemap-select"]');
     await basemapSelect.selectOption('none');
     const bordersSwitch = provinceBordersSwitch(page);
-    await bordersSwitch.press('Space');
+    await bordersSwitch.click();
     await expect(bordersSwitch).toHaveAttribute('aria-checked', 'false');
 
     // Navigate to a different year

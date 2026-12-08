@@ -132,7 +132,15 @@ function VisTimelineWrapperComponent(
     timeline.on('rangechanged', handleRangeChanged);
     timeline.on('mouseMove', handleMouseMove);
     const customTimeIds = customTimeIdsRef.current;
+    // The bar animates between its collapsed and expanded height. vis only
+    // re-measures once a second, so redraw as the container changes size:
+    // otherwise the item panel keeps its old height for a moment.
+    const resizeObserver = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => { timeline.redraw(); });
+    resizeObserver?.observe(containerRef.current);
     return () => {
+      resizeObserver?.disconnect();
       timeline.off('click', handleClick);
       timeline.off('rangechange', handleRangeChange);
       timeline.off('rangechanged', handleRangeChanged);

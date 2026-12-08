@@ -4,6 +4,8 @@
  * Requirements: 4.1, 4.2, 4.3
  */
 
+import { useState } from 'react';
+import type React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ToggleSwitch } from './ToggleSwitch';
@@ -90,6 +92,47 @@ describe('ToggleSwitch', () => {
     fireEvent.keyDown(toggle, { key: ' ' });
     
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  // The Layers panel wraps a switch in a <label>. A click on the switch used to
+  // be forwarded by the label to the hidden checkbox as well, toggling twice.
+  describe('inside a label', () => {
+    const Labelled: React.FC<{ onChange: (checked: boolean) => void }> = ({ onChange }) => {
+      const [checked, setChecked] = useState(true);
+      return (
+        <label data-testid="row">
+          <span>Show Provinces</span>
+          <ToggleSwitch
+            checked={checked}
+            onChange={(next) => {
+              setChecked(next);
+              onChange(next);
+            }}
+            label="Show province borders"
+          />
+        </label>
+      );
+    };
+
+    it('toggles once when the switch is clicked', () => {
+      const onChange = vi.fn();
+      render(<Labelled onChange={onChange} />);
+
+      fireEvent.click(screen.getByRole('switch'));
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('toggles once when the label text is clicked', () => {
+      const onChange = vi.fn();
+      render(<Labelled onChange={onChange} />);
+
+      fireEvent.click(screen.getByText('Show Provinces'));
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+    });
   });
 
   it('uses custom testId', () => {

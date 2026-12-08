@@ -482,27 +482,51 @@ test.describe('Epic Items Display Tests', () => {
   });
 
   test('should display timeline with epic items when expanded', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
+    // Epic types are off by default: switch them on through the URL
+    await page.goto(`${BASE_URL}/#/?year=1000&epics=war,empire,person,other`, { waitUntil: 'networkidle' });
     await waitForAppLoad(page);
-    
-    // Expand timeline
-    const expandButton = page.locator('[data-testid="expand-button"]').first();
-    await expandButton.evaluate((btn) => (btn as HTMLButtonElement).click());
-    await page.waitForTimeout(600);
-    
-    // Check for vis-timeline
-    const visTimeline = page.locator('[data-testid="vis-timeline"]').first();
-    const isVisible = await visTimeline.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      // Take screenshot of expanded timeline with epics
-      await expect(page).toHaveScreenshot('timeline-expanded-with-epics.png', {
-        fullPage: false,
-        maxDiffPixelRatio: 0.15,
+
+    await page.locator('[data-testid="expand-button"]').first().click();
+    await expect(page.locator('[data-testid="timeline"]')).toHaveAttribute('data-expanded', 'true');
+
+    // Expanded, vis-timeline fills the 280px bar and the stacked items stay
+    // inside it. (It used to stay 110px high, with most items drawn over the map.)
+    const layout = (): Promise<{ barTop: number; barBottom: number; vis: number; panelTop: number; panelBottom: number; overflow: string; items: number }> =>
+      page.evaluate(() => {
+        const rect = (selector: string): DOMRect | undefined => document.querySelector(selector)?.getBoundingClientRect();
+        const bar = rect('[data-testid="timeline"]');
+        const panel = rect('.vis-panel.vis-center');
+        const panelElement = document.querySelector('.vis-panel.vis-center');
+        return {
+          barTop: Math.round(bar?.top ?? 0),
+          barBottom: Math.round(bar?.bottom ?? 0),
+          vis: Math.round(rect('.vis-timeline')?.height ?? 0),
+          panelTop: Math.round(panel?.top ?? 0),
+          panelBottom: Math.round(panel?.bottom ?? 0),
+          overflow: panelElement ? getComputedStyle(panelElement).overflow : '',
+          items: document.querySelectorAll('.vis-item.epic-item').length,
+        };
       });
-      console.log('   ✅ Timeline expanded with epic items');
-    } else {
-      console.log('   ⚠️ Vis-timeline not visible');
-    }
+    await expect.poll(async () => (await layout()).vis).toBe(280);
+    await expect
+      .poll(async () => {
+        const { panelTop, panelBottom } = await layout();
+        return panelBottom - panelTop;
+      })
+      .toBeGreaterThan(200);
+    const { barTop, barBottom, panelTop, panelBottom, overflow, items } = await layout();
+    expect(items).toBeGreaterThan(0);
+    expect(overflow).toBe('hidden');
+    expect(panelTop).toBeGreaterThanOrEqual(barTop);
+    expect(panelBottom).toBeLessThanOrEqual(barBottom);
+
+    // Park the pointer on the banner: over the button its tooltip is part of
+    // the snapshot, and over the map a province tooltip is
+    await page.mouse.move(640, 12);
+    await waitForStableTimeline(page);
+    await expect(page).toHaveScreenshot('timeline-expanded-with-epics.png', {
+      fullPage: false,
+      maxDiffPixelRatio: 0.01,
+    });
   });
 });

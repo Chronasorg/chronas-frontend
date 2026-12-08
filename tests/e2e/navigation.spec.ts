@@ -41,9 +41,11 @@ test.describe('Navigation', () => {
   });
 
   test.describe('Navigation Links', () => {
-    test('should navigate to /info when logo is clicked', async ({ page }) => {
+    test('should open the info dialog when the logo is clicked', async ({ page }) => {
+      // There is no /info route; the logo opens the dialog the Help item opens.
       await page.getByTestId('sidebar-logo').click();
-      await expect(page).toHaveURL(/\/info/);
+      await expect(page.getByTestId('info-dialog')).toBeVisible();
+      await expect(page).not.toHaveURL(/\/info/);
     });
 
     test('should keep Discover disabled and not navigate when it is clicked', async ({ page }) => {

@@ -57,6 +57,10 @@ import {
 } from './MapView.utils';
 
 /** Icon dimensions from production properties.js */
+/** Marker clustering: stop clustering above this zoom, and the cluster radius in px. */
+const MARKER_CLUSTER_MAX_ZOOM = 14;
+const MARKER_CLUSTER_RADIUS = 50;
+
 const ICON_WIDTH = 135;
 const ICON_HEIGHT = 127;
 
@@ -930,6 +934,27 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   }, [labelNameMode, isLoaded, basemap, styleVersion]);
 
   /**
+   * Apply the Cluster Markers switch to the live source. react-map-gl only
+   * calls setData() when a mounted geojson <Source> changes, so its `cluster`
+   * prop takes effect once, when the source is created: without this the
+   * switch changed nothing on the map until a reload.
+   */
+  useEffect(() => {
+    const map = mapRef.current?.getMap();
+    if (!map || !isLoaded) return;
+    // Typed loosely: the unit tests mock the map without this method.
+    const source = map.getSource('markers') as Partial<Pick<GeoJSONSource, 'setClusterOptions'>> | undefined;
+    if (typeof source?.setClusterOptions !== 'function') return;
+    try {
+      void Promise.resolve(
+        source.setClusterOptions({ cluster: clusterMarkers, clusterMaxZoom: MARKER_CLUSTER_MAX_ZOOM, clusterRadius: MARKER_CLUSTER_RADIUS })
+      ).catch(() => undefined);
+    } catch {
+      // Source is being replaced by a style swap; the new one gets the prop.
+    }
+  }, [clusterMarkers, isLoaded, styleVersion]);
+
+  /**
    * Keep the world round.
    *
    * Chronas has never asked for a globe in code — the round world came from
@@ -1671,8 +1696,8 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
           type="geojson" 
           data={markersGeoJSON}
           cluster={clusterMarkers}
-          clusterMaxZoom={14}
-          clusterRadius={50}
+          clusterMaxZoom={MARKER_CLUSTER_MAX_ZOOM}
+          clusterRadius={MARKER_CLUSTER_RADIUS}
         >
           {/* Cluster circles layer */}
           {/* Requirement 5.2: THE MapView SHALL group nearby markers into clusters */}
