@@ -22,6 +22,7 @@ import {
   LayersIcon,
   DiscoverIcon,
   RandomIcon,
+  SearchIcon,
   SettingsIcon,
   SupportIcon,
   CollectionsIcon,
@@ -33,7 +34,15 @@ import {
  * Action types for navigation items that don't navigate to a route.
  */
 export type NavAction =
-  'layers' | 'collections' | 'random' | 'settings' | 'help' | 'info' | 'play' | 'support';
+  | 'layers'
+  | 'collections'
+  | 'random'
+  | 'search'
+  | 'settings'
+  | 'help'
+  | 'info'
+  | 'play'
+  | 'support';
 
 /**
  * Navigation item configuration interface.
@@ -59,7 +68,7 @@ export interface NavItemConfig {
  * Navigation items configuration.
  * Defines all items in the sidebar with their properties.
  * Order matches production (https://chronas.org):
- * Top: Layers, Discover, Random, Settings
+ * Top: Layers, Discover, Random, Search (issue #24), Settings
  * Bottom: Support, Collections, Play, Help
  */
 export const NAV_ITEMS: NavItemConfig[] = [
@@ -85,6 +94,13 @@ export const NAV_ITEMS: NavItemConfig[] = [
     action: 'random',
     section: 'top',
     disabled: true,
+  },
+  {
+    id: 'search',
+    icon: <SearchIcon />,
+    label: 'Search',
+    action: 'search',
+    section: 'top',
   },
   {
     id: 'settings',
