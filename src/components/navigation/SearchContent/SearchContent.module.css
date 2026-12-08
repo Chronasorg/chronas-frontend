@@ -260,6 +260,37 @@
   font-style: normal;
 }
 
+/* Phones (the mobile layout of #62): the drawer overlays the map beside the
+ * rail. 44px tap targets, and a 16px input so iOS Safari does not zoom the
+ * page when the field gets focus. */
+@media (max-width: 767px) {
+  .banner {
+    padding: 14px 10px 12px 22px;
+  }
+
+  .bannerClose button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .input {
+    min-height: 44px;
+    padding-right: 48px;
+    font-size: 16px;
+  }
+
+  .clearButton {
+    right: 22px;
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+
+  .resultItem {
+    min-height: 44px;
+  }
+}
+
 /* Dark theme */
 [data-theme='dark'] .searchContent {
   background: #1e1c1a;

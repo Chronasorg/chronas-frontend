@@ -1,10 +1,21 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { SearchContent } from './SearchContent';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
+import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
+
+/** jsdom has no matchMedia; this makes useIsMobile() report a phone-sized viewport. */
+function stubPhoneViewport(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === MOBILE_MEDIA_QUERY,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
 
 function provinceFeature(name: string, lng = 10, lat = 20): Feature<Polygon | MultiPolygon> {
   return {
@@ -66,6 +77,10 @@ describe('SearchContent', () => {
     useTimelineStore.setState({ selectedYear: 1453 });
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('renders the input with placeholder and a hint', () => {
     render(<SearchContent />);
     expect(screen.getByTestId('search-input')).toBeInTheDocument();
@@ -124,5 +139,51 @@ describe('SearchContent', () => {
     render(<SearchContent onClose={onClose} />);
     fireEvent.click(screen.getByTestId('search-close-button'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('desktop: the drawer stays open after a selection', () => {
+    it('does not call onClose when a province or a marker is selected', () => {
+      const onClose = vi.fn();
+      render(<SearchContent onClose={onClose} />);
+      fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'rome' } });
+      fireEvent.click(screen.getByTestId('search-province-Rome'));
+      fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'sack' } });
+      fireEvent.click(screen.getByTestId('search-marker-m1'));
+      expect(flyTo).toHaveBeenCalledTimes(2);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('phones: the drawer covers the map, so it closes after a selection', () => {
+    beforeEach(() => {
+      stubPhoneViewport();
+    });
+
+    it('closes after flying to a province', () => {
+      const onClose = vi.fn();
+      render(<SearchContent onClose={onClose} />);
+      fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'rome' } });
+      fireEvent.click(screen.getByTestId('search-province-Rome'));
+      expect(selectProvince).toHaveBeenCalledWith('Rome');
+      expect(flyTo).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(openRightDrawer).not.toHaveBeenCalled();
+    });
+
+    it('closes after flying to a marker', () => {
+      const onClose = vi.fn();
+      render(<SearchContent onClose={onClose} />);
+      fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'sack' } });
+      fireEvent.click(screen.getByTestId('search-marker-m1'));
+      expect(flyTo).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('works without an onClose handler', () => {
+      render(<SearchContent />);
+      fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'rome' } });
+      fireEvent.click(screen.getByTestId('search-province-Rome'));
+      expect(flyTo).toHaveBeenCalledTimes(1);
+    });
   });
 });

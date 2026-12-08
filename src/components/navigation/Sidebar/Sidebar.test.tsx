@@ -4,12 +4,13 @@
  * Tests for sidebar rendering, navigation items, and responsive behavior.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { Sidebar } from './Sidebar';
 import { useUIStore } from '../../../stores/uiStore';
 import { useNavigationStore } from '../../../stores/navigationStore';
+import { MOBILE_MEDIA_QUERY } from '../../../hooks/useIsMobile';
 
 // Mock the stores
 vi.mock('../../../stores/uiStore', () => ({
@@ -101,11 +102,39 @@ describe('Sidebar', () => {
         </MemoryRouter>
       );
 
-      // Production-matching icons: Layers, Discover, Random, Settings
+      // Production-matching icons: Layers, Discover, Random, Settings, plus Search (issue #24)
       expect(screen.getByTestId('nav-item-layers')).toBeInTheDocument();
       expect(screen.getByTestId('nav-item-discover')).toBeInTheDocument();
       expect(screen.getByTestId('nav-item-random')).toBeInTheDocument();
+      expect(screen.getByTestId('nav-item-search')).toBeInTheDocument();
       expect(screen.getByTestId('nav-item-settings')).toBeInTheDocument();
+    });
+
+    it('should render the items in order: 5 at the top, 4 at the bottom', () => {
+      render(
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      );
+
+      const idsIn = (section: string) =>
+        Array.from(
+          screen.getByTestId(section).querySelectorAll('[data-testid^="nav-item-"]'),
+          (el) => el.getAttribute('data-testid')
+        );
+      expect(idsIn('nav-section-top')).toEqual([
+        'nav-item-layers',
+        'nav-item-discover',
+        'nav-item-random',
+        'nav-item-search',
+        'nav-item-settings',
+      ]);
+      expect(idsIn('nav-section-bottom')).toEqual([
+        'nav-item-support',
+        'nav-item-collections',
+        'nav-item-play',
+        'nav-item-help',
+      ]);
     });
 
     it('should render bottom section navigation items', () => {
@@ -164,6 +193,78 @@ describe('Sidebar', () => {
 
       const layersButton = screen.getByTestId('nav-item-layers');
       expect(layersButton.className).toContain('active');
+    });
+
+    it('should toggle the search drawer when Search is clicked (issue #24)', () => {
+      render(
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      );
+
+      const searchButton = screen.getByTestId('nav-item-search');
+      expect(searchButton).toBeEnabled();
+      fireEvent.click(searchButton);
+      expect(mockToggleDrawer).toHaveBeenCalledWith('search');
+    });
+
+    it('should show active state for Search only while the search drawer is open', () => {
+      mockUseNavigationStore.mockReturnValue({
+        toggleDrawer: mockToggleDrawer,
+        drawerOpen: true,
+        drawerContent: 'search',
+      });
+
+      render(
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      );
+
+      expect(screen.getByTestId('nav-item-search').className).toContain('active');
+      expect(screen.getByTestId('nav-item-layers').className).not.toContain('active');
+    });
+  });
+
+  describe('Phone layout', () => {
+    beforeEach(() => {
+      // jsdom has no matchMedia; report a phone-sized viewport to useIsMobile()
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === MOBILE_MEDIA_QUERY,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('hides the disabled items and keeps the enabled ones, Search included', () => {
+      render(
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      );
+
+      for (const id of ['discover', 'random', 'collections']) {
+        expect(screen.queryByTestId(`nav-item-${id}`)).not.toBeInTheDocument();
+      }
+      for (const id of ['layers', 'search', 'settings', 'support', 'play', 'help']) {
+        expect(screen.getByTestId(`nav-item-${id}`)).toBeEnabled();
+      }
+    });
+
+    it('opens the search drawer from the rail', () => {
+      render(
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      );
+
+      fireEvent.click(screen.getByTestId('nav-item-search'));
+      expect(mockToggleDrawer).toHaveBeenCalledWith('search');
     });
   });
 

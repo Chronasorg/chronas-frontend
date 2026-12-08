@@ -5,6 +5,7 @@ import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { useMapStore } from '../../../stores/mapStore';
 import { useTimelineStore } from '../../../stores/timelineStore';
 import type { Marker } from '../../../api/types';
+import { useIsMobile } from '../../../hooks/useIsMobile';
 import {
   searchProvinces,
   searchMarkers,
@@ -56,6 +57,14 @@ export const SearchContent: React.FC<SearchContentProps> = ({
   const currentAreaData = useMapStore((s) => s.currentAreaData);
   const markers = useMapStore((s) => s.markers);
   const selectedYear = useTimelineStore((s) => s.selectedYear);
+  const isMobile = useIsMobile();
+
+  // Phones: the drawer overlays the map instead of pushing it aside, so it
+  // closes after a selection to show where the map went. On desktop it stays
+  // open, so the user can keep searching.
+  const closeOnPhone = useCallback(() => {
+    if (isMobile) onClose?.();
+  }, [isMobile, onClose]);
 
   // Autofocus the input when the drawer opens
   useEffect(() => {
@@ -108,26 +117,31 @@ export const SearchContent: React.FC<SearchContentProps> = ({
           duration: FLY_DURATION_MS,
         });
       }
+      closeOnPhone();
     },
-    [featureById]
+    [featureById, closeOnPhone]
   );
 
-  const handleMarkerSelect = useCallback((marker: Marker) => {
-    // Marker.coo is typed as a fixed-length tuple, but real responses sometimes
-    // omit it. Validate at runtime through unknown to bypass the static type.
-    const rawCoo = (marker as unknown as { coo?: unknown }).coo;
-    if (!Array.isArray(rawCoo) || rawCoo.length < 2) return;
-    const lng = Number(rawCoo[0]);
-    const lat = Number(rawCoo[1]);
-    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
-    // Same as province selection: fly to without auto-opening the right drawer.
-    useMapStore.getState().flyTo({
-      longitude: lng,
-      latitude: lat,
-      zoom: MARKER_FLY_ZOOM,
-      duration: FLY_DURATION_MS,
-    });
-  }, []);
+  const handleMarkerSelect = useCallback(
+    (marker: Marker) => {
+      // Marker.coo is typed as a fixed-length tuple, but real responses sometimes
+      // omit it. Validate at runtime through unknown to bypass the static type.
+      const rawCoo = (marker as unknown as { coo?: unknown }).coo;
+      if (!Array.isArray(rawCoo) || rawCoo.length < 2) return;
+      const lng = Number(rawCoo[0]);
+      const lat = Number(rawCoo[1]);
+      if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+      // Same as province selection: fly to without auto-opening the right drawer.
+      useMapStore.getState().flyTo({
+        longitude: lng,
+        latitude: lat,
+        zoom: MARKER_FLY_ZOOM,
+        duration: FLY_DURATION_MS,
+      });
+      closeOnPhone();
+    },
+    [closeOnPhone]
+  );
 
   const handleClear = useCallback(() => {
     setQuery('');
