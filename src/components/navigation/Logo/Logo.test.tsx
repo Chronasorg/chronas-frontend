@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { Logo } from './Logo';
+import { useUIStore } from '../../../stores/uiStore';
 
 // Mock localStorage
 const localStorageMock = {
@@ -109,7 +110,8 @@ describe('Logo', () => {
       expect(logo).toHaveAttribute('href', '/info');
     });
 
-    it('should set localStorage info section on click', () => {
+    it('should open the info dialog on its Welcome tab on click', () => {
+      useUIStore.setState({ infoDialogOpen: false, infoDialogTab: 'contact' });
       render(
         <MemoryRouter>
           <Logo testId="logo" />
@@ -117,9 +119,12 @@ describe('Logo', () => {
       );
 
       const logo = screen.getByTestId('logo');
-      fireEvent.click(logo);
+      const notPrevented = fireEvent.click(logo);
 
-      expect(localStorageMock.setItem).toHaveBeenCalledWith('chs_info_section', 'welcome');
+      // The click is handled here; the router must not follow /info.
+      expect(notPrevented).toBe(false);
+      expect(useUIStore.getState().infoDialogOpen).toBe(true);
+      expect(useUIStore.getState().infoDialogTab).toBe('welcome');
     });
   });
 

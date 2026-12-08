@@ -1,14 +1,43 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useUIStore } from '../../../stores/uiStore';
+
+/** Height of the visible banner, for layers that start at the top edge. */
+export const BANNER_HEIGHT_VAR = '--banner-height';
 import styles from './AnnouncementBanner.module.css';
 
 export const AnnouncementBanner: React.FC = () => {
   const bannerVisible = useUIStore((s) => s.bannerVisible);
   const toggleBanner = useUIStore((s) => s.toggleBanner);
 
+  const bannerRef = useRef<HTMLDivElement>(null);
+
+  // The banner is fixed over the top edge (z-index 10000). Panels that also
+  // start at top: 0, like the right drawer, read this variable to begin below
+  // it; otherwise the banner covers their header and takes its clicks.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const banner = bannerRef.current;
+    if (!bannerVisible || !banner) {
+      root.style.removeProperty(BANNER_HEIGHT_VAR);
+      return undefined;
+    }
+    const publish = () => {
+      root.style.setProperty(BANNER_HEIGHT_VAR, `${String(banner.offsetHeight)}px`);
+    };
+    publish();
+    // The text wraps on narrow screens, so the height is not a constant.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    observer?.observe(banner);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty(BANNER_HEIGHT_VAR);
+    };
+  }, [bannerVisible]);
+
   if (!bannerVisible) return null;
 
   return (
-    <div className={styles['banner']} role="banner">
+    <div ref={bannerRef} className={styles['banner']} role="banner">
       Welcome to Chronas! Found a bug or have an idea?{' '}
       <a
         className={styles['link']}

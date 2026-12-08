@@ -124,6 +124,10 @@
 
 .content {
   flex: 1;
+  /* The timeline covers the bottom of the drawer (it has the higher z-index).
+     End the scroll area above it so the last controls stay reachable. */
+  box-sizing: border-box;
+  padding-bottom: var(--timeline-height, 0px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(120, 95, 40, 0.25) transparent;

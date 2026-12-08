@@ -11,11 +11,11 @@ import { test, expect } from '@playwright/test';
  * - Dimension switching
  * - Year navigation
  * 
- * Run with: npm run test:deploy
+ * Run with: npm run test:e2e
  */
 
-// Get URL from environment or use the dev deployment URL
-const BASE_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.net';
+// Get URL from environment or use the local dev server
+const BASE_URL = process.env['BASE_URL'] ?? 'http://localhost:5173';
 
 // Run tests serially to avoid race conditions
 test.describe.configure({ mode: 'serial' });

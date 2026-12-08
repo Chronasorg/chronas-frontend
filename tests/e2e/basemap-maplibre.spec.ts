@@ -127,6 +127,10 @@ const OWN_LAYER_IDS = [
   'cluster-count',
   'markers-layer',
   'markers-label',
+  // Issue #69: Chronas' own cities, above the markers and beneath the area labels.
+  'historical-cities-dot',
+  'historical-cities-capital-label',
+  'historical-cities-label',
   'area-labels-layer',
   'area-labels-points',
   'entity-outline-layer',
@@ -296,6 +300,7 @@ const OWN_SOURCE_IDS = [
   'area-label-lines',
   'area-labels',
   'entity-outline',
+  'historical-cities',
 ];
 
 /**
@@ -744,6 +749,15 @@ async function disableTimelinePointerEvents(page: Page): Promise<void> {
  * a navigation is often in flight while a panel is being opened. The fallback
  * dispatches the click through the DOM, which skips Playwright's actionability
  * wait entirely.
+ *
+ * Both controls are toggles, so the fallback click is only safe once the panel
+ * is known to be closed. Visibility is therefore *read* (`isVisible()` answers
+ * with the DOM's state whenever the page gets to it) instead of awaited with a
+ * timeout. While the map decodes a screenful of tiles the main thread can stall
+ * for seconds; a 3s `waitFor` then expired without having looked, and the
+ * fallback click closed the drawer the first click had opened. Seen for real:
+ * 2 of about 100 tests ended with the drawer closed and `settings-content`
+ * never visible.
  */
 async function clickUntilVisible(
   page: Page,
@@ -752,17 +766,23 @@ async function clickUntilVisible(
 ): Promise<void> {
   const target = page.getByTestId(revealsTestId);
   const toggle = page.getByTestId(toggleTestId);
-  const isVisible = async (): Promise<boolean> =>
-    target
-      .waitFor({ state: 'visible', timeout: 3_000 })
-      .then(() => true)
-      .catch(() => false);
+  const visibleWithin = async (budgetMs: number): Promise<boolean> => {
+    const deadline = Date.now() + budgetMs;
+    for (;;) {
+      if (await target.isVisible()) return true;
+      if (Date.now() >= deadline) return false;
+      await page.waitForTimeout(100);
+    }
+  };
 
-  if (await isVisible()) return;
+  if (await visibleWithin(0)) return;
   await toggle.click({ force: true }).catch(() => undefined);
-  if (await isVisible()) return;
+  if (await visibleWithin(3_000)) return;
   await toggle.evaluate((element: HTMLElement) => { element.click(); });
-  await target.waitFor({ state: 'visible', timeout: 10_000 });
+  expect(
+    await visibleWithin(10_000),
+    `"${revealsTestId}" did not become visible after clicking "${toggleTestId}"`
+  ).toBe(true);
 }
 
 async function openLayersPanel(page: Page): Promise<void> {
@@ -1166,13 +1186,23 @@ test.describe('Basemap: label localization', () => {
     // layout properties react-map-gl owns declaratively.
     const ownTextFields = await page.evaluate<[string, string][]>(() => {
       const map = (window as any).__chronasMap;
-      return ['markers-label', 'area-labels-points'].map(
+      return [
+        'markers-label',
+        'area-labels-points',
+        'historical-cities-capital-label',
+        'historical-cities-label',
+      ].map(
         (id): [string, string] => [id, JSON.stringify(map.getLayoutProperty(id, 'text-field') ?? null)]
       );
     });
-    const localized = JSON.stringify(expectedNameExpression('de'));
+    // All four read `['get', 'name']`, which the locale effect would match as a
+    // name-bearing field if it did not skip our own sources. For the city labels
+    // that would also be wrong in output: `name` there is the name the city had
+    // in the selected year (issue #69), not something to translate.
     for (const [id, textField] of ownTextFields) {
-      expect(textField, `${id} must not be rewritten by the locale effect`).not.toBe(localized);
+      expect(textField, `${id} must not be rewritten by the locale effect`).toBe(
+        JSON.stringify(['get', 'name'])
+      );
     }
   });
 });
@@ -1234,15 +1264,89 @@ test.describe('Basemap: historical and modern label modes', () => {
     }
   });
 
-  test('leaves city and POI labels alone in every mode', async ({ page }) => {
+  /**
+   * The basemap's other modern place names: every remaining `place` layer plus
+   * POIs and airports (`MODERN_PLACE_SOURCE_LAYERS` in the app).
+   */
+  const MODERN_PLACE_IDS = [
+    'label_city',
+    'label_city_capital',
+    'label_town',
+    'label_village',
+    'label_other',
+    'poi_r20',
+    'poi_r7',
+    'poi_r1',
+    'poi_transit',
+    'airport',
+  ];
+
+  /** Basemap labels that are not place names, so no label mode may hide them. */
+  const NOT_PLACE_IDS = [
+    'waterway_line_label',
+    'water_name_point_label',
+    'water_name_line_label',
+    'highway-name-path',
+    'highway-name-minor',
+    'highway-name-major',
+    ...REF_ONLY_SHIELD_IDS,
+  ];
+
+  /** How many cities the `historical-cities` source currently holds. */
+  async function historicalCityCount(page: Page): Promise<number> {
+    return page.evaluate(async () => {
+      const map = (window as any).__chronasMap;
+      const data = await map.getSource('historical-cities').getData();
+      return (data?.features ?? []).length as number;
+    });
+  }
+
+  test('historical mode replaces modern city, POI and airport labels with our own cities', async ({
+    page,
+  }) => {
     await gotoMap(page);
+    // Through an explicit switch, for the same reason as the country/state test.
+    await selectLabelNameMode(page, 'modern');
+    await waitForVisibility(page, 'visible');
     await selectLabelNameMode(page, 'historical');
     const facts = await waitForVisibility(page, 'none');
 
-    // The toggle is scoped to country/state; hiding city labels was never the
-    // behaviour and would be a visible regression.
-    expect(layerById(facts, 'label_city').visibility).toBe('visible');
-    expect(layerById(facts, 'label_town').visibility).toBe('visible');
+    // Issue #69: the basemap showed Sevastopol and Odesa in the year 1000, so
+    // historical mode hides every modern place name, not only countries and states.
+    for (const id of MODERN_PLACE_IDS) {
+      expect(layerById(facts, id).visibility, `${id} should be hidden`).toBe('none');
+    }
+    // Rivers, seas and roads are not place names and stay.
+    for (const id of NOT_PLACE_IDS) {
+      expect(layerById(facts, id).visibility, `${id} must stay visible`).toBe('visible');
+    }
+
+    // What replaces them: Chronas' own cities of the selected year. Without this
+    // the mode would simply leave the map without any city name.
+    await expect
+      .poll(() => historicalCityCount(page), {
+        message: 'historical mode hid the modern place names but drew no city of its own',
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(0);
+  });
+
+  test('modern mode shows the modern place names and none of our own cities', async ({ page }) => {
+    await gotoMap(page);
+    await selectLabelNameMode(page, 'modern');
+    const facts = await waitForVisibility(page, 'visible');
+
+    for (const id of [...MODERN_PLACE_IDS, ...NOT_PLACE_IDS]) {
+      expect(layerById(facts, id).visibility, `${id} in modern mode`).toBe('visible');
+    }
+    // The city layers stay in the style in every mode; modern mode hands their
+    // source an empty collection instead of hiding them.
+    await expect
+      .poll(() => historicalCityCount(page), {
+        message: 'our own city labels are still drawn in modern mode',
+        timeout: 30_000,
+      })
+      .toBe(0);
   });
 });
 
@@ -1430,8 +1534,9 @@ test.describe('Basemap: glyphs and images', () => {
 
     expect(ownStacks.length, 'no fontstack found on any Chronas layer').toBeGreaterThan(0);
     // Guards the fix itself: at locale `en` these are Cinzel Regular (area
-    // labels), Noto Sans Regular (markers-label) and Noto Sans Bold
-    // (cluster-count). The two Noto stacks are exactly what used to come from
+    // labels), Noto Sans Regular (markers-label, historical-cities-label) and
+    // Noto Sans Bold (cluster-count, historical-cities-capital-label). The two
+    // Noto stacks are exactly what used to come from
     // OpenFreeMap, so if they stop showing up here the test has gone blind.
     expect(ownStacks).toContain('Noto Sans Regular');
     expect(ownStacks).toContain('Noto Sans Bold');
@@ -1532,7 +1637,8 @@ test.describe('Basemap: layer ordering', () => {
     });
 
     // Strictly ascending in the documented order: fills, then borders, then
-    // markers/clusters, then labels, then the selected-entity outline.
+    // markers/clusters, then the historical cities, then the area labels, then
+    // the selected-entity outline.
     for (let i = 1; i < indices.length; i += 1) {
       expect(
         indices[i]!,
@@ -1770,6 +1876,28 @@ test.describe('Basemap: attribution', () => {
     });
 
     expect(covering, 'something is painted over the attribution credits').toEqual([]);
+  });
+
+  test('credits move above the timeline when it is expanded', async ({ page }) => {
+    await gotoMap(page);
+
+    await page.locator('[data-testid="expand-button"]').click();
+    const timeline = page.locator('[data-testid="timeline"]');
+    await expect(timeline).toHaveAttribute('data-expanded', 'true');
+
+    // The expanded bar is 280px high with a dark gradient. The credits used to
+    // stay 114px from the bottom, inside it and dimmed; they have to end above
+    // the bar (the offset animates with it).
+    const gap = (): Promise<number> =>
+      page.evaluate(() => {
+        const credits = document.querySelector('.maplibregl-ctrl-attrib')?.getBoundingClientRect();
+        const bar = document.querySelector('[data-testid="timeline"]')?.getBoundingClientRect();
+        if (!credits || !bar) return Number.NaN;
+        return Math.round(bar.top - credits.bottom);
+      });
+    await expect.poll(async () => (await timeline.boundingBox())?.height).toBe(280);
+    await expect.poll(gap).toBeGreaterThanOrEqual(0);
+    await expect(page.locator('.maplibregl-ctrl-attrib')).toBeVisible();
   });
 });
 

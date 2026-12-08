@@ -11,13 +11,59 @@
  * - Error handling UI
  *
  * Run with: npm run test:e2e
- * Or for deployed environment: npm run test:deploy
  */
 
 import { test, expect, type Page } from '@playwright/test';
 
-// Get URL from environment or use the dev deployment URL
-const BASE_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.net';
+// Get URL from environment or use the local dev server
+const BASE_URL = process.env['BASE_URL'] ?? 'http://localhost:5173';
+
+// The five province fill layers; exactly one is visible at a time
+const FILL_LAYERS = ['ruler-fill', 'culture-fill', 'religion-fill', 'religionGeneral-fill', 'population-fill'];
+
+// The article in the right drawer is a third-party Wikipedia page: its content
+// and load time vary, so screenshots mask it
+const ARTICLE = '[data-testid="article-iframe-container"]';
+
+type Dimension = 'ruler' | 'culture' | 'religion' | 'religionGeneral' | 'population';
+
+/** The part of the MapLibre instance these tests read. */
+interface TestMap {
+  loaded: () => boolean;
+  isMoving: () => boolean;
+  getZoom: () => number;
+  getLayoutProperty: (layer: string, property: string) => string | undefined;
+}
+
+type MapWindow = Window & { __chronasMap?: TestMap };
+
+/**
+ * Waits until the map has nothing left to draw: style, tiles and GeoJSON
+ * sources are loaded and no zoom or pan animation is running.
+ *
+ * Reads `window.__chronasMap`, which MapView installs in dev and test builds
+ * only. A build without it (production) falls through, and the callers' fixed
+ * waits apply as before. Polled on a timer: frames get sparse while MapLibre
+ * decodes tiles, and a frame-driven predicate would stall with them.
+ */
+async function waitForMapIdle(page: Page): Promise<void> {
+  const hasMapHook = await page
+    .waitForFunction(() => '__chronasMap' in window, undefined, { timeout: 5000, polling: 250 })
+    .then(
+      () => true,
+      () => false
+    );
+  if (!hasMapHook) return;
+
+  await page.waitForFunction(
+    () => {
+      const map = (window as unknown as MapWindow).__chronasMap;
+      return map !== undefined && map.loaded() && !map.isMoving();
+    },
+    undefined,
+    { timeout: 30000, polling: 250 }
+  );
+}
 
 /**
  * Helper function to wait for map to fully load
@@ -25,40 +71,126 @@ const BASE_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.n
 async function waitForMapLoad(page: Page, timeout = 10000): Promise<void> {
   await page.waitForSelector('[data-testid="app-shell"]', { timeout });
   await page.waitForSelector('.maplibregl-canvas', { timeout });
+  await waitForMapIdle(page);
   // Wait for map tiles and data to render
   await page.waitForTimeout(3000);
 }
 
+/**
+ * Asserts which province fill layer the map shows. A build without the map
+ * hook (production) has nothing to read, and the screenshot alone decides.
+ */
+async function expectColorLayer(page: Page, dimension: Dimension): Promise<void> {
+  const visibleLayers = await page.evaluate((layers) => {
+    const map = (window as unknown as MapWindow).__chronasMap;
+    return map ? layers.filter((layer) => map.getLayoutProperty(layer, 'visibility') === 'visible') : null;
+  }, FILL_LAYERS);
+
+  expect(visibleLayers ?? [`${dimension}-fill`]).toEqual([`${dimension}-fill`]);
+}
 
 /**
- * Helper to extract pixel colors from canvas at specific coordinates
+ * Switches the area coloring in the Layers panel and closes the panel again.
+ * Area and label are locked together by default, so the entity labels follow.
+ * (The `color` URL parameter sets the coloring only and leaves the labels.)
+ */
+async function selectDimensionInLayersPanel(page: Page, dimension: Dimension): Promise<void> {
+  const menuDrawer = page.locator('[data-testid="menu-drawer"]');
+
+  await page.locator('[data-testid="nav-item-layers"]').click();
+  await expect(menuDrawer).toHaveAttribute('aria-hidden', 'false');
+
+  await page.locator(`[data-testid="area-radio-${dimension}"]`).click();
+  await expect(page.locator(`[data-testid="label-radio-${dimension}"]`)).toHaveAttribute('aria-checked', 'true');
+
+  await page.locator('[data-testid="layers-collapse-button"]').click();
+  await expect(menuDrawer).toHaveAttribute('aria-hidden', 'true');
+  await waitForMapIdle(page);
+}
+
+/** Clicks the map at a point given as fractions of the current canvas size. */
+async function clickMapAt(page: Page, xFraction: number, yFraction: number): Promise<void> {
+  const box = await page.locator('.maplibregl-canvas').first().boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    await page.mouse.click(box.x + box.width * xFraction, box.y + box.height * yFraction);
+  }
+}
+
+/**
+ * Waits until the right drawer has slid in for an area selection and the map
+ * has settled in its reduced width. The drawer stays in the DOM while closed
+ * (off-screen, aria-hidden), so its visibility says nothing.
+ */
+async function waitForAreaDrawer(page: Page): Promise<void> {
+  const rightDrawer = page.locator('[data-testid="right-drawer"]');
+
+  await expect(page).toHaveURL(/type=area&value=/);
+  await expect(rightDrawer).toHaveAttribute('aria-hidden', 'false');
+  await expect
+    .poll(async () => {
+      const drawerBox = await rightDrawer.boundingBox();
+      const viewportWidth = page.viewportSize()?.width ?? 0;
+      return drawerBox !== null && drawerBox.x + drawerBox.width <= viewportWidth + 1;
+    })
+    .toBe(true);
+  await waitForMapIdle(page);
+}
+
+/**
+ * Zooms in with the mouse wheel over the centre of the map and waits for the
+ * zoom animation and the tiles of the new zoom level.
+ */
+async function zoomInWithWheel(page: Page, deltaY: number): Promise<void> {
+  const box = await page.locator('.maplibregl-canvas').first().boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, deltaY);
+  }
+  await page.waitForTimeout(500);
+  await waitForMapIdle(page);
+}
+
+/**
+ * Helper to read the color of a pixel of the map, in canvas coordinates.
+ *
+ * The map canvas is WebGL, so a 2D context can't read it. The pixel is taken
+ * from a screenshot instead and decoded in the page.
  */
 async function getCanvasPixelColor(page: Page, x: number, y: number): Promise<{ r: number; g: number; b: number }> {
-  return await page.evaluate(({ x, y }) => {
-    const canvas = document.querySelector('.maplibregl-canvas');
-    if (!(canvas instanceof HTMLCanvasElement)) return { r: 0, g: 0, b: 0 };
-    
+  const box = await page.locator('.maplibregl-canvas').first().boundingBox();
+  if (!box) throw new Error('map canvas not found');
+
+  const pixel = await page.screenshot({ clip: { x: box.x + x, y: box.y + y, width: 1, height: 1 } });
+
+  return await page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
     const ctx = canvas.getContext('2d');
-    if (ctx === null) return { r: 0, g: 0, b: 0 };
-    
-    const pixel = ctx.getImageData(x, y, 1, 1).data;
-    return { r: pixel[0] ?? 0, g: pixel[1] ?? 0, b: pixel[2] ?? 0 };
-  }, { x, y });
+    if (ctx === null) throw new Error('2D context not available');
+
+    ctx.drawImage(image, 0, 0);
+    const data = ctx.getImageData(0, 0, 1, 1).data;
+    return { r: data[0] ?? 0, g: data[1] ?? 0, b: data[2] ?? 0 };
+  }, pixel.toString('base64'));
 }
 
 /**
  * Helper to check if a color is not gray (has color variation)
  */
 function isColoredPixel(color: { r: number; g: number; b: number }): boolean {
-  // Gray pixels have similar R, G, B values
+  // Gray pixels (including black and white) have similar R, G, B values
   const tolerance = 30;
   const isGray = Math.abs(color.r - color.g) < tolerance && 
                  Math.abs(color.g - color.b) < tolerance &&
                  Math.abs(color.r - color.b) < tolerance;
-  // Also check it's not too dark (black) or too light (white)
-  const isTooExtreme = (color.r < 20 && color.g < 20 && color.b < 20) ||
-                       (color.r > 235 && color.g > 235 && color.b > 235);
-  return !isGray || isTooExtreme;
+  return !isGray;
 }
 
 // Configure tests to run serially to avoid race conditions
@@ -125,13 +257,15 @@ test.describe('Province Coloring Visual Tests', () => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
-    // Sample multiple points on the map to check for color variation
+    // Sample multiple points on the map to check for color variation: one in
+    // each of five realms of the year 1000 (Byzantine Empire, Persia, Cumans,
+    // Ghaznavid, Kara-Khanid), away from the sea, labels and markers
     const samplePoints = [
-      { x: 400, y: 300 },
-      { x: 500, y: 350 },
-      { x: 600, y: 400 },
-      { x: 450, y: 250 },
-      { x: 550, y: 300 },
+      { x: 640, y: 330 },
+      { x: 760, y: 420 },
+      { x: 700, y: 215 },
+      { x: 830, y: 350 },
+      { x: 900, y: 300 },
     ];
     
     const colors: { r: number; g: number; b: number }[] = [];
@@ -170,19 +304,18 @@ test.describe('Color Dimension Switching Visual Tests', () => {
       maxDiffPixelRatio: 0.1,
     });
     
-    // Switch to culture dimension (if UI control exists)
-    // This would typically be done via a dimension selector in the UI
-    // For now, we verify the map renders correctly
+    // The culture, religion and population tests below switch the dimension
     console.log('   ✅ Ruler dimension baseline captured');
   });
 
   test('should display culture coloring with distinct colors', async ({ page }) => {
-    // Navigate with culture dimension parameter if supported
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=culture`, { waitUntil: 'networkidle' });
+    // Deep link with the color dimension
+    await page.goto(`${BASE_URL}/#/?year=1000&color=culture`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
     const mapCanvas = page.locator('.maplibregl-canvas').first();
     await expect(mapCanvas).toBeVisible();
+    await expectColorLayer(page, 'culture');
     
     await expect(page).toHaveScreenshot('dimension-culture.png', {
       fullPage: false,
@@ -193,11 +326,12 @@ test.describe('Color Dimension Switching Visual Tests', () => {
   });
 
   test('should display religion coloring with distinct colors', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=religion`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000&color=religion`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
     const mapCanvas = page.locator('.maplibregl-canvas').first();
     await expect(mapCanvas).toBeVisible();
+    await expectColorLayer(page, 'religion');
     
     await expect(page).toHaveScreenshot('dimension-religion.png', {
       fullPage: false,
@@ -208,11 +342,12 @@ test.describe('Color Dimension Switching Visual Tests', () => {
   });
 
   test('should display religionGeneral coloring with distinct colors', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=religionGeneral`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000&color=religionGeneral`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
     const mapCanvas = page.locator('.maplibregl-canvas').first();
     await expect(mapCanvas).toBeVisible();
+    await expectColorLayer(page, 'religionGeneral');
     
     await expect(page).toHaveScreenshot('dimension-religionGeneral.png', {
       fullPage: false,
@@ -223,11 +358,12 @@ test.describe('Color Dimension Switching Visual Tests', () => {
   });
 
   test('should display population coloring with opacity variation', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=population`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000&color=population`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
     const mapCanvas = page.locator('.maplibregl-canvas').first();
     await expect(mapCanvas).toBeVisible();
+    await expectColorLayer(page, 'population');
     
     await expect(page).toHaveScreenshot('dimension-population.png', {
       fullPage: false,
@@ -286,13 +422,7 @@ test.describe('Historical Markers Visual Tests', () => {
     await waitForMapLoad(page);
     
     // Zoom in to see markers more clearly
-    await page.evaluate(() => {
-      // Trigger zoom if map API is available
-      const mapElement = document.querySelector('.maplibregl-map');
-      if (mapElement) {
-        mapElement.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 }));
-      }
-    });
+    await zoomInWithWheel(page, -100);
     await page.waitForTimeout(1000);
     
     await expect(page).toHaveScreenshot('markers-battle-zoom.png', {
@@ -399,15 +529,7 @@ test.describe('Entity Labels Visual Tests', () => {
     await waitForMapLoad(page);
     
     // Zoom in to see labels more clearly
-    await page.evaluate(() => {
-      const map = document.querySelector('.maplibregl-map');
-      if (map) {
-        // Simulate zoom
-        for (let i = 0; i < 3; i++) {
-          map.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, bubbles: true }));
-        }
-      }
-    });
+    await zoomInWithWheel(page, -150);
     await page.waitForTimeout(1500);
     
     await expect(page).toHaveScreenshot('labels-zoomed.png', {
@@ -435,8 +557,12 @@ test.describe('Entity Labels Visual Tests', () => {
   });
 
   test('should display culture labels when dimension is culture', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=culture`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
+    
+    await selectDimensionInLayersPanel(page, 'culture');
+    await expectColorLayer(page, 'culture');
+    await page.waitForTimeout(1000);
     
     await expect(page).toHaveScreenshot('labels-culture.png', {
       fullPage: false,
@@ -447,8 +573,12 @@ test.describe('Entity Labels Visual Tests', () => {
   });
 
   test('should display religion labels when dimension is religion', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=religion`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
+    
+    await selectDimensionInLayersPanel(page, 'religion');
+    await expectColorLayer(page, 'religion');
+    await page.waitForTimeout(1000);
     
     await expect(page).toHaveScreenshot('labels-religion.png', {
       fullPage: false,
@@ -480,19 +610,17 @@ test.describe('Entity Outline Visual Tests', () => {
     });
     
     // Click on a province (center of the map)
-    const canvas = page.locator('.maplibregl-canvas').first();
-    const box = await canvas.boundingBox();
-    if (box) {
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    }
+    await clickMapAt(page, 0.5, 0.5);
     
-    // Wait for outline to render
+    // Wait for the selection and for the outline to render
+    await waitForAreaDrawer(page);
     await page.waitForTimeout(1500);
     
     // Take screenshot after click showing outline
     await expect(page).toHaveScreenshot('outline-after-click.png', {
       fullPage: false,
       maxDiffPixelRatio: 0.15,
+      mask: [page.locator(ARTICLE)],
     });
     
     console.log('   ✅ Entity outline screenshots captured');
@@ -502,47 +630,45 @@ test.describe('Entity Outline Visual Tests', () => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
-    // Click on a province
-    const canvas = page.locator('.maplibregl-canvas').first();
-    const box = await canvas.boundingBox();
-    if (box) {
-      // Click slightly off-center to hit a province
-      await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.4);
-    }
+    // Click slightly off-center to hit a province
+    await clickMapAt(page, 0.4, 0.4);
     
+    await waitForAreaDrawer(page);
     await page.waitForTimeout(1500);
     
     await expect(page).toHaveScreenshot('outline-colored.png', {
       fullPage: false,
       maxDiffPixelRatio: 0.15,
+      mask: [page.locator(ARTICLE)],
     });
     
     console.log('   ✅ Colored outline screenshot captured');
   });
 
-  test('should clear outline when clicking elsewhere', async ({ page }) => {
+  test('should move outline when another entity is clicked', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
-    const canvas = page.locator('.maplibregl-canvas').first();
-    const box = await canvas.boundingBox();
+    // First click to select
+    await clickMapAt(page, 0.4, 0.4);
+    await waitForAreaDrawer(page);
+    await page.waitForTimeout(1000);
+    const firstSelection = new URL(page.url()).hash;
     
-    if (box) {
-      // First click to select
-      await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.4);
-      await page.waitForTimeout(1000);
-      
-      // Second click elsewhere to deselect
-      await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.6);
-      await page.waitForTimeout(1000);
-    }
+    // Second click elsewhere, on the map as it is now with the drawer open,
+    // selects that entity instead: the outline moves, it is not cleared
+    await clickMapAt(page, 0.68, 0.56);
+    await expect.poll(() => new URL(page.url()).hash).not.toBe(firstSelection);
+    await waitForAreaDrawer(page);
+    await page.waitForTimeout(1000);
     
-    await expect(page).toHaveScreenshot('outline-cleared.png', {
+    await expect(page).toHaveScreenshot('outline-moved.png', {
       fullPage: false,
       maxDiffPixelRatio: 0.15,
+      mask: [page.locator(ARTICLE)],
     });
     
-    console.log('   ✅ Cleared outline screenshot captured');
+    console.log('   ✅ Moved outline screenshot captured');
   });
 });
 
@@ -566,13 +692,15 @@ test.describe('Province Interactions Visual Tests', () => {
       maxDiffPixelRatio: 0.1,
     });
     
-    // Hover over a province
+    // Hover over a province, away from the entity labels and markers
     const canvas = page.locator('.maplibregl-canvas').first();
     const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
     if (box) {
-      await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.45);
+      await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.6, { steps: 5 });
     }
     
+    await expect(page.locator('[data-testid="province-tooltip"]')).toBeVisible();
     await page.waitForTimeout(500);
     
     await expect(page).toHaveScreenshot('hover-during.png', {
@@ -587,18 +715,16 @@ test.describe('Province Interactions Visual Tests', () => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
-    // Click on a province
-    const canvas = page.locator('.maplibregl-canvas').first();
-    const box = await canvas.boundingBox();
-    if (box) {
-      await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.45);
-    }
+    // Click on a province, away from the entity labels and markers
+    await clickMapAt(page, 0.7, 0.6);
     
+    await waitForAreaDrawer(page);
     await page.waitForTimeout(1000);
     
     await expect(page).toHaveScreenshot('province-selected.png', {
       fullPage: false,
       maxDiffPixelRatio: 0.15,
+      mask: [page.locator(ARTICLE)],
     });
     
     console.log('   ✅ Province selection screenshot captured');
@@ -608,19 +734,19 @@ test.describe('Province Interactions Visual Tests', () => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
     
-    // Click on a province
-    const canvas = page.locator('.maplibregl-canvas').first();
-    const box = await canvas.boundingBox();
-    if (box) {
-      await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.4);
-    }
+    // Click on a province (50% / 40% of the canvas is the Black Sea in the current layout)
+    await clickMapAt(page, 0.3, 0.62);
     
+    // The right drawer shows the province: its name as the title, its article below
+    await waitForAreaDrawer(page);
+    await expect(page.locator('[data-testid="right-drawer-title"]')).not.toBeEmpty();
+    await expect(page.locator('[data-testid="article-iframe"]')).toHaveAttribute('src', /wikipedia\.org/);
     await page.waitForTimeout(1500);
     
-    // Check for popup or sidebar with province data
     await expect(page).toHaveScreenshot('province-data-display.png', {
       fullPage: false,
       maxDiffPixelRatio: 0.15,
+      mask: [page.locator(ARTICLE)],
     });
     
     console.log('   ✅ Province data display screenshot captured');
@@ -642,14 +768,7 @@ test.describe('Marker Interactions Visual Tests', () => {
     await waitForMapLoad(page);
     
     // Zoom in to see markers better
-    await page.evaluate(() => {
-      const map = document.querySelector('.maplibregl-map');
-      if (map) {
-        for (let i = 0; i < 5; i++) {
-          map.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, bubbles: true }));
-        }
-      }
-    });
+    await zoomInWithWheel(page, -250);
     await page.waitForTimeout(2000);
     
     await expect(page).toHaveScreenshot('markers-zoomed-in.png', {
@@ -739,6 +858,7 @@ test.describe('Year Navigation Visual Tests', () => {
     });
     
     await page.waitForTimeout(3000);
+    await waitForMapIdle(page);
     
     // Verify URL updated
     const url = page.url();
@@ -928,8 +1048,9 @@ test.describe('Full Page Visual Tests', () => {
   });
 
   test('should capture full page with culture dimension', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=culture`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000&color=culture`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
+    await expectColorLayer(page, 'culture');
     
     await expect(page).toHaveScreenshot('full-page-culture.png', {
       fullPage: true,
@@ -940,8 +1061,9 @@ test.describe('Full Page Visual Tests', () => {
   });
 
   test('should capture full page with religion dimension', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=religion`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000&color=religion`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
+    await expectColorLayer(page, 'religion');
     
     await expect(page).toHaveScreenshot('full-page-religion.png', {
       fullPage: true,
@@ -954,36 +1076,15 @@ test.describe('Full Page Visual Tests', () => {
 
 
 // ============================================================================
-// COMPARISON WITH PRODUCTION TESTS
+// DATA VOLUME TESTS
 // ============================================================================
 
-test.describe('Production Comparison Visual Tests', () => {
+test.describe('Data Volume Tests', () => {
   test.beforeAll(() => {
-    console.log(`\n🔄 Production Comparison Tests\n`);
+    console.log(`\n🔄 Data Volume Tests\n`);
   });
 
-  const PRODUCTION_URL = 'https://chronas.org';
-
-  test('should visually match production for year 1000', async ({ page }) => {
-    // Skip if testing against production itself
-    if (BASE_URL === PRODUCTION_URL) {
-      test.skip();
-      return;
-    }
-    
-    // Capture dev environment
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForMapLoad(page);
-    
-    await expect(page).toHaveScreenshot('comparison-dev-year-1000.png', {
-      fullPage: false,
-      maxDiffPixelRatio: 0.1,
-    });
-    
-    console.log('   ✅ Dev environment screenshot captured for comparison');
-  });
-
-  test('should have similar province count as production', async ({ page }) => {
+  test('should load the expected number of provinces for year 1000', async ({ page }) => {
     let provinceCount = 0;
     
     page.on('response', async (response) => {
@@ -1002,16 +1103,20 @@ test.describe('Production Comparison Visual Tests', () => {
     
     console.log(`   📊 Province count: ${String(provinceCount)}`);
     
-    // Production has ~2400 provinces for year 1000
+    // The area data has ~2400 provinces for year 1000
     expect(provinceCount).toBeGreaterThan(2000);
     expect(provinceCount).toBeLessThan(3000);
   });
 
-  test('should have similar marker count as production', async ({ page }) => {
+  test('should load the expected number of markers for year 1000', async ({ page }) => {
     let markerCount = 0;
     
     page.on('response', async (response) => {
-      if (response.url().includes('/markers') && response.status() === 200) {
+      // The markers of the year only: the app also loads the city list of all
+      // years (`types=c`) for the historical city names
+      const url = new URL(response.url());
+      const isYearMarkers = url.pathname.endsWith('/markers') && url.searchParams.get('year') === '1000';
+      if (isYearMarkers && response.status() === 200) {
         try {
           const data = await response.json();
           if (Array.isArray(data)) {
@@ -1028,9 +1133,9 @@ test.describe('Production Comparison Visual Tests', () => {
     
     console.log(`   📍 Marker count: ${String(markerCount)}`);
     
-    // Production has ~400 markers for year 1000
-    expect(markerCount).toBeGreaterThan(300);
-    expect(markerCount).toBeLessThan(600);
+    // The API has ~670 markers for year 1000
+    expect(markerCount).toBeGreaterThan(500);
+    expect(markerCount).toBeLessThan(900);
   });
 });
 
@@ -1047,6 +1152,7 @@ test.describe('Layer Visibility Visual Tests', () => {
   test('should show only ruler layer by default', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
+    await expectColorLayer(page, 'ruler');
     
     await expect(page).toHaveScreenshot('layer-ruler-only.png', {
       fullPage: false,
@@ -1057,8 +1163,9 @@ test.describe('Layer Visibility Visual Tests', () => {
   });
 
   test('should switch to culture layer and hide ruler', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=culture`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000&color=culture`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
+    await expectColorLayer(page, 'culture');
     
     await expect(page).toHaveScreenshot('layer-culture-only.png', {
       fullPage: false,
@@ -1069,8 +1176,9 @@ test.describe('Layer Visibility Visual Tests', () => {
   });
 
   test('should switch to religion layer and hide others', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=religion`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000&color=religion`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
+    await expectColorLayer(page, 'religion');
     
     await expect(page).toHaveScreenshot('layer-religion-only.png', {
       fullPage: false,
@@ -1081,8 +1189,9 @@ test.describe('Layer Visibility Visual Tests', () => {
   });
 
   test('should switch to population layer with opacity variation', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000&dim=population`, { waitUntil: 'networkidle' });
+    await page.goto(`${BASE_URL}/#/?year=1000&color=population`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
+    await expectColorLayer(page, 'population');
     
     await expect(page).toHaveScreenshot('layer-population-only.png', {
       fullPage: false,
@@ -1137,6 +1246,7 @@ test.describe('Performance Visual Tests', () => {
     
     // Wait for final state
     await page.waitForTimeout(3000);
+    await waitForMapIdle(page);
     
     // Should still be functional
     const mapCanvas = page.locator('.maplibregl-canvas').first();

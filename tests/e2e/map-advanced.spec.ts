@@ -9,14 +9,21 @@
  * - Marker Filtering (Historical Data Requirement 6)
  *
  * Run with: npm run test:e2e
- * Or for deployed environment: npm run test:deploy
  */
 
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// Get URL from environment or use the dev deployment URL
-const BASE_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.net';
+// Get URL from environment or use the local dev server
+const BASE_URL = process.env['BASE_URL'] ?? 'http://localhost:5173';
+
+/** The part of the MapLibre instance these tests read. */
+interface TestMap {
+  loaded: () => boolean;
+  isMoving: () => boolean;
+}
+
+type MapWindow = Window & { __chronasMap?: TestMap };
 
 /**
  * Helper function to wait for app to fully load
@@ -25,6 +32,34 @@ async function waitForAppLoad(page: Page, timeout = 15000): Promise<void> {
   await page.waitForSelector('[data-testid="app-shell"]', { timeout });
   await page.waitForSelector('[data-testid="timeline"]', { timeout });
   await page.waitForTimeout(1000);
+}
+
+/**
+ * Waits until the map has nothing left to draw: style, tiles and GeoJSON
+ * sources are loaded and no zoom or pan animation is running.
+ *
+ * Reads `window.__chronasMap`, which MapView installs in dev and test builds
+ * only. A build without it (production) falls through, and the callers' fixed
+ * waits apply as before. Polled on a timer: frames get sparse while MapLibre
+ * decodes tiles, and a frame-driven predicate would stall with them.
+ */
+async function waitForMapIdle(page: Page): Promise<void> {
+  const hasMapHook = await page
+    .waitForFunction(() => '__chronasMap' in window, undefined, { timeout: 5000, polling: 250 })
+    .then(
+      () => true,
+      () => false
+    );
+  if (!hasMapHook) return;
+
+  await page.waitForFunction(
+    () => {
+      const map = (window as unknown as MapWindow).__chronasMap;
+      return map !== undefined && map.loaded() && !map.isMoving();
+    },
+    undefined,
+    { timeout: 30000, polling: 250 }
+  );
 }
 
 /**
@@ -54,6 +89,7 @@ async function waitForMapLoad(page: Page): Promise<void> {
     await page.waitForSelector('.maplibregl-canvas', { timeout: 15000 });
   }
   
+  await waitForMapIdle(page);
   await page.waitForTimeout(2000);
 }
 
@@ -197,15 +233,26 @@ test.describe('Sidebar and Layout Integration Tests', () => {
     }
   });
 
-  test('should have header component', async ({ page }) => {
+  test('should show the sidebar logo as branding instead of a header', async ({ page }) => {
     await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
     await waitForAppLoad(page);
     
-    // Check for header
-    const header = page.locator('[data-testid="header"]');
-    await expect(header).toBeVisible();
+    // The app shell renders no header bar; the logo at the top of the sidebar is the branding
+    await expect(page.locator('[data-testid="header"]')).toHaveCount(0);
     
-    console.log('   ✅ Header component is visible');
+    const sidebarLogo = page.locator('[data-testid="sidebar-logo"]');
+    await expect(sidebarLogo).toBeVisible();
+    
+    // The logo sits at the top of the sidebar, above the navigation items
+    const logoBox = await sidebarLogo.boundingBox();
+    const firstNavItemBox = await page.locator('[data-testid="nav-item-layers"]').boundingBox();
+    expect(logoBox).not.toBeNull();
+    expect(firstNavItemBox).not.toBeNull();
+    if (logoBox && firstNavItemBox) {
+      expect(logoBox.y + logoBox.height).toBeLessThanOrEqual(firstNavItemBox.y);
+    }
+    
+    console.log('   ✅ Sidebar logo is visible, no header bar');
   });
 
   test('should have map container with correct layout', async ({ page }) => {
@@ -561,6 +608,7 @@ test.describe('Map Features Visual Tests', () => {
       await page.mouse.move(centerX, centerY);
       await page.mouse.wheel(0, -200);
       await page.waitForTimeout(1500);
+      await waitForMapIdle(page);
       
       await expect(page).toHaveScreenshot('map-zoomed-in.png', {
         fullPage: false,

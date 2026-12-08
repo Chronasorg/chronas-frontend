@@ -54,6 +54,9 @@ export interface TimelineProps {
 export const TIMELINE_HEIGHT_COLLAPSED = 110;
 export const TIMELINE_HEIGHT_EXPANDED = 280;
 
+/** CSS variable holding the timeline's current height, set on <html>. */
+export const TIMELINE_HEIGHT_VAR = '--timeline-height';
+
 /**
  * Color dot HTML for each epic type — used as a visual category indicator.
  */
@@ -460,6 +463,17 @@ export const Timeline: React.FC<TimelineProps> = ({
   // Determine the current height based on expanded state
   const currentHeight = isExpanded ? TIMELINE_HEIGHT_EXPANDED : TIMELINE_HEIGHT_COLLAPSED;
 
+  // The timeline lies over the bottom of the left drawer (higher z-index).
+  // The drawer reads this variable to end its scroll area above the timeline,
+  // so its last controls (Advanced) can be reached with the mouse.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty(TIMELINE_HEIGHT_VAR, `${String(currentHeight)}px`);
+    return () => {
+      root.style.removeProperty(TIMELINE_HEIGHT_VAR);
+    };
+  }, [currentHeight]);
+
   // Build class names safely
   const timelineClass = styles['timeline'] ?? '';
   const expandedClass = styles['expanded'] ?? '';
@@ -469,8 +483,10 @@ export const Timeline: React.FC<TimelineProps> = ({
 
   // Shift timeline away from open drawers
   const timelineRight = rightDrawerOpen ? '35%' : '0';
-  // Controls left: 50px sidebar + 250px layers panel + 14px gap = 314px when open, 64px when closed
-  const controlsLeft = layersDrawerOpen ? 314 : 64;
+  // Controls left: 50px sidebar + 320px left drawer + 14px gap = 384px when the
+  // drawer is open, 64px when closed. (314px, from when the drawer was 250px
+  // wide, put the buttons over the drawer's right edge and its switches.)
+  const controlsLeft = layersDrawerOpen ? 384 : 64;
 
   const timelineContent = (
     <div

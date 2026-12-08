@@ -41,19 +41,28 @@ test.describe('Navigation', () => {
   });
 
   test.describe('Navigation Links', () => {
-    test('should navigate to /info when logo is clicked', async ({ page }) => {
+    test('should open the info dialog when the logo is clicked', async ({ page }) => {
+      // There is no /info route; the logo opens the dialog the Help item opens.
       await page.getByTestId('sidebar-logo').click();
-      await expect(page).toHaveURL(/\/info/);
+      await expect(page.getByTestId('info-dialog')).toBeVisible();
+      await expect(page).not.toHaveURL(/\/info/);
     });
 
-    test('should navigate to /discover when Discover is clicked', async ({ page }) => {
-      await page.getByTestId('nav-item-discover').click();
-      await expect(page).toHaveURL(/\/discover/);
+    test('should keep Discover disabled and not navigate when it is clicked', async ({ page }) => {
+      // Discover is not implemented yet: navConfig.tsx marks it `disabled`
+      const discover = page.getByTestId('nav-item-discover');
+      await expect(discover).toBeDisabled();
+
+      await discover.click({ force: true });
+      await expect(page).not.toHaveURL(/\/discover/);
     });
 
-    test('should navigate to /configuration when Settings is clicked', async ({ page }) => {
+    test('should open the Configuration drawer when Settings is clicked', async ({ page }) => {
       await page.getByTestId('nav-item-settings').click();
-      await expect(page).toHaveURL(/\/configuration/);
+
+      await expect(page.getByTestId('menu-drawer')).toBeVisible();
+      await expect(page.getByTestId('menu-drawer-title')).toHaveText('Configuration');
+      await expect(page.getByTestId('settings-content')).toBeVisible();
     });
 
     test('should open the support dialog when Support is clicked', async ({ page }) => {
@@ -61,14 +70,14 @@ test.describe('Navigation', () => {
       await expect(page.getByTestId('support-dialog')).toBeVisible();
     });
 
-    test('should navigate to /play when Play is clicked', async ({ page }) => {
+    test('should open the autoplay menu when Play is clicked', async ({ page }) => {
       await page.getByTestId('nav-item-play').click();
-      await expect(page).toHaveURL(/\/play/);
+      await expect(page.getByTestId('autoplay-menu')).toBeVisible();
     });
 
-    test('should navigate to /info when Help is clicked', async ({ page }) => {
+    test('should open the info dialog when Help is clicked', async ({ page }) => {
       await page.getByTestId('nav-item-help').click();
-      await expect(page).toHaveURL(/\/info/);
+      await expect(page.getByTestId('info-dialog')).toBeVisible();
     });
   });
 
@@ -81,12 +90,13 @@ test.describe('Navigation', () => {
       await expect(drawer).toContainText('Layers');
     });
 
-    test('should open collections drawer when Collections is clicked', async ({ page }) => {
-      await page.getByTestId('nav-item-collections').click();
+    test('should keep Collections disabled and open no drawer when it is clicked', async ({ page }) => {
+      // Collections is not implemented yet: navConfig.tsx marks it `disabled`
+      const collections = page.getByTestId('nav-item-collections');
+      await expect(collections).toBeDisabled();
 
-      const drawer = page.getByTestId('menu-drawer');
-      await expect(drawer).toBeVisible();
-      await expect(drawer).toContainText('Collections');
+      await collections.click({ force: true });
+      await expect(page.getByTestId('menu-drawer')).toBeHidden();
     });
 
     test('should close drawer when close button is clicked', async ({ page }) => {
@@ -96,8 +106,8 @@ test.describe('Navigation', () => {
       const drawer = page.getByTestId('menu-drawer');
       await expect(drawer).toBeVisible();
 
-      // Close the drawer
-      await page.getByTestId('drawer-close-button').click();
+      // The Layers panel has its own header with the collapse button
+      await page.getByTestId('layers-collapse-button').click();
       await expect(drawer).not.toBeVisible();
     });
 
@@ -121,9 +131,11 @@ test.describe('Navigation', () => {
       await page.getByTestId('nav-item-layers').click();
       await expect(drawer).toContainText('Layers');
 
-      // Switch to collections
-      await page.getByTestId('nav-item-collections').click();
-      await expect(drawer).toContainText('Collections');
+      // Switch to the Configuration panel
+      await page.getByTestId('nav-item-settings').click();
+      await expect(page.getByTestId('menu-drawer-title')).toHaveText('Configuration');
+      await expect(page.getByTestId('settings-content')).toBeVisible();
+      await expect(page.getByTestId('layers-content')).toHaveCount(0);
     });
   });
 
@@ -136,7 +148,7 @@ test.describe('Navigation', () => {
     test('should have aria-labels on navigation items', async ({ page }) => {
       await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Layers');
       await expect(page.getByTestId('nav-item-discover')).toHaveAttribute('aria-label', 'Discover');
-      await expect(page.getByTestId('nav-item-settings')).toHaveAttribute('aria-label', 'Settings');
+      await expect(page.getByTestId('nav-item-settings')).toHaveAttribute('aria-label', 'Configuration');
     });
 
     test('should be keyboard navigable', async ({ page }) => {

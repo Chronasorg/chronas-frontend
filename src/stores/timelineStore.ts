@@ -406,7 +406,8 @@ export function mapSubtypeToEpicType(subtype: string): EpicType {
   const subtypeLower = subtype.toLowerCase();
   
   // Map known subtypes to categories
-  if (subtypeLower === 'war' || subtypeLower === 'battle' || subtypeLower === 'conflict') {
+  // 'ew' is the API's subtype for wars (see EPICS.GET_ALL in api/endpoints.ts).
+  if (subtypeLower === 'war' || subtypeLower === 'ew' || subtypeLower === 'battle' || subtypeLower === 'conflict') {
     return 'war';
   }
   if (subtypeLower === 'empire' || subtypeLower === 'ei' || subtypeLower === 'kingdom' || subtypeLower === 'dynasty') {

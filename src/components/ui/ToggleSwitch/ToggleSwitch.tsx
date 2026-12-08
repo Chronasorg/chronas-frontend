@@ -33,7 +33,13 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   disabled = false,
   testId = 'toggle-switch',
 }) => {
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent) => {
+    // A click that a wrapping <label> forwarded to the hidden checkbox bubbles
+    // up to here as well; the checkbox's own onChange already handles it.
+    if (e.target instanceof HTMLInputElement) return;
+    // Inside a <label>, the browser would forward this click to the checkbox
+    // and toggle a second time, leaving the switch where it was.
+    e.preventDefault();
     if (!disabled) {
       onChange(!checked);
     }

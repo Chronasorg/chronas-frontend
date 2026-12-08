@@ -3,158 +3,158 @@
  *
  * E2E tests for marker features in the Layers menu:
  * - Marker limit slider affects marker count
- * - Marker clustering toggle enables/disables clustering
+ * - Marker clustering switch
+ *
+ * The clustering tests cover the switch, its state, and that the map really
+ * draws clusters while it is on (it once changed nothing: the `cluster` prop of
+ * the markers <Source> was not applied to the existing MapLibre source).
  *
  * Requirements: 4.2, 5.2 (production-parity-fixes)
  *
- * Run with: npm run test:e2e
- * Or for deployed environment: npm run test:deploy
+ * Run with: npm run test:e2e (uses the local dev server; the tests read the
+ * MapLibre instance the dev build exposes as window.__chronasMap).
  */
 
 import { test, expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page, Response } from '@playwright/test';
 
-// Get URL from environment or use the dev deployment URL
-const BASE_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.net';
+// Get URL from environment or use the local dev server
+const BASE_URL = process.env['BASE_URL'] ?? 'http://localhost:5173';
+
+/** Marker limits of the detail levels (low, medium, high); the device decides which applies. */
+const DETAIL_LEVEL_MARKER_LIMITS = [2000, 5000, 10000];
+
+/** The part of the MapLibre instance (window.__chronasMap, dev build only) these tests read. */
+interface MapHandle {
+  getSource: (id: string) => { serialize: () => { data?: unknown } } | undefined;
+  queryRenderedFeatures: (options: { layers: string[] }) => unknown[];
+  isMoving: () => boolean;
+  areTilesLoaded: () => boolean;
+}
+
+type MapWindow = Window & { __chronasMap?: MapHandle };
 
 /**
- * Helper function to wait for app to fully load
+ * Opens the app at a year and waits until the shell is up and the map has its
+ * data: the province polygons and the markers of that year.
+ *
+ * Waiting for the data matters under load: while the map ingests a few thousand
+ * markers the main thread is busy and a click can take longer than the action
+ * timeout.
  */
-async function waitForAppLoad(page: Page, timeout = 15000): Promise<void> {
-  await page.waitForSelector('[data-testid="app-shell"]', { timeout });
+async function loadApp(page: Page, year = 1000): Promise<void> {
+  await page.goto(`${BASE_URL}/#/?year=${String(year)}`, { waitUntil: 'load' });
+  await expect(page.locator('[data-testid="app-shell"]')).toBeVisible();
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: 20_000 });
+  await expect
+    .poll(() => getSourceFeatureCount(page, 'provinces'), { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  await expect
+    .poll(() => getSourceFeatureCount(page, 'markers'), { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  // Best effort: basemap tiles come from third parties and may still be loading
+  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+}
+
+/** Number of GeoJSON features the app has put into one of its own map sources. */
+async function getSourceFeatureCount(page: Page, sourceId: string): Promise<number> {
+  return page.evaluate((id) => {
+    const map = (window as MapWindow).__chronasMap;
+    try {
+      const data = map?.getSource(id)?.serialize().data;
+      if (typeof data !== 'object' || data === null) return 0;
+      const features = (data as { features?: unknown }).features;
+      return Array.isArray(features) ? features.length : 0;
+    } catch {
+      // The style is being swapped
+      return 0;
+    }
+  }, sourceId);
+}
+
+/**
+ * Settles the page for a screenshot: the year notification (shown for 6 s after
+ * load) is gone, and the map is not moving and has no tile outstanding.
+ *
+ * The tile wait is best effort. Basemap tiles come from third parties without an
+ * SLA; when they are slow the screenshot comparison decides, not this helper.
+ */
+async function settleForScreenshot(page: Page): Promise<void> {
+  await expect(page.locator('[data-testid="year-notification"]')).toHaveAttribute(
+    'aria-hidden',
+    'true',
+    { timeout: 15_000 }
+  );
+  await page
+    .waitForFunction(
+      () => {
+        const map = (window as MapWindow).__chronasMap;
+        return map !== undefined && !map.isMoving() && map.areTilesLoaded();
+      },
+      undefined,
+      { timeout: 15_000, polling: 250 }
+    )
+    .catch(() => undefined);
+  // Let the last tiles fade in (MapLibre raster fade is 300 ms)
   await page.waitForTimeout(1000);
 }
 
 /**
- * Helper to wait for map to be ready
- */
-async function waitForMapLoad(page: Page): Promise<void> {
-  // Try multiple selectors for map container
-  const mapSelectors = [
-    '[data-testid="map-container"]',
-    '[data-testid="map-view"]',
-    '.maplibregl-map',
-  ];
-
-  let found = false;
-  for (const selector of mapSelectors) {
-    try {
-      await page.waitForSelector(selector, { timeout: 5000 });
-      found = true;
-      break;
-    } catch {
-      // Try next selector
-    }
-  }
-
-  if (!found) {
-    // Just wait for the MapLibre canvas as fallback
-    await page.waitForSelector('.maplibregl-canvas', { timeout: 15000 });
-  }
-
-  await page.waitForTimeout(2000);
-}
-
-/**
- * Helper to disable timeline pointer events
- * This prevents the timeline from intercepting clicks on the drawer
- */
-async function disableTimelinePointerEvents(page: Page): Promise<void> {
-  await page.addStyleTag({
-    content: `
-      #timeline-portal, #timeline-portal * {
-        pointer-events: none !important;
-      }
-      .vis-loading-screen {
-        display: none !important;
-      }
-    `
-  });
-  await page.waitForTimeout(300);
-}
-
-/**
- * Helper to open the Layers menu drawer
+ * Opens the Layers drawer (no-op when it is already open). The General and
+ * Markers sections are expanded by default.
  */
 async function openLayersMenu(page: Page): Promise<void> {
-  // Disable timeline pointer events first
-  await disableTimelinePointerEvents(page);
-
-  // Click on the Layers menu button in the sidebar
-  // The nav item uses testId="nav-item-layers"
-  const layersButton = page.locator('[data-testid="nav-item-layers"]');
-  const isVisible = await layersButton.isVisible().catch(() => false);
-
-  if (isVisible) {
-    // Use force click to bypass any overlays
-    await layersButton.click({ force: true });
-    await page.waitForTimeout(800);
-
-    // Verify the drawer opened by checking for layers-content
-    const layersContent = page.locator('[data-testid="layers-content"]');
-    try {
-      await layersContent.waitFor({ state: 'visible', timeout: 3000 });
-    } catch {
-      // Try clicking again if drawer didn't open
-      await layersButton.click({ force: true });
-      await page.waitForTimeout(800);
-    }
-  } else {
-    // Try alternative selectors
-    const altSelectors = [
-      '[data-testid="menu-item-layers"]',
-      'button:has-text("Layers")',
-      '[aria-label="Layers"]',
-    ];
-    for (const selector of altSelectors) {
-      const altButton = page.locator(selector);
-      const altVisible = await altButton.isVisible().catch(() => false);
-      if (altVisible) {
-        await altButton.click({ force: true });
-        await page.waitForTimeout(800);
-        break;
-      }
-    }
+  const layersContent = page.locator('[data-testid="layers-content"]');
+  if (!(await layersContent.isVisible())) {
+    // Opening the drawer moves the map aside, a WebGL resize and repaint. With
+    // software rendering on a busy machine that can hold the main thread for
+    // longer than the default 10 s action timeout, so this click gets more time.
+    await page.locator('[data-testid="nav-item-layers"]').click({ timeout: 30_000 });
   }
+  await expect(layersContent).toBeVisible();
+  await expect(page.locator('[data-testid="markers-section-content"]')).toBeVisible();
+}
+
+/** Closes the Layers drawer for a screenshot of the map alone. */
+async function closeLayersMenu(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-testid="layers-content"]')).toBeHidden();
+}
+
+/** The marker limit slider. */
+function markerLimitSlider(page: Page): Locator {
+  return page.locator('[data-testid="marker-limit-slider"]');
+}
+
+/** The cluster markers switch (role="switch" inside the labelled row). */
+function clusterSwitch(page: Page): Locator {
+  return page.locator('[data-testid="cluster-markers-toggle"] [role="switch"]');
+}
+
+/** True for the request that loads the markers of a year with a given limit. */
+function isMarkersRequest(url: string, year: number, limit: number): boolean {
+  return url.includes(`/markers?year=${String(year)}&limit=${String(limit)}`);
 }
 
 /**
- * Helper to expand the General section in Layers menu
+ * Moves the marker limit slider and returns the response of the markers request
+ * the app sends for the new limit.
  */
-async function expandGeneralSection(page: Page): Promise<void> {
-
-  const generalToggle = page.locator('[data-testid="general-section-toggle"]');
-  const isVisible = await generalToggle.isVisible().catch(() => false);
-
-  if (isVisible) {
-    // Check if already expanded
-    const content = page.locator('[data-testid="general-section-content"]');
-    const contentVisible = await content.isVisible().catch(() => false);
-
-    if (!contentVisible) {
-      await generalToggle.click({ force: true });
-      await page.waitForTimeout(300);
-    }
-  }
+async function setMarkerLimit(page: Page, limit: number, year = 1000): Promise<Response> {
+  const responsePromise = page.waitForResponse(
+    (response) => isMarkersRequest(response.url(), year, limit) && response.status() === 200,
+    { timeout: 30_000 }
+  );
+  await markerLimitSlider(page).fill(String(limit));
+  await expect(markerLimitSlider(page)).toHaveValue(String(limit));
+  return responsePromise;
 }
 
-/**
- * Helper to expand the Markers section in Layers menu
- */
-async function expandMarkersSection(page: Page): Promise<void> {
-  const markersToggle = page.locator('[data-testid="markers-section-toggle"]');
-  const isVisible = await markersToggle.isVisible().catch(() => false);
-
-  if (isVisible) {
-    // Check if already expanded
-    const content = page.locator('[data-testid="markers-section-content"]');
-    const contentVisible = await content.isVisible().catch(() => false);
-
-    if (!contentVisible) {
-      await markersToggle.click({ force: true });
-      await page.waitForTimeout(300);
-    }
-  }
+/** Number of markers in a markers response. */
+async function countMarkers(response: Response): Promise<number> {
+  const body: unknown = await response.json();
+  expect(Array.isArray(body)).toBe(true);
+  return (body as unknown[]).length;
 }
 
 // Configure tests to run serially to avoid race conditions
@@ -170,257 +170,84 @@ test.describe('Marker Limit Slider Tests', () => {
   });
 
   test('should have marker limit slider in Markers section', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
-
-    // Expand Markers section
-    await expandMarkersSection(page);
-
-    // Check for marker limit slider
-    const markerLimitSlider = page.locator('[data-testid="marker-limit-slider"]');
-    const isVisible = await markerLimitSlider.isVisible().catch(() => false);
-
-    if (isVisible) {
-      await expect(markerLimitSlider).toBeVisible();
-      console.log('   ✅ Marker limit slider is visible');
-    } else {
-      console.log('   ⚠️ Marker limit slider not found');
-    }
+    const slider = markerLimitSlider(page);
+    await expect(slider).toBeVisible();
+    await expect(slider).toHaveAttribute('type', 'range');
+    await expect(slider).toHaveAttribute('min', '0');
+    await expect(slider).toHaveAttribute('max', '10000');
+    await expect(slider).toHaveAttribute('step', '100');
   });
 
   test('should display current marker limit value', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
+    // The initial limit is the preset of the detected detail level
+    const value = Number(await markerLimitSlider(page).inputValue());
+    expect(DETAIL_LEVEL_MARKER_LIMITS).toContain(value);
 
-    // Expand Markers section
-    await expandMarkersSection(page);
-
-    // Check for marker limit slider
-    const markerLimitSlider = page.locator('[data-testid="marker-limit-slider"]');
-    const isVisible = await markerLimitSlider.isVisible().catch(() => false);
-
-    if (isVisible) {
-      // Get current value
-      const currentValue = await markerLimitSlider.inputValue();
-      console.log(`   📋 Current marker limit: ${currentValue}`);
-
-      // Default should be 5000
-      expect(Number(currentValue)).toBeGreaterThanOrEqual(0);
-      expect(Number(currentValue)).toBeLessThanOrEqual(10000);
-
-      // Check for label showing the value
-      const labelText = await page.locator('label[for="marker-limit"]').textContent();
-      console.log(`   📋 Marker limit label: ${labelText ?? 'not found'}`);
-
-      console.log('   ✅ Marker limit value is displayed');
-    } else {
-      console.log('   ⚠️ Marker limit slider not found');
-    }
+    // The label shows the same number, formatted for the browser's locale
+    const formatted = await page.evaluate((n) => n.toLocaleString(), value);
+    await expect(page.locator('label[for="marker-limit"]')).toHaveText(
+      `Marker Limit: ${formatted}`
+    );
   });
 
   test('should change marker limit when slider is adjusted', async ({ page }) => {
-    const markerRequests: string[] = [];
-
-    // Intercept marker API requests
-    page.on('request', (request) => {
-      const url = request.url();
-      if (url.includes('/markers')) {
-        markerRequests.push(url);
-      }
-    });
-
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Wait for initial marker request
-    await page.waitForTimeout(2000);
-
-    // Open Layers menu
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
+    const initialValue = Number(await markerLimitSlider(page).inputValue());
+    const newValue = initialValue > 5000 ? 1000 : 8000;
 
-    // Expand Markers section
-    await expandMarkersSection(page);
+    // Moving the slider sends a markers request with the new limit
+    const response = await setMarkerLimit(page, newValue);
+    expect(response.ok()).toBe(true);
 
-    // Check for marker limit slider
-    const markerLimitSlider = page.locator('[data-testid="marker-limit-slider"]');
-    const isVisible = await markerLimitSlider.isVisible().catch(() => false);
-
-    if (isVisible) {
-      // Get initial value
-      const initialValue = await markerLimitSlider.inputValue();
-      console.log(`   📋 Initial marker limit: ${initialValue}`);
-
-      // Clear previous requests
-      const requestsBeforeChange = markerRequests.length;
-
-      // Change the slider value to a different value
-      const newValue = Number(initialValue) > 5000 ? '1000' : '8000';
-      await markerLimitSlider.fill(newValue);
-      console.log(`   🔄 Changed marker limit to: ${newValue}`);
-
-      // Wait for API request with new limit
-      await page.waitForTimeout(2000);
-
-      // Check if new requests were made with the limit parameter
-      const newRequests = markerRequests.slice(requestsBeforeChange);
-      console.log(`   📡 New marker requests: ${String(newRequests.length)}`);
-
-      if (newRequests.length > 0) {
-        const hasLimitParam = newRequests.some((url) => url.includes('limit='));
-        console.log(`   📡 Requests include limit parameter: ${hasLimitParam ? 'yes' : 'no'}`);
-
-        // Log sample request
-        console.log(`   📡 Sample request: ${newRequests[0]?.substring(0, 100) ?? 'none'}...`);
-      }
-
-      // Verify the slider value changed
-      const updatedValue = await markerLimitSlider.inputValue();
-      expect(updatedValue).toBe(newValue);
-
-      console.log('   ✅ Marker limit slider change completed');
-    } else {
-      console.log('   ⚠️ Marker limit slider not found');
-    }
+    const formatted = await page.evaluate((n) => n.toLocaleString(), newValue);
+    await expect(page.locator('label[for="marker-limit"]')).toHaveText(
+      `Marker Limit: ${formatted}`
+    );
   });
 
   test('should include limit parameter in marker API requests', async ({ page }) => {
     const markerRequests: string[] = [];
-
-    // Intercept marker API requests
     page.on('request', (request) => {
-      const url = request.url();
-      if (url.includes('/markers')) {
-        markerRequests.push(url);
+      if (/\/markers\?year=\d+&limit=\d+/.test(request.url())) {
+        markerRequests.push(request.url());
       }
     });
 
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
+    await loadApp(page);
+    await openLayersMenu(page);
 
-    // Wait for marker requests
-    await page.waitForTimeout(3000);
-
-    console.log(`   📡 Total marker requests: ${String(markerRequests.length)}`);
-
-    if (markerRequests.length > 0) {
-      // Check if any request includes the limit parameter
-      const requestsWithLimit = markerRequests.filter((url) => url.includes('limit='));
-      console.log(`   📡 Requests with limit parameter: ${String(requestsWithLimit.length)}`);
-
-      if (requestsWithLimit.length > 0) {
-        // Extract limit values
-        const limitRegex = /limit=(\d+)/;
-        for (const url of requestsWithLimit.slice(0, 3)) {
-          const limitMatch = limitRegex.exec(url);
-          if (limitMatch?.[1]) {
-            console.log(`   📡 Limit value: ${limitMatch[1]}`);
-          }
-        }
-      }
-
-      // At least one request should have been made
-      expect(markerRequests.length).toBeGreaterThan(0);
-
-      console.log('   ✅ Marker API request verification completed');
-    } else {
-      console.log('   ⚠️ No marker requests captured');
+    // The initial request carries the limit the slider shows
+    const limit = Number(await markerLimitSlider(page).inputValue());
+    expect(markerRequests.length).toBeGreaterThan(0);
+    for (const url of markerRequests) {
+      expect(isMarkersRequest(url, 1000, limit), url).toBe(true);
     }
   });
 
   test('should affect marker count when limit is reduced', async ({ page }) => {
-    // Track marker responses using a mutable container with getter to avoid TS narrowing
-    let capturedMarkers: unknown[] | null = null;
-    const getMarkers = (): unknown[] | null => capturedMarkers;
-    const setMarkers = (markers: unknown[] | null): void => {
-      capturedMarkers = markers;
-    };
+    await loadApp(page);
+    const initialMarkerCount = await getSourceFeatureCount(page, 'markers');
+    expect(initialMarkerCount).toBeGreaterThan(100);
 
-    // Intercept marker API responses
-    page.on('response', async (response) => {
-      const url = response.url();
-      if (url.includes('/markers') && response.status() === 200) {
-        try {
-          const data = await response.json();
-          if (Array.isArray(data)) {
-            setMarkers(data);
-          }
-        } catch {
-          // Response might not be JSON
-        }
-      }
-    });
-
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Wait for initial marker response
-    await page.waitForTimeout(3000);
-
-    const initialMarkers = getMarkers();
-    const initialMarkerCount = initialMarkers?.length ?? 0;
-    console.log(`   📊 Initial marker count: ${String(initialMarkerCount)}`);
-
-    // Open Layers menu
     await openLayersMenu(page);
+    const response = await setMarkerLimit(page, 100);
 
-    // Expand General section
-    await expandGeneralSection(page);
-
-    // Expand Markers section
-    await expandMarkersSection(page);
-
-    // Check for marker limit slider
-    const markerLimitSlider = page.locator('[data-testid="marker-limit-slider"]');
-    const isVisible = await markerLimitSlider.isVisible().catch(() => false);
-
-    if (isVisible) {
-      // Reset marker response
-      setMarkers(null);
-
-      // Set a low limit
-      await markerLimitSlider.fill('100');
-      console.log('   🔄 Set marker limit to: 100');
-
-      // Wait for new marker response
-      await page.waitForTimeout(3000);
-
-      // Read the current state (async callback may have updated it)
-      const newMarkers = getMarkers();
-      const newMarkerCount = newMarkers?.length ?? 0;
-      console.log(`   📊 New marker count: ${String(newMarkerCount)}`);
-
-      // Verify the marker count is within the limit
-      // Note: If no new response was captured, count will be 0
-      expect(newMarkerCount).toBeLessThanOrEqual(100);
-
-      if (newMarkerCount > 0) {
-        console.log('   ✅ Marker count is limited correctly');
-      } else {
-        console.log('   ⚠️ No new marker response captured (count is 0)');
-      }
-    } else {
-      console.log('   ⚠️ Marker limit slider not found');
-    }
+    // The API returns at most 100 markers, and the map shows no more than those
+    const returned = await countMarkers(response);
+    expect(returned).toBeGreaterThan(0);
+    expect(returned).toBeLessThanOrEqual(100);
+    await expect
+      .poll(() => getSourceFeatureCount(page, 'markers'), { timeout: 15_000 })
+      .toBeLessThanOrEqual(returned);
+    expect(await getSourceFeatureCount(page, 'markers')).toBeGreaterThan(0);
   });
 });
 
@@ -430,189 +257,82 @@ test.describe('Marker Limit Slider Tests', () => {
 
 test.describe('Marker Clustering Toggle Tests', () => {
   test.beforeAll(() => {
-    console.log(`\n🔘 Marker Clustering Toggle Tests\n`);
+    console.log(`\n🔵 Marker Clustering Toggle Tests\n`);
   });
 
   test('should have cluster markers toggle in Markers section', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
-
-    // Expand Markers section
-    await expandMarkersSection(page);
-
-    // Check for cluster markers toggle
     const clusterToggle = page.locator('[data-testid="cluster-markers-toggle"]');
-    const isVisible = await clusterToggle.isVisible().catch(() => false);
-
-    if (isVisible) {
-      await expect(clusterToggle).toBeVisible();
-      console.log('   ✅ Cluster markers toggle is visible');
-    } else {
-      console.log('   ⚠️ Cluster markers toggle not found');
-    }
+    await expect(clusterToggle).toBeVisible();
+    await expect(clusterToggle).toContainText('Cluster Markers');
+    // Clustering is off by default at every detail level
+    await expect(clusterSwitch(page)).toHaveAttribute('aria-checked', 'false');
   });
 
-  test('should toggle marker clustering when checkbox is clicked', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Take initial screenshot
-    const initialScreenshot = await page.screenshot();
-    console.log(`   📸 Initial screenshot: ${String(initialScreenshot.length)} bytes`);
-
-    // Open Layers menu
+  test('should toggle marker clustering when the switch is clicked', async ({ page }) => {
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
+    const toggle = clusterSwitch(page);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    // Expand Markers section
-    await expandMarkersSection(page);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
-    // Find and click the cluster markers toggle
-    const clusterToggle = page.locator('[data-testid="cluster-markers-toggle"]');
-    const isVisible = await clusterToggle.isVisible().catch(() => false);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
 
-    if (isVisible) {
-      // Get the checkbox within the toggle
-      const checkbox = clusterToggle.locator('input[type="checkbox"]');
-      const isChecked = await checkbox.isChecked();
-      console.log(`   📋 Cluster markers initially: ${isChecked ? 'enabled' : 'disabled'}`);
-
-      // Toggle the checkbox
-      await checkbox.click();
-      console.log(`   🔄 Toggled cluster markers to: ${!isChecked ? 'enabled' : 'disabled'}`);
-
-      // Wait for map to update
-      await page.waitForTimeout(1500);
-
-      // Take screenshot after toggle
-      const afterScreenshot = await page.screenshot();
-      console.log(`   📸 After screenshot: ${String(afterScreenshot.length)} bytes`);
-
-      // Verify the checkbox state changed
-      const newCheckedState = await checkbox.isChecked();
-      expect(newCheckedState).toBe(!isChecked);
-
-      console.log('   ✅ Cluster markers toggle completed');
-    } else {
-      console.log('   ⚠️ Cluster markers toggle not found');
-    }
+    // The switch also works from the keyboard
+    await toggle.press('Space');
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
   });
 
-  test('should show clustered markers when clustering is enabled', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu
+  test('should draw clusters on the map while clustering is on', async ({ page }) => {
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
+    const rendered = (layer: string): Promise<number> =>
+      page.evaluate(
+        (id) => (window as MapWindow).__chronasMap?.queryRenderedFeatures({ layers: [id] }).length ?? -1,
+        layer
+      );
 
-    // Expand Markers section
-    await expandMarkersSection(page);
+    // Off: single markers, no cluster circles
+    const toggle = clusterSwitch(page);
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(() => rendered('markers-layer')).toBeGreaterThan(0);
+    expect(await rendered('clusters')).toBe(0);
+    const singleMarkers = await rendered('markers-layer');
 
-    // Find the cluster markers toggle
-    const clusterToggle = page.locator('[data-testid="cluster-markers-toggle"]');
-    const isVisible = await clusterToggle.isVisible().catch(() => false);
+    // On: cluster circles appear and take most single markers with them
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => rendered('clusters')).toBeGreaterThan(0);
+    await expect.poll(() => rendered('markers-layer')).toBeLessThan(singleMarkers);
 
-    if (isVisible) {
-      // Get the checkbox within the toggle
-      const checkbox = clusterToggle.locator('input[type="checkbox"]');
-
-      // Ensure clustering is disabled first
-      const isChecked = await checkbox.isChecked();
-      if (isChecked) {
-        await checkbox.click();
-        await page.waitForTimeout(1000);
-      }
-
-      // Take screenshot with clustering disabled
-      await expect(page).toHaveScreenshot('markers-unclustered.png', {
-        fullPage: false,
-        maxDiffPixelRatio: 0.2,
-      });
-      console.log('   📸 Unclustered markers screenshot captured');
-
-      // Enable clustering
-      await checkbox.click();
-      await page.waitForTimeout(1500);
-
-      // Take screenshot with clustering enabled
-      await expect(page).toHaveScreenshot('markers-clustered.png', {
-        fullPage: false,
-        maxDiffPixelRatio: 0.2,
-      });
-      console.log('   📸 Clustered markers screenshot captured');
-
-      console.log('   ✅ Marker clustering visual test completed');
-    } else {
-      console.log('   ⚠️ Cluster markers toggle not found');
-    }
+    // Off again: back to single markers
+    await toggle.click();
+    await expect.poll(() => rendered('clusters')).toBe(0);
+    await expect.poll(() => rendered('markers-layer')).toBeGreaterThan(0);
   });
 
   test('should persist clustering state during navigation', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
+    const toggle = clusterSwitch(page);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
-    // Expand Markers section
-    await expandMarkersSection(page);
+    // Navigate to a different year with the timeline's century buttons
+    await page.getByRole('button', { name: 'Jump to year 1500' }).click();
+    await expect(page.getByTitle('Click to select exact year')).toHaveText('1500');
+    await expect(page).toHaveURL(/year=1500/);
 
-    // Find and toggle cluster markers
-    const clusterToggle = page.locator('[data-testid="cluster-markers-toggle"]');
-    const isVisible = await clusterToggle.isVisible().catch(() => false);
-
-    if (isVisible) {
-      const checkbox = clusterToggle.locator('input[type="checkbox"]');
-      const initialState = await checkbox.isChecked();
-
-      // Toggle the checkbox
-      await checkbox.click();
-      await page.waitForTimeout(500);
-
-      const newState = await checkbox.isChecked();
-      console.log(`   📋 Cluster markers changed from ${String(initialState)} to ${String(newState)}`);
-
-      // Navigate to a different year
-      await page.evaluate(() => {
-        window.location.hash = '#/?year=1500';
-      });
-      await page.waitForTimeout(2000);
-
-      // Re-open Layers menu and check state
-      await openLayersMenu(page);
-      await expandGeneralSection(page);
-      await expandMarkersSection(page);
-
-      const afterNavCheckbox = page.locator('[data-testid="cluster-markers-toggle"] input[type="checkbox"]');
-      const afterNavState = await afterNavCheckbox.isChecked();
-
-      console.log(`   📋 Cluster markers after navigation: ${String(afterNavState)}`);
-
-      // State should persist
-      expect(afterNavState).toBe(newState);
-
-      console.log('   ✅ Cluster markers persistence test completed');
-    } else {
-      console.log('   ⚠️ Cluster markers toggle not found');
-    }
+    // State should persist
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
   });
 });
 
@@ -626,111 +346,46 @@ test.describe('Combined Marker Controls Tests', () => {
   });
 
   test('should have all marker controls in Markers section', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
-
-    // Expand Markers section
-    await expandMarkersSection(page);
-
-    // Check for all marker controls
-    const markerLimitSlider = page.locator('[data-testid="marker-limit-slider"]');
-    const clusterToggle = page.locator('[data-testid="cluster-markers-toggle"]');
-    const markerFilters = page.locator('[data-testid="marker-filters"]');
-
-    const sliderVisible = await markerLimitSlider.isVisible().catch(() => false);
-    const clusterVisible = await clusterToggle.isVisible().catch(() => false);
-    const filtersVisible = await markerFilters.isVisible().catch(() => false);
-
-    console.log(`   📋 Marker limit slider: ${sliderVisible ? '✅' : '❌'}`);
-    console.log(`   📋 Cluster markers toggle: ${clusterVisible ? '✅' : '❌'}`);
-    console.log(`   📋 Marker filters: ${filtersVisible ? '✅' : '❌'}`);
-
-    // At least the main controls should be visible
-    expect(sliderVisible || clusterVisible).toBe(true);
-
-    console.log('   ✅ Marker controls check completed');
+    await expect(page.locator('[data-testid="marker-filters"]')).toBeVisible();
+    await expect(page.locator('[data-testid="toggle-all-markers"]')).toBeVisible();
+    await expect(markerLimitSlider(page)).toBeVisible();
+    await expect(page.locator('[data-testid="cluster-markers-toggle"]')).toBeVisible();
   });
 
   test('should capture full application with marker controls visible', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu
+    await loadApp(page);
     await openLayersMenu(page);
+    await markerLimitSlider(page).scrollIntoViewIfNeeded();
+    await settleForScreenshot(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
-
-    // Expand Markers section
-    await expandMarkersSection(page);
-
-    // Wait for UI to settle
-    await page.waitForTimeout(500);
-
-    // Take screenshot with marker controls visible
     await expect(page).toHaveScreenshot('marker-controls-visible.png', {
       fullPage: false,
-      maxDiffPixelRatio: 0.15,
+      maxDiffPixelRatio: 0.05,
     });
-
-    console.log('   ✅ Marker controls screenshot captured');
   });
 
   test('should work together: limit and clustering', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu
+    await loadApp(page);
     await openLayersMenu(page);
 
-    // Expand General section
-    await expandGeneralSection(page);
+    // Set a moderate limit
+    const response = await setMarkerLimit(page, 2000);
+    expect(await countMarkers(response)).toBeLessThanOrEqual(2000);
 
-    // Expand Markers section
-    await expandMarkersSection(page);
+    // Switch clustering on
+    const toggle = clusterSwitch(page);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
-    // Get controls
-    const markerLimitSlider = page.locator('[data-testid="marker-limit-slider"]');
-    const clusterToggle = page.locator('[data-testid="cluster-markers-toggle"]');
-
-    const sliderVisible = await markerLimitSlider.isVisible().catch(() => false);
-    const clusterVisible = await clusterToggle.isVisible().catch(() => false);
-
-    if (sliderVisible && clusterVisible) {
-      // Set a moderate limit
-      await markerLimitSlider.fill('2000');
-      console.log('   🔄 Set marker limit to: 2000');
-
-      // Enable clustering
-      const checkbox = clusterToggle.locator('input[type="checkbox"]');
-      const isChecked = await checkbox.isChecked();
-      if (!isChecked) {
-        await checkbox.click();
-        console.log('   🔄 Enabled marker clustering');
-      }
-
-      // Wait for map to update
-      await page.waitForTimeout(2000);
-
-      // Take screenshot with both settings applied
-      await expect(page).toHaveScreenshot('markers-limited-and-clustered.png', {
-        fullPage: false,
-        maxDiffPixelRatio: 0.2,
-      });
-
-      console.log('   ✅ Combined marker controls test completed');
-    } else {
-      console.log('   ⚠️ Not all marker controls found');
-    }
+    // Neither control resets the other
+    await expect(markerLimitSlider(page)).toHaveValue('2000');
+    await expect
+      .poll(() => getSourceFeatureCount(page, 'markers'), { timeout: 15_000 })
+      .toBeLessThanOrEqual(2000);
+    expect(await getSourceFeatureCount(page, 'markers')).toBeGreaterThan(0);
   });
 });
 
@@ -744,78 +399,55 @@ test.describe('Marker Features Visual Regression Tests', () => {
   });
 
   test('should capture map with default marker settings', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Wait for markers to load
-    await page.waitForTimeout(3000);
+    await loadApp(page);
+    await settleForScreenshot(page);
 
     await expect(page).toHaveScreenshot('markers-default.png', {
       fullPage: false,
-      maxDiffPixelRatio: 0.2,
+      maxDiffPixelRatio: 0.05,
     });
-
-    console.log('   ✅ Default markers screenshot captured');
   });
 
   test('should capture map with low marker limit', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu and set low marker limit
+    await loadApp(page);
     await openLayersMenu(page);
-    await expandGeneralSection(page);
-    await expandMarkersSection(page);
 
-    const markerLimitSlider = page.locator('[data-testid="marker-limit-slider"]');
-    const isVisible = await markerLimitSlider.isVisible().catch(() => false);
-
-    if (isVisible) {
-      await markerLimitSlider.fill('500');
-      await page.waitForTimeout(2000);
-    }
+    const response = await setMarkerLimit(page, 500);
+    const returned = await countMarkers(response);
+    expect(returned).toBeLessThanOrEqual(500);
+    await expect
+      .poll(() => getSourceFeatureCount(page, 'markers'), { timeout: 15_000 })
+      .toBeLessThanOrEqual(returned);
 
     // Close menu for clean screenshot
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    await closeLayersMenu(page);
+    await settleForScreenshot(page);
 
     await expect(page).toHaveScreenshot('markers-low-limit.png', {
       fullPage: false,
-      maxDiffPixelRatio: 0.2,
+      maxDiffPixelRatio: 0.05,
     });
-
-    console.log('   ✅ Low marker limit screenshot captured');
   });
 
   test('should capture map with high marker limit', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
-    await waitForAppLoad(page);
-    await waitForMapLoad(page);
-
-    // Open Layers menu and set high marker limit
+    await loadApp(page);
     await openLayersMenu(page);
-    await expandGeneralSection(page);
-    await expandMarkersSection(page);
 
-    const markerLimitSlider = page.locator('[data-testid="marker-limit-slider"]');
-    const isVisible = await markerLimitSlider.isVisible().catch(() => false);
-
-    if (isVisible) {
-      await markerLimitSlider.fill('10000');
-      await page.waitForTimeout(2000);
-    }
+    // Start from a low limit so that raising it to the maximum always refetches
+    const lowResponse = await setMarkerLimit(page, 100);
+    const lowCount = await countMarkers(lowResponse);
+    const highResponse = await setMarkerLimit(page, 10000);
+    const highCount = await countMarkers(highResponse);
+    expect(highCount).toBeGreaterThan(lowCount);
+    expect(highCount).toBeLessThanOrEqual(10000);
 
     // Close menu for clean screenshot
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    await closeLayersMenu(page);
+    await settleForScreenshot(page);
 
     await expect(page).toHaveScreenshot('markers-high-limit.png', {
       fullPage: false,
-      maxDiffPixelRatio: 0.2,
+      maxDiffPixelRatio: 0.05,
     });
-
-    console.log('   ✅ High marker limit screenshot captured');
   });
 });

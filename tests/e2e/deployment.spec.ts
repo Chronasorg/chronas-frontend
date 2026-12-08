@@ -5,12 +5,14 @@ import { test, expect } from '@playwright/test';
  * 
  * These tests verify that the deployed application is working correctly.
  * Run after deployment with: npm run test:deploy
- * 
- * Set BASE_URL via environment variable or it defaults to the dev CloudFront URL.
+ *
+ * They run against production (https://chronas.org) unless BASE_URL names
+ * another deployed origin. Production is the only deployment: the dev
+ * CloudFront URL this suite used to default to is retired.
  */
 
-// Get URL from environment or use the dev deployment URL
-const BASE_URL = process.env['BASE_URL'] ?? 'https://d1q6nlczw9cdpt.cloudfront.net';
+// Deployed origin under test, without a trailing slash (paths are appended).
+const BASE_URL = (process.env['BASE_URL'] ?? 'https://chronas.org').replace(/\/+$/, '');
 
 // Run tests serially to avoid race conditions
 test.describe.configure({ mode: 'serial' });
@@ -38,7 +40,7 @@ test.describe('Deployment Verification', () => {
     
     // Check that main layout areas exist
     await expect(page.getByTestId('app-shell')).toBeVisible();
-    // Production has sidebar instead of header - check for navigation sidebar
+    // The shell has a navigation sidebar rather than a header
     await expect(page.getByTestId('navigation-sidebar')).toBeVisible();
   });
 

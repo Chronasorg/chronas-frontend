@@ -1044,6 +1044,7 @@ describe('mapSubtypeToEpicType utility', () => {
     expect(mapSubtypeToEpicType('war')).toBe('war');
     expect(mapSubtypeToEpicType('War')).toBe('war');
     expect(mapSubtypeToEpicType('WAR')).toBe('war');
+    expect(mapSubtypeToEpicType('ew')).toBe('war');
     expect(mapSubtypeToEpicType('battle')).toBe('war');
     expect(mapSubtypeToEpicType('conflict')).toBe('war');
   });
