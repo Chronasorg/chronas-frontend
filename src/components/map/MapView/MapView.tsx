@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
-import Map, { type MapRef, type ViewStateChangeEvent, type MapMouseEvent, Source, Layer, Popup } from 'react-map-gl/maplibre';
+import Map, { type MapRef, type ViewStateChangeEvent, type MapMouseEvent, Source, Layer } from 'react-map-gl/maplibre';
 import type { GeoJSONSource, Map as MapLibreMap, ProjectionSpecification, StyleSpecification } from 'maplibre-gl';
 import type { FeatureCollection, Feature, Point, Polygon, MultiPolygon } from 'geojson';
 import { useMapStore, FALLBACK_COLOR, BASEMAP_STYLES, type LabelFeatureCollection, type LabelLineFeatureCollection } from '../../../stores/mapStore';
@@ -24,7 +24,6 @@ import { useNavigationStore } from '../../../stores/navigationStore';
 import { getThemeConfig, AREA_LABEL_CONFIG, getAreaLabelFonts, LOCAL_FONT_NAMES, DEFAULT_FONT, DEFAULT_BOLD_FONT } from '../../../config/mapTheme';
 import { updatePositionInURL, updateYearInURL } from '../../../utils/mapUtils';
 import { updateURLState } from '../../../utils/urlStateUtils';
-import type { Marker } from '../../../api/types';
 import { ProvinceTooltip } from '../ProvinceTooltip/ProvinceTooltip';
 import type { ProvinceFeatureProperties } from '../ProvinceTooltip/ProvinceTooltip.utils';
 import styles from './MapView.module.css';
@@ -199,10 +198,6 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   // Track if initial data load has been done (after URL year is processed)
   // This prevents loading data before URL year is applied
   const initialLoadDoneRef = useRef(false);
-  
-  // Selected marker state for popup display
-  // Requirement 5.4: WHEN a marker is clicked, THE MapView SHALL display marker details
-  const [selectedMarker, setSelectedMarker] = useState<Marker | null>(null);
   
   // Hovered label state for label tooltip display
   const [hoveredLabel, setHoveredLabel] = useState<{ name: string; entityId: string } | null>(null);
@@ -658,9 +653,6 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       // Trigger markers fetch for the new year
       // Requirement 5.1: WHEN the selectedYear changes, THE MapView SHALL fetch markers
       void loadMarkers(debouncedYear);
-      
-      // Clear selected marker when year changes
-      setSelectedMarker(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedYear is intentionally omitted; we use debouncedYear to avoid excessive API calls (Requirement 11.2).
   }, [debouncedYear, loadAreaData, loadMarkers, cancelAreaDataRequest, cancelMarkersRequest]);
@@ -1263,9 +1255,6 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
           // Find the marker in the markers array
           const clickedMarker = markers.find((m) => m._id === markerId);
           if (clickedMarker) {
-            // Close any existing marker popup
-            setSelectedMarker(null);
-            
             // Open right drawer with marker content
             openRightDrawer({
               type: 'marker',
@@ -1289,10 +1278,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       if (provinceId) {
         // Update selected province in store
         selectProvince(provinceId);
-        
-        // Requirement 3.9: Close any existing marker popup when province is clicked
-        setSelectedMarker(null);
-        
+
         // Get province data from currentAreaData for the drawer
         const provinceData = currentAreaData?.[provinceId];
         
@@ -1978,44 +1964,6 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
             }}
           />
         </Source>
-
-        {/* Marker popup */}
-        {/* Requirement 5.4: WHEN a marker is clicked, THE MapView SHALL display marker details */}
-        {selectedMarker && (
-          <Popup
-            longitude={selectedMarker.coo[0]}
-            latitude={selectedMarker.coo[1]}
-            onClose={() => { setSelectedMarker(null); }}
-            closeOnClick={false}
-            anchor="bottom"
-            className={styles['markerPopup'] ?? ''}
-          >
-            <div className={styles['markerPopupContent']}>
-              <h3 className={styles['markerPopupTitle']}>{selectedMarker.name}</h3>
-              <p className={styles['markerPopupType']}>
-                <strong>Type:</strong> {selectedMarker.type}
-              </p>
-              <p className={styles['markerPopupYear']}>
-                <strong>Year:</strong> {selectedMarker.year}
-              </p>
-              {selectedMarker.data?.description && (
-                <p className={styles['markerPopupDescription']}>
-                  {selectedMarker.data.description}
-                </p>
-              )}
-              {selectedMarker.wiki && (
-                <a
-                  href={selectedMarker.wiki}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={styles['markerPopupLink']}
-                >
-                  Learn more
-                </a>
-              )}
-            </div>
-          </Popup>
-        )}
       </Map>
 
       {/* Province hover tooltip */}

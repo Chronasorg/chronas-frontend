@@ -46,9 +46,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children, className }) => {
       data-testid="app-shell"
       className={`${styles['shell'] ?? ''} ${sidebarOpen ? styles['sidebarOpen'] ?? '' : styles['sidebarClosed'] ?? ''} ${className ?? ''}`.trim()}
     >
-      {/* Header hidden - production uses sidebar logo as branding */}
-      {/* <Header /> */}
-      
       <AnnouncementBanner />
 
       {/* Loading bar at top of viewport - matches production */}
