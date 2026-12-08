@@ -16,8 +16,8 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 
 ## 2. Navigation Sidebar
 
-- [ ] Layers, Settings, Play, Support, and Help nav items are visible and enabled
-- [ ] Discover, Random, Collections, and Logout items are visible and disabled
+- [ ] Layers, Search, Settings, Play, Support, and Help nav items are visible and enabled
+- [ ] Discover, Random, and Collections items are visible and disabled; there is no Logout item
 - [ ] Clicking Support (hand + heart icon) opens the "Support Chronas" page: "Head over to Patreon and pledge an amount of your choice! Whatever Chronas is worth to you!", Patreon link + "Become a patron" button (new tab), no benefits list / activation code
 - [ ] Support page: GitHub link; "Contact Us" opens the Info dialog on the Contact tab; Esc / overlay / × close it
 - [ ] Clicking Layers opens the left drawer with layers content
@@ -120,6 +120,25 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] Markers are visible on the map at appropriate zoom levels
 - [ ] Changing the year via timeline updates province colors and markers
 - [ ] Autoplay advances the year and updates the map
+
+## 15. Search (left drawer)
+
+- [ ] Clicking Search opens the left drawer with the search content; the input has focus
+- [ ] Typing `rom` lists provinces ("In view · <year>", "Across history") and markers of the current year
+- [ ] Clicking a province flies the map there and outlines it; the right drawer stays closed and the search drawer stays open
+- [ ] Clicking a marker result flies the map to it
+- [ ] A query without matches shows "No matches found."; the × button clears the input
+- [ ] Escape, the chevron, or clicking Search again closes the drawer; switching to Layers or Settings replaces the content
+
+## 16. Phone layout (390×844)
+
+- [ ] The rail shows only enabled items (Layers, Search, Settings, Support, Play, Help), each a 44px tap target
+- [ ] The tab in the top-left corner collapses the rail; the map and the timeline then use the full width
+- [ ] Layers, Search and Settings open beside the rail and overlay the map (the map keeps its size); the timeline is hidden while a drawer is open
+- [ ] Selecting a search result closes the search drawer and shows the map at the result
+- [ ] Tapping a province opens the right drawer as a bottom sheet at about half height; the grab bar expands and shrinks it, a swipe down closes it
+- [ ] The timeline buttons are a row of 44px targets above the timeline, with the map credits above them
+- [ ] The banner shows the short text and stays dismissed after a reload
 
 ---
 

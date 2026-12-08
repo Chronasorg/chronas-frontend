@@ -39,7 +39,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **mapStore** — Map viewport, color dimensions, area/marker data, GeoJSON metadata.
 - **timelineStore** — Current year, epic items, autoplay config.
 - **uiStore** — Theme, locale, drawer state (right drawer shows area/marker content).
-- **navigationStore** — Left menu drawer (open state, `layers`/`collections`/`settings` content) and active nav item.
+- **navigationStore** — Left menu drawer (open state, `layers`/`collections`/`settings`/`search` content) and active nav item.
 - **loadingStore** — Async loading state.
 
 Stores export typed hooks (`useMapStore`, …) and their State/Actions types, not selector functions. Select fields inline (e.g. `useMapStore((s) => s.viewport)`) to avoid unnecessary re-renders.
@@ -69,6 +69,12 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
   2026-12: its overlay was never mounted).
 - **@turf/turf** for geospatial computations
 - Map theme config in `src/config/mapTheme.ts`
+
+### Drawers, search and phone layout
+
+- The left menu drawer (`MenuDrawer`, 320px) shows Layers, Search or Settings. Search (`SearchContent`, `src/utils/placeSearch.ts`) filters the loaded provinces and the current year's markers in the browser, without an API call; a result flies the map there and leaves the right drawer closed.
+- Phones are viewports under 768px. `useIsMobile()` (`src/hooks/useIsMobile.ts`) and the `@media (max-width: 767px)` rules must switch at the same width. On phones the drawers overlay the map instead of pushing it, the right drawer is a bottom sheet, the rail can be collapsed, disabled nav items are hidden, the timeline hides while a drawer is open, and the search drawer closes after a selection.
+- `--banner-height` (`AnnouncementBanner`) and `--timeline-height` (`Timeline`) are set on `<html>` for fixed layers that start below the banner or end above the timeline. Both are removed when the component is gone, so read them with a fallback (`var(--banner-height, 0px)`).
 
 ### Internationalization
 
