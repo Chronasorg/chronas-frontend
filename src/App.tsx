@@ -1,61 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { HashRouter } from 'react-router';
 import AppRoutes from './routes';
-import {
-  applyMarkersOffFromURL,
-  useMapStore,
-  isValidColorDimension,
-  getOwnProvinceData,
-  type AreaColorDimension,
-  type AreaData,
-  type EntityMetadata,
-} from './stores/mapStore';
+import { applyMarkersOffFromURL, useMapStore, isValidColorDimension } from './stores/mapStore';
 import { applyEpicsFromURL, useTimelineStore } from './stores/timelineStore';
-import { useUIStore, type DrawerContent } from './stores/uiStore';
+import { useUIStore } from './stores/uiStore';
 import { getPositionFromURL, getYearFromURL } from './utils/mapUtils';
 import { parseURLState } from './utils/urlStateUtils';
+import { buildWikiUrl, resolveAreaDeepLink } from './utils/areaDeepLink';
 import { DETAIL_LEVEL_PRESETS } from './utils/detailLevelUtils';
-
-/**
- * Builds a wiki URL for a province based on metadata.
- * Uses the entity's wiki URL from metadata if available, otherwise falls back to province name.
- *
- * @param provinceId - The province ID
- * @param activeColor - The active color dimension
- * @param currentAreaData - The current area data
- * @param getEntityWiki - Function to get wiki URL from metadata
- * @returns The wiki URL
- */
-function buildWikiUrl(
-  provinceId: string,
-  activeColor: string,
-  currentAreaData: Record<string, [string, string, string, string | null, number]> | null,
-  getEntityWiki: (value: string, dimension: 'ruler' | 'culture' | 'religion' | 'religionGeneral' | 'population') => string | undefined
-): string {
-  const provinceData = getOwnProvinceData(currentAreaData, provinceId);
-  if (!provinceData) {
-    return `https://en.wikipedia.org/wiki/${encodeURIComponent(provinceId.replace(/ /g, '_'))}`;
-  }
-
-  // Get the entity value based on active color dimension
-  // For religionGeneral, we use index 2 (religion) because we need the religion ID
-  // to look up its parent (religionGeneral ID) in the metadata
-  const dimension = activeColor as 'ruler' | 'culture' | 'religion' | 'religionGeneral' | 'population';
-  const entityValue = provinceData[dimension === 'ruler' ? 0 : 
-                                   dimension === 'culture' ? 1 : 
-                                   dimension === 'religion' ? 2 :
-                                   dimension === 'religionGeneral' ? 2 : 0];
-
-  // Get wiki URL from metadata for the active entity
-  const metadataWiki = dimension !== 'population' && entityValue 
-    ? getEntityWiki(entityValue, dimension)
-    : undefined;
-
-  // Build wiki URL: prefer metadata wiki, fallback to province name
-  return metadataWiki 
-    ? `https://en.wikipedia.org/wiki/${encodeURIComponent(metadataWiki.replace(/ /g, '_'))}`
-    : `https://en.wikipedia.org/wiki/${encodeURIComponent(provinceId.replace(/ /g, '_'))}`;
-}
 
 /**
  * chronas.org had a login until 2026-11; its token (chs_token) never expired.
@@ -67,54 +19,6 @@ function clearLegacyLogin() {
   } catch {
     // Storage can be unavailable (private mode, blocked cookies); nothing to clear then.
   }
-}
-
-type EntityDimension = 'ruler' | 'culture' | 'religion' | 'religionGeneral';
-const ENTITY_DIMENSIONS: EntityDimension[] = ['ruler', 'culture', 'religion', 'religionGeneral'];
-
-/**
- * Resolves the drawer content for a `?type=area&value=…` deep link once metadata and
- * area data have loaded. Map clicks put a province ID in `value`; label clicks put
- * the entity ID (ruler, culture, religion) there, so a value that is not a province
- * is looked up as an entity, starting with the active color dimension.
- *
- * `value` comes from the URL, so both lookups are own-property lookups
- * (`__proto__`, `constructor`; see getOwnProvinceData).
- */
-function resolveAreaDeepLink(
-  value: string,
-  activeColor: AreaColorDimension,
-  currentAreaData: AreaData,
-  metadata: EntityMetadata,
-  getEntityWiki: (value: string, dimension: AreaColorDimension) => string | undefined
-): DrawerContent | null {
-  if (getOwnProvinceData(currentAreaData, value)) {
-    return {
-      type: 'area',
-      provinceId: value,
-      provinceName: value,
-      wikiUrl: buildWikiUrl(value, activeColor, currentAreaData, getEntityWiki),
-    };
-  }
-
-  const dimensions =
-    activeColor === 'population'
-      ? ENTITY_DIMENSIONS
-      : [activeColor, ...ENTITY_DIMENSIONS.filter((d) => d !== activeColor)];
-  for (const dimension of dimensions) {
-    const entries = metadata[dimension];
-    const entry = Object.prototype.hasOwnProperty.call(entries, value) ? entries[value] : undefined;
-    if (entry && typeof entry.name === 'string') {
-      const article = entry.wiki ?? entry.name;
-      return {
-        type: 'epic',
-        epicId: value,
-        epicName: entry.name,
-        wikiUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(article.replace(/ /g, '_'))}`,
-      };
-    }
-  }
-  return null;
 }
 
 function App() {
