@@ -90,7 +90,7 @@ The new frontend has implemented the **core functionality** required for feature
 | Feature | Production Location | New Implementation | Status |
 |---------|---------------------|-------------------|--------|
 | vis.js timeline integration | `TimelinePlus.js` | `VisTimelineWrapper.tsx` | ✅ |
-| Year display badge | `TimelineSelectedYear.js` | `YearDisplay.tsx` | ✅ |
+| Year display badge | `TimelineSelectedYear.js` | `YearMarkerLabel.tsx` | ✅ |
 | Year dialog for direct input | `MapTimeline.js` Dialog | `YearDialog.tsx` | ✅ |
 | Expand/collapse toggle | `_toggleTimelineHeight` | `toggleExpanded` | ✅ |
 | Reset button | `_flyTo` | `onReset` | ✅ |

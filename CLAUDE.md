@@ -29,7 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Stack:** React 19, TypeScript 6 (strict), Vite 8, Zustand 5, React Router 7 (HashRouter)
 
-**What the app does:** Chronas is a historical map application. Users explore an interactive map (Deck.gl + MapLibre GL) with a timeline (vis-timeline) to navigate through historical periods. Areas and markers on the map link to content displayed in a right drawer panel.
+**What the app does:** Chronas is a historical map application. Users explore an interactive map (MapLibre GL) with a timeline (vis-timeline) to navigate through historical periods. Areas and markers on the map link to content displayed in a right drawer panel.
 
 ### State Management (Zustand stores in `src/stores/`)
 
@@ -57,7 +57,7 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 - Basemap styles are keyless: `topographic`/`light` are OpenFreeMap hosted styles
   (`tiles.openfreemap.org/styles/{liberty,positron}`), `satellite` and `none` are
   local JSON in `public/styles/`. No access token is needed anywhere — see issue #46.
-- **Deck.gl** provides GeoJSON overlay layers
+- Areas, markers and labels are MapLibre GeoJSON sources and layers in `MapView.tsx` (deck.gl was removed 2026-12: its overlay was never mounted)
 - **@turf/turf** for geospatial computations
 - Map theme config in `src/config/mapTheme.ts`
 

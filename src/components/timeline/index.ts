@@ -16,9 +16,6 @@ export type {
   TimelineMouseEvent,
 } from './VisTimelineWrapper';
 
-export { YearDisplay } from './YearDisplay';
-export type { YearDisplayProps } from './YearDisplay';
-
 export { TimelineControls } from './TimelineControls';
 export type { TimelineControlsProps } from './TimelineControls';
 
