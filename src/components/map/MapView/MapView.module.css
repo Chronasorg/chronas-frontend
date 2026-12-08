@@ -147,7 +147,7 @@
 }
 
 /* Lift the bottom-right controls clear of the timeline, which is fixed to
- * bottom:0 at 110px tall (64px under 768px). Without this the credits render
+ * bottom:0 at 110px tall (on phones too). Without this the credits render
  * behind the timeline's gradient and year labels — technically "displayed" but
  * illegible, which does not discharge the attribution obligation. The offset
  * follows --timeline-height (set by Timeline.tsx), so the credits also move
@@ -163,9 +163,11 @@
   transition: bottom 500ms ease-in-out;
 }
 
+/* Phones: the timeline buttons are a row just above the timeline
+ * (TimelineControls.module.css), so the credits go above that row. */
 @media (max-width: 767px) {
   :global(.maplibregl-ctrl-bottom-right) {
-    bottom: 68px !important;
+    bottom: calc(var(--timeline-height, 110px) + 56px) !important;
   }
 }
 

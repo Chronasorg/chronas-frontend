@@ -38,7 +38,10 @@ export const AnnouncementBanner: React.FC = () => {
 
   return (
     <div ref={bannerRef} className={styles['banner']} role="banner">
-      Welcome to Chronas! Found a bug or have an idea?{' '}
+      <span className={styles['message']}>
+        <span className={styles['optional']}>Welcome to Chronas! </span>
+        Found a bug<span className={styles['optional']}> or have an idea</span>?
+      </span>{' '}
       <a
         className={styles['link']}
         href="https://github.com/Chronasorg/chronas-frontend/issues"

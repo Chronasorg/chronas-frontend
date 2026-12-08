@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 |------|---------|
 | Dev server | `npm run dev` (port 5173) |
 | Build | `npm run build` |
+| Preview build | `npm run preview` (port 4173) |
 | Lint | `npm run lint` / `npm run lint:fix` |
 | Format | `npm run format` / `npm run format:check` |
 | Typecheck | `npm run typecheck` |
@@ -17,33 +18,35 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Test coverage | `npm run test:coverage` |
 | E2E tests | `npm run test:e2e` |
 | E2E UI mode | `npm run test:e2e:ui` |
-| Full CI check | `npm run ci` (lint + test + build) |
+| E2E against the deployed site | `npm run test:deploy` (`https://chronas.org`; `BASE_URL=<url>` targets another origin) |
+| Full CI check | `npm run ci` (lint + test + build; `npm run verify` is identical) |
+| CI check + E2E | `npm run ci:full` |
 | Deploy (dev) | `npm run deploy` |
 | Deploy (staging) | `npm run deploy:staging` |
 | Deploy (prod) | `npm run deploy:prod` |
 
 **Node:** `^22.22.0 || ^24.0.0 || >=26.0.0` (CI uses 24 LTS). The floor comes from
-`@vitest/coverage-v8` 5 (`>=22.22.0`); vitest 5 excludes the odd releases 23 and 25.
+`react-router` 8 (`>=22.22.0`); vitest 5 excludes the odd releases 23 and 25.
 
 ## Architecture
 
-**Stack:** React 19, TypeScript 6 (strict), Vite 8, Zustand 5, React Router 7 (HashRouter)
+**Stack:** React 19, TypeScript 6 (strict), Vite 8, Zustand 5, React Router 8 (`react-router`, HashRouter)
 
-**What the app does:** Chronas is a historical map application. Users explore an interactive map (MapLibre GL) with a timeline (vis-timeline) to navigate through historical periods. Areas and markers on the map link to content displayed in a right drawer panel.
+**What the app does:** Chronas is a historical map application. Users explore an interactive map (MapLibre GL via react-map-gl) with a timeline (vis-timeline) to navigate through historical periods. Areas and markers on the map link to content displayed in a right drawer panel.
 
 ### State Management (Zustand stores in `src/stores/`)
 
 - **mapStore** — Map viewport, color dimensions, area/marker data, GeoJSON metadata.
 - **timelineStore** — Current year, epic items, autoplay config.
 - **uiStore** — Theme, locale, drawer state (right drawer shows area/marker content).
-- **navigationStore** — Navigation state.
+- **navigationStore** — Left menu drawer (open state, `layers`/`collections`/`settings` content) and active nav item.
 - **loadingStore** — Async loading state.
 
-Stores export typed selectors. Use precise Zustand selectors to avoid unnecessary re-renders.
+Stores export typed hooks (`useMapStore`, …) and their State/Actions types, not selector functions. Select fields inline (e.g. `useMapStore((s) => s.viewport)`) to avoid unnecessary re-renders.
 
 ### Routing & URL State
 
-HashRouter with routes defined in `src/routes/`. Year, area, and marker selection are encoded in the URL hash so they can be shared/bookmarked. See `src/utils/urlStateUtils.ts` and `src/utils/yearUtils.ts`.
+HashRouter with routes defined in `src/routes/`. Year, area/marker selection (`type`, `value`), map position (`pos`), `color`, `epics` and `markersOff` are query params in the hash (`/#/?year=1000&type=area&value=Athens`) so they can be shared/bookmarked. See `src/utils/urlStateUtils.ts` and `src/utils/mapUtils.ts` (`updateQueryStringParameter`, `updateYearInURL`, `updatePositionInURL`); `src/utils/yearUtils.ts` only clamps, validates and formats years.
 
 ### API Layer (`src/api/`)
 
@@ -54,10 +57,16 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 ### Map Visualization
 
 - **react-map-gl** (`react-map-gl/maplibre`) wraps **MapLibre GL JS** for the base map
-- Basemap styles are keyless: `topographic`/`light` are OpenFreeMap hosted styles
-  (`tiles.openfreemap.org/styles/{liberty,positron}`), `satellite` and `none` are
-  local JSON in `public/styles/`. No access token is needed anywhere — see issue #46.
-- Areas, markers and labels are MapLibre GeoJSON sources and layers in `MapView.tsx` (deck.gl was removed 2026-12: its overlay was never mounted)
+- Basemap styles are keyless (`BASEMAP_STYLES` in `src/stores/mapStore.ts`): `topographic`
+  is a vendored, patched copy of OpenFreeMap's `liberty` (`public/styles/liberty.json`; its
+  tiles and sprites still come from OpenFreeMap), `light` is OpenFreeMap's hosted `positron`
+  (fetched at runtime), and `satellite`/`none` are local JSON in `public/styles/`. Glyphs for
+  Chronas's own layers are self-hosted in `public/fonts/`. No access token is needed
+  anywhere — see issue #46 and `docs/adr/0001-openfreemap-hosted-basemaps.md`.
+- All overlays (province fills/borders, hover highlight, markers from the icon atlas in
+  `public/images/`, clusters, labels, entity outline) are MapLibre layers declared with
+  `<Source>`/`<Layer>` in `src/components/map/MapView/MapView.tsx` (deck.gl was removed
+  2026-12: its overlay was never mounted).
 - **@turf/turf** for geospatial computations
 - Map theme config in `src/config/mapTheme.ts`
 
@@ -73,8 +82,8 @@ i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by ui
 
 ## Testing
 
-- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.spec.tsx`.
-- **Property-based:** fast-check library, files named `*.property.test.ts`.
+- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`.
+- **Property-based:** fast-check library, files named `*.property.test.ts` / `*.property.test.tsx`.
 - **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-08: 408 tests, all passing (about 17 minutes with `--workers=3`; the config default is 1 worker and 2 retries).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.
   - Screenshot baselines are per platform (`*-chromium-darwin.png`) and not run in CI. After an intended visual change, regenerate with `--update-snapshots` and look at the new images before committing.
@@ -93,22 +102,33 @@ i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by ui
 ## Environment Variables
 
 Required: `VITE_API_BASE_URL`, `VITE_ENVIRONMENT` (development|staging|production).
-Optional: `VITE_ENABLE_DEV_TOOLS`.
-Validated at startup in `src/config/env.ts`.
+Optional: `VITE_ENABLE_DEV_TOOLS`, `VITE_GA_MEASUREMENT_ID`.
+Validated at startup in `src/config/env.ts` (the app throws if a required var is missing).
+`VITE_GA_MEASUREMENT_ID` is not validated; `src/analytics/googleAnalytics.ts` loads Google
+Analytics only when it is set.
 
 ## Deployment
 
 **Infrastructure:** AWS S3 + CloudFront, region `eu-west-1`, account `937826731833`.
 
-**Deploy script:** `scripts/deploy.ts` — builds the app, syncs `dist/` to S3, and invalidates the CloudFront cache. It auto-creates buckets and CloudFront distributions if they don't exist. Distribution IDs are cached in `.deploy-config.json`.
+**Deploy script:** `scripts/deploy.ts` — builds the app, syncs `dist/` to S3, and invalidates the CloudFront cache. It auto-creates the bucket and a CloudFront distribution if they don't exist (an auto-created distribution has no aliases or certificate). Distribution IDs are cached in `.deploy-config.json`, which is gitignored and local only; CI finds the distribution by its S3 origin instead. The production bucket also holds chronas-api's `api/statistics.json`. The `--delete` sync excludes `api/*`; keep that exclude, or every deploy wipes the API's statistics (`GET /v1/statistics` → 404).
 
 ### Environments
 
-| Environment | Command | AWS Profile | S3 Bucket | API URL |
-|-------------|---------|-------------|-----------|---------|
-| Development | `npm run deploy` | `chronas-dev` | `chronas-frontend-dev` | `https://api.chronas.org/v1` |
-| Staging | `npm run deploy:staging` | `chronas-dev` | `chronas-frontend-staging` | `https://api-staging.chronas.org/v1` |
-| Production | `npm run deploy:prod` | `chronas-prod` | `chronas-frontend-new` | `https://api.chronas.org/v1` |
+Production is the only environment confirmed live. `deploy.ts` also defines development and
+staging targets, but their buckets aren't in the prod account `937826731833`, and the
+`chronas-dev` profile they use isn't configured on the maintainer machine (checked 2026-10-13).
+They may belong to the second account `704516356990` behind the `chronas` SSO profile, which
+wasn't checked. Running them fails the credential check until a `chronas-dev` profile exists.
+
+| Environment | Command | AWS Profile | S3 Bucket | Status |
+|-------------|---------|-------------|-----------|--------|
+| Development | `npm run deploy` | `chronas-dev` | `chronas-frontend-dev` | Not in prod account |
+| Staging | `npm run deploy:staging` | `chronas-dev` | `chronas-frontend-staging` | Not in prod account |
+| Production | `npm run deploy:prod` | `chronas-prod` | `chronas-frontend-new` | Live at `chronas.org` |
+
+`deploy.ts` always runs a plain `npm run build` (Vite mode `production`), so every target is
+built from `.env.production`, including its API URL and `VITE_ENVIRONMENT=production`.
 
 ### CloudFront Distributions
 
@@ -144,42 +164,55 @@ When a user visits e.g. `de.chronas.org`, the app's subdomain locale detection (
 
 - **ARN:** `arn:aws:acm:us-east-1:937826731833:certificate/b9685497-6e5f-4965-ab54-7f1ea1aee8ec`
 - **Domains:** `chronas.org`, `*.chronas.org` (wildcard)
-- **Expires:** 2026-10-10
-- **Shared** by both CloudFront distributions
+- **Expires:** 2027-02-26 (ACM-managed, auto-renewed; checked 2026-10-13)
+- **Used by** two CloudFront distributions: production `E2ZHTJ5XV3DHIV` and the API's `E1KTIK2H0W8J2Q` (the legacy distribution `E3V9JG5DMH4162` was deleted 2026-12-07)
 
 ### CI/CD (GitHub Actions)
 
+Both workflows use Node 24. Neither runs E2E tests.
+
+Workflow at `.github/workflows/ci.yml`:
+- **Trigger:** Pull requests to `main`
+- **Steps:** `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` → `npm run build`
+- **Concurrency:** A newer push to the same PR cancels the running check
+
 Workflow at `.github/workflows/deploy-prod.yml`:
 - **Trigger:** Push to `main` branch
-- **Steps:** `npm ci` → `npm run lint` → `npm test` → `npm run deploy:prod`
-- **Concurrency:** Only one deploy runs at a time (`cancel-in-progress: true`)
-- **Secrets required:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (configured as GitHub repo secrets, uses `chronas-prod` profile)
+- **Steps:** `npm ci` → `npm run lint` → `npm test` → `npm run deploy:prod` (which runs the build)
+- **Concurrency:** Group `deploy-prod` with `cancel-in-progress: true` — a newer push cancels a deploy that is still running
+- **Secrets required:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (static keys in GitHub repo secrets, written to a `chronas-prod` profile in `eu-west-1`; no OIDC)
 
 ### Env files
 
-- `.env.development` — local dev (not committed, create manually)
-- `.env.staging` — staging builds
-- `.env.production` — production builds
+- `.env.development` — `npm run dev` and the Playwright web server (not committed, create manually)
+- `.env.production` — committed even though `.gitignore` lists it; loaded by every `npm run build`, so by all deploy targets
+- `.env.staging` — also committed, but not loaded by any script; its `api-staging.chronas.org` host has no DNS record
+- `.env.dev-deploy` — gitignored and not loaded by any script
 
 ### Cache strategy
 
 - `index.html`: `max-age=0, must-revalidate` (always fresh)
-- `assets/*.js`, `*.css`, etc.: `max-age=31536000, immutable` (fingerprinted, long-cached)
-- CloudFront `/*` invalidation runs on every deploy
+- Basemap styles (`styles/*.json`): `max-age=3600`, because they keep their path when they change
+- Everything else in `dist/`: `max-age=31536000, immutable`. That includes the un-hashed files
+  copied from `public/` (`fonts/`, `images/`), not just fingerprinted `assets/*`, so browsers
+  can keep an edited un-hashed file for up to a year. Rename it rather than editing it in place.
+- CloudFront `/*` invalidation runs on every deploy (it clears the edge cache, not browser caches)
 
 ### Production URLs
 
 - **App:** `https://chronas.org` (served via CloudFront distribution `E2ZHTJ5XV3DHIV`)
-- **API:** `https://api.chronas.org/v1`
+- **API:** `https://d24mkpax7rmotx.cloudfront.net/v1` (the API's CloudFront distribution `E1KTIK2H0W8J2Q`, set in `.env.production`). `https://api.chronas.org/v1` is an alias of the same distribution, for third parties and scripts.
 
 ## Completion Checklist
 
 **Before reporting any task as finished, always run the following steps:**
 
 1. `npm run lint` — ensure no lint errors
-2. `npm run build` — ensure the build succeeds
-3. `npm run test:e2e -- tests/e2e/comprehensive-ui.spec.ts` — run the comprehensive Playwright E2E test suite
-4. **MCP browser verification** — use the Playwright MCP server to walk through `tests/BROWSER_SANITY_CHECK.md` against the running app (`http://localhost:5173`), validating all sections relevant to the change
+2. `npm run typecheck` — ensure no type errors
+3. `npm test` — ensure the unit tests pass
+4. `npm run build` — ensure the build succeeds (steps 1–4 are what `ci.yml` runs on pull requests)
+5. `npm run test:e2e -- tests/e2e/comprehensive-ui.spec.ts` — run the comprehensive Playwright E2E test suite
+6. **MCP browser verification** — use the Playwright MCP server to walk through `tests/BROWSER_SANITY_CHECK.md` against the running app (`http://localhost:5173`), validating all sections relevant to the change
 
 If Playwright browsers are not installed, run `npx playwright install chromium` first.
 

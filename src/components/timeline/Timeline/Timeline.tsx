@@ -16,6 +16,7 @@ import type { EpicItem } from '../../../stores/timelineStore';
 import { useUIStore } from '../../../stores/uiStore';
 import { useMapStore } from '../../../stores/mapStore';
 import { useNavigationStore } from '../../../stores/navigationStore';
+import { useIsMobile } from '../../../hooks/useIsMobile';
 import { TimelineControls } from '../TimelineControls/TimelineControls';
 import { YearDialog } from '../YearDialog/YearDialog';
 import { AutoplayMenu } from '../AutoplayMenu/AutoplayMenu';
@@ -111,6 +112,8 @@ export const Timeline: React.FC<TimelineProps> = ({
   const openRightDrawer = useUIStore((state) => state.openRightDrawer);
   // Get layers drawer state to shift timeline controls
   const layersDrawerOpen = useNavigationStore((state) => state.drawerOpen);
+  const sidebarOpen = useUIStore((state) => state.sidebarOpen);
+  const isMobile = useIsMobile();
 
   // Ref for the vis-timeline wrapper
   const timelineRef = useRef<VisTimelineRef>(null);
@@ -481,12 +484,19 @@ export const Timeline: React.FC<TimelineProps> = ({
   const stateClass = isExpanded ? expandedClass : collapsedClass;
   const combinedClassName = `${timelineClass} ${stateClass} ${className ?? ''}`.trim();
 
-  // Shift timeline away from open drawers
-  const timelineRight = rightDrawerOpen ? '35%' : '0';
-  // Controls left: 50px sidebar + 320px left drawer + 14px gap = 384px when the
-  // drawer is open, 64px when closed. (314px, from when the drawer was 250px
-  // wide, put the buttons over the drawer's right edge and its switches.)
-  const controlsLeft = layersDrawerOpen ? 384 : 64;
+  // Desktop: shift the timeline away from open drawers. Phones: drawers overlay the
+  // timeline, and it spans the full width once the sidebar rail is collapsed.
+  const timelineLeft = isMobile && !sidebarOpen ? 0 : 50;
+  const timelineRight = rightDrawerOpen && !isMobile ? '35%' : '0';
+  // Controls left (desktop): 50px sidebar + 320px left drawer + 14px gap = 384px
+  // when the drawer is open, 64px when closed. (314px, from when the drawer was
+  // 250px wide, put the buttons over the drawer's right edge and its switches.)
+  // Phones: the drawer overlays the timeline, so the controls only follow the rail.
+  const controlsLeft = isMobile ? timelineLeft + 8 : layersDrawerOpen ? 384 : 64;
+
+  // The timeline is portaled to <body> above the whole app (#root is its own
+  // stacking context), so on phones it hides while a drawer covers its area.
+  const hiddenBehindDrawer = isMobile && (rightDrawerOpen || layersDrawerOpen);
 
   const timelineContent = (
     <div
@@ -494,7 +504,14 @@ export const Timeline: React.FC<TimelineProps> = ({
       data-year={selectedYear}
       data-expanded={isExpanded}
       className={combinedClassName}
-      style={{ height: `${String(currentHeight)}px`, right: timelineRight, transition: 'right 300ms ease-in-out, height 500ms ease-in-out' }}
+      style={{
+        height: `${String(currentHeight)}px`,
+        left: `${String(timelineLeft)}px`,
+        right: timelineRight,
+        ...(hiddenBehindDrawer ? { visibility: 'hidden', opacity: 0 } : {}),
+        transition: 'left 300ms ease-in-out, right 300ms ease-in-out, height 500ms ease-in-out, opacity 200ms ease-in-out, visibility 200ms',
+      }}
+      aria-hidden={hiddenBehindDrawer || undefined}
       role="navigation"
       aria-label="Timeline navigation"
     >
