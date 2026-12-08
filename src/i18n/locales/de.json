@@ -138,6 +138,8 @@
   "drawer": {
     "noContent": "Kein Inhalt ausgewählt",
     "closePanel": "Panel schließen",
+    "expandPanel": "Panel vergrößern",
+    "shrinkPanel": "Panel verkleinern",
     "provinceDataNotAvailable": "Provinzdaten für diese Auswahl nicht verfügbar."
   },
   "common": {

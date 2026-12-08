@@ -155,6 +155,8 @@
   "drawer": {
     "noContent": "No content selected",
     "closePanel": "Close panel",
+    "expandPanel": "Expand panel",
+    "shrinkPanel": "Shrink panel",
     "provinceDataNotAvailable": "Province data not available for this selection.",
     "tabs": {
       "summary": "Summary"
