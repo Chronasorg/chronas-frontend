@@ -66,9 +66,25 @@ export const SearchContent: React.FC<SearchContentProps> = ({
     if (isMobile) onClose?.();
   }, [isMobile, onClose]);
 
-  // Autofocus the input when the drawer opens
+  // Focus the input when the drawer opens. The drawer slides in with a
+  // `visibility` transition and is still hidden in its first frame, where the
+  // browser refuses the focus, so try again on the following frames.
   useEffect(() => {
-    inputRef.current?.focus();
+    let frame = 0;
+    let attempts = 0;
+    const focusInput = () => {
+      const input = inputRef.current;
+      if (!input) return;
+      input.focus({ preventScroll: true });
+      if (document.activeElement !== input && attempts < 30) {
+        attempts += 1;
+        frame = requestAnimationFrame(focusInput);
+      }
+    };
+    focusInput();
+    return () => {
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   const features = useMemo<readonly Feature<Polygon | MultiPolygon>[]>(

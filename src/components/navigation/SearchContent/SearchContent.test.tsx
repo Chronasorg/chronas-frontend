@@ -87,6 +87,11 @@ describe('SearchContent', () => {
     expect(screen.getByText(/Type a placename/i)).toBeInTheDocument();
   });
 
+  it('focuses the input when it opens', () => {
+    render(<SearchContent />);
+    expect(screen.getByTestId('search-input')).toHaveFocus();
+  });
+
   it('shows in-view province matches when typing', () => {
     render(<SearchContent />);
     fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'rom' } });

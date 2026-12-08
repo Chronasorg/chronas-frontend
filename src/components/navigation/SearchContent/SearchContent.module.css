@@ -116,6 +116,14 @@
   color: #a8a298;
 }
 
+/* type="search" brings its own clear button in Chromium and Safari; the
+ * drawer has one (.clearButton), so two would show side by side. */
+.input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 .input:hover {
   border-color: rgba(173, 135, 27, 0.45);
 }
