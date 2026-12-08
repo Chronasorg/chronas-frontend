@@ -232,9 +232,9 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       await page.waitForSelector('[data-testid="menu-drawer"]', { timeout: 5000 });
 
       const drawer = page.getByTestId('menu-drawer');
-      const box = await drawer.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBe(320);
+      // The drawer slides in over 280ms; while it moves, the measured width is
+      // off by a rounding error (319.99998 or 320.00001), so wait until it rests.
+      await expect.poll(async () => (await drawer.boundingBox())?.width).toBe(320);
     });
 
     test('Escape key closes the MenuDrawer', async ({ page }) => {
