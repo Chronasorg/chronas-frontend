@@ -9,7 +9,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import i18n, { getSubdomainLocale } from '@/i18n/i18n';
+import i18n, { getSubdomainLocale, initialLocale } from '@/i18n/i18n';
 import type { Marker } from '@/api/types';
 
 /**
@@ -161,6 +161,8 @@ export const useUIStore = create<UIStore>()(
     (set) => ({
       // Initial state
       ...defaultState,
+      // The language i18next started with, so both agree when nothing is stored
+      locale: initialLocale,
 
       /**
        * Sets the application theme and applies it to the document element.

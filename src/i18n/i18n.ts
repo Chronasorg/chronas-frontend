@@ -28,6 +28,7 @@ import ja from './locales/ja.json';
 import zh from './locales/zh.json';
 import vi from './locales/vi.json';
 import ca from './locales/ca.json';
+import { getLegacyLocaleParam } from '../utils/legacyUrl';
 
 /**
  * All supported language codes.
@@ -75,10 +76,26 @@ function getSubdomainLocale(): string | undefined {
 }
 
 /**
+ * Language of a link from the legacy app (`?locale=de`), if it is one this app
+ * supports. main.tsx removes the parameter from the URL once the app has started.
+ */
+function getLegacyUrlLocale(): string | undefined {
+  try {
+    const code = getLegacyLocaleParam()?.toLowerCase();
+    if (code && SUPPORTED_CODES.has(code)) {
+      return code;
+    }
+  } catch {
+    // SSR or test environment — ignore
+  }
+  return undefined;
+}
+
+/**
  * Read the persisted locale from localStorage so i18next starts
  * with the correct language before React renders.
  */
-function getPersistedLocale(): string {
+function getPersistedLocale(): string | undefined {
   try {
     const raw = localStorage.getItem('chs_ui_preferences');
     if (raw) {
@@ -89,17 +106,24 @@ function getPersistedLocale(): string {
       }
     }
   } catch {
-    // Ignore parse errors — fall back to 'en'
+    // Ignore parse errors — fall back to the next source
   }
-  return 'en';
+  return undefined;
 }
 
 /**
- * Determine the initial locale. Subdomain takes precedence over localStorage.
+ * Determine the initial locale: the language subdomain, then the stored
+ * preference, then the `locale` of a legacy link, then English.
  */
 function getInitialLocale(): string {
-  return getSubdomainLocale() ?? getPersistedLocale();
+  return getSubdomainLocale() ?? getPersistedLocale() ?? getLegacyUrlLocale() ?? 'en';
 }
+
+/**
+ * The locale this page load starts with. Read once, while the URL is still the
+ * one the page was opened with; uiStore starts with the same value.
+ */
+export const initialLocale = getInitialLocale();
 
 void i18n
   .use(initReactI18next)
@@ -124,12 +148,12 @@ void i18n
       vi: { translation: vi },
       ca: { translation: ca },
     },
-    lng: getInitialLocale(),
+    lng: initialLocale,
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false,
     },
   });
 
-export { getSubdomainLocale };
+export { getSubdomainLocale, getInitialLocale };
 export default i18n;

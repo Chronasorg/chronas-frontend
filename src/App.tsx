@@ -4,7 +4,7 @@ import AppRoutes from './routes';
 import { applyMarkersOffFromURL, useMapStore, isValidColorDimension } from './stores/mapStore';
 import { applyEpicsFromURL, useTimelineStore } from './stores/timelineStore';
 import { useUIStore } from './stores/uiStore';
-import { getPositionFromURL, getYearFromURL } from './utils/mapUtils';
+import { getYearFromURL } from './utils/mapUtils';
 import { parseURLState } from './utils/urlStateUtils';
 import { buildWikiUrl, resolveAreaDeepLink } from './utils/areaDeepLink';
 import { DETAIL_LEVEL_PRESETS } from './utils/detailLevelUtils';
@@ -27,7 +27,6 @@ function App() {
   const activeColor = useMapStore((state) => state.activeColor);
   const getEntityWiki = useMapStore((state) => state.getEntityWiki);
   const metadata = useMapStore((state) => state.metadata);
-  const setViewport = useMapStore((state) => state.setViewport);
   const selectedYear = useTimelineStore((state) => state.selectedYear);
   const setYear = useTimelineStore((state) => state.setYear);
   const loadEpicItems = useTimelineStore((state) => state.loadEpicItems);
@@ -91,15 +90,11 @@ function App() {
     // We no longer need to call setYear here as it's already set
 
     // Restore additional deep-link state from URL (Issue #21):
-    // - pos=lat,lng,zoom (map viewport)
+    // - pos=lat,lng,zoom (map viewport) is applied in main.tsx, before the map mounts
     // - color=ruler|culture|religion|religionGeneral|population
     // - epics=war,empire,... (enabled epic categories)
     // - markersOff=battle,city,... (disabled marker filter keys)
     const urlStateFull = parseURLState();
-    const posFromURL = getPositionFromURL();
-    if (posFromURL.latitude !== undefined || posFromURL.longitude !== undefined || posFromURL.zoom !== undefined) {
-      setViewport(posFromURL);
-    }
     if (urlStateFull.color && isValidColorDimension(urlStateFull.color)) {
       useMapStore.getState().setActiveColor(urlStateFull.color);
     }
@@ -206,7 +201,7 @@ function App() {
     // to avoid re-running the effect when they change. The handleURLStateChange callback
     // will use the latest values when called.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadMetadata, loadEpicItems, setYear, setViewport, openRightDrawer, closeRightDrawer]);
+  }, [loadMetadata, loadEpicItems, setYear, openRightDrawer, closeRightDrawer]);
 
   return (
     <HashRouter>

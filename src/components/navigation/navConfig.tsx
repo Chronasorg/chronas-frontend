@@ -83,7 +83,6 @@ export const NAV_ITEMS: NavItemConfig[] = [
     id: 'discover',
     icon: <DiscoverIcon />,
     label: 'Discover',
-    to: '/discover',
     section: 'top',
     disabled: true,
   },
