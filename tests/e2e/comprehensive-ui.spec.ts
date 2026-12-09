@@ -2,8 +2,8 @@
  * Comprehensive UI E2E Test Suite
  *
  * Tests all interactive UI elements: navigation sidebar, layers panel
- * (area dimensions, markers, epics, advanced), settings panel, right drawer,
- * timeline controls, and keyboard accessibility.
+ * (area dimensions, markers, epics, advanced), settings panel, right drawer, search,
+ * timeline controls, keyboard accessibility, and the phone layout.
  *
  * Run with: npx playwright test tests/e2e/comprehensive-ui.spec.ts
  */
@@ -612,5 +612,99 @@ test.describe('Layers Panel — Collapse Button', () => {
     await collapseBtn.click();
 
     await expect(page.getByTestId('layers-content')).not.toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 13. Search — entity outline
+// ---------------------------------------------------------------------------
+
+/** Number of features in the entity outline source of the map (0 = no outline). */
+async function outlineFeatureCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const map = (
+      window as unknown as {
+        __chronasMap?: {
+          getStyle: () => { sources: Record<string, { data?: { features?: unknown[] } }> };
+        };
+      }
+    ).__chronasMap;
+    return map?.getStyle().sources['entity-outline']?.data?.features?.length ?? 0;
+  });
+}
+
+test.describe('Search — province result', () => {
+  test('flies to the province and outlines its entity, right drawer stays closed', async ({
+    page,
+  }) => {
+    await page.goto('/#/?year=1000');
+    await waitForMap(page);
+
+    await page.getByTestId('nav-item-search').click();
+    await page.getByTestId('search-input').fill('roma');
+    await expect.poll(() => outlineFeatureCount(page)).toBe(0);
+    // The row appears once the provinces and the year's area data are loaded
+    await page.getByTestId('search-province-Roma').click({ timeout: 30_000 });
+
+    await expect.poll(() => outlineFeatureCount(page)).toBe(1);
+    await expect(page.getByTestId('search-content')).toBeVisible();
+    await expect(page.getByTestId('right-drawer')).toHaveAttribute('aria-hidden', 'true');
+    expect(page.url()).not.toContain('type=');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 14. Phone layout — drawers, bottom sheet and the hidden timeline
+// ---------------------------------------------------------------------------
+
+test.describe('Phone layout — drawers and timeline', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  /** What lies at a point in the timeline's strip at the bottom of the screen. */
+  async function ownerOfBottomStrip(page: Page): Promise<'timeline' | 'menu-drawer' | 'other'> {
+    return page.evaluate(() => {
+      const el = document.elementFromPoint(200, window.innerHeight - 44);
+      if (el?.closest('#timeline-portal')) return 'timeline';
+      if (el?.closest('[data-testid="menu-drawer"]')) return 'menu-drawer';
+      return 'other';
+    });
+  }
+
+  test('the hidden timeline does not take taps meant for an open drawer', async ({ page }) => {
+    await page.goto('/#/?year=1000');
+    await waitForMap(page);
+    const timeline = page.getByTestId('timeline');
+    await expect(timeline).toHaveAttribute('data-year', '1000');
+    await page.waitForSelector('#timeline-portal .vis-timeline', { state: 'attached' });
+    await expect.poll(() => ownerOfBottomStrip(page)).toBe('timeline');
+
+    await openLayers(page);
+    await expect(timeline).toBeHidden();
+    await expect.poll(() => ownerOfBottomStrip(page)).toBe('menu-drawer');
+
+    // A tap in the strip must not reach the timeline, where it would change the year
+    await page.mouse.click(200, 844 - 44);
+    await expect(timeline).toHaveAttribute('data-year', '1000');
+
+    // Closed again, the timeline is back and takes the tap
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('layers-content')).not.toBeVisible();
+    await expect(timeline).toBeVisible();
+    await expect.poll(() => ownerOfBottomStrip(page)).toBe('timeline');
+  });
+
+  test('opening a menu drawer closes the bottom sheet', async ({ page }) => {
+    await page.goto('/#/?year=1000&type=area&value=Athens');
+    await waitForMap(page);
+    const sheet = page.getByTestId('right-drawer');
+    await expect(sheet).toHaveAttribute('aria-hidden', 'false');
+
+    await page.getByTestId('nav-item-search').click();
+
+    await expect(page.getByTestId('search-content')).toBeVisible();
+    await expect(sheet).toHaveAttribute('aria-hidden', 'true');
+    expect(page.url()).not.toContain('type=');
+    expect(page.url()).not.toContain('value=');
+    expect(page.url()).toContain('year=1000');
   });
 });

@@ -125,7 +125,8 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 
 - [ ] Clicking Search opens the left drawer with the search content; the input has focus
 - [ ] Typing `rom` lists provinces ("In view · <year>", "Across history") and markers of the current year
-- [ ] Clicking a province flies the map there and outlines it; the right drawer stays closed and the search drawer stays open
+- [ ] Clicking a province of the current year flies the map there and outlines its ruler's territory (the entity of the active area colour, as a click on the map does); the right drawer stays closed and the search drawer stays open
+- [ ] Clicking an "Across history" province flies the map there and removes the outline
 - [ ] Clicking a marker result flies the map to it
 - [ ] A query without matches shows "No matches found."; the × button clears the input
 - [ ] Escape, the chevron, or clicking Search again closes the drawer; switching to Layers or Settings replaces the content
@@ -135,8 +136,10 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] The rail shows only enabled items (Layers, Search, Settings, Support, Play, Help), each a 44px tap target
 - [ ] The tab in the top-left corner collapses the rail; the map and the timeline then use the full width
 - [ ] Layers, Search and Settings open beside the rail and overlay the map (the map keeps its size); the timeline is hidden while a drawer is open
+- [ ] With a drawer open, a tap in the bottom 110px reaches the drawer (a search result there is selected) and the year does not change
 - [ ] Selecting a search result closes the search drawer and shows the map at the result
 - [ ] Tapping a province opens the right drawer as a bottom sheet at about half height; the grab bar expands and shrinks it, a swipe down closes it
+- [ ] With the bottom sheet open, tapping Layers, Search or Settings closes the sheet and shows the menu drawer alone
 - [ ] The timeline buttons are a row of 44px targets above the timeline, with the map credits above them
 - [ ] The banner shows the short text and stays dismissed after a reload
 

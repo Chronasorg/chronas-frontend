@@ -72,8 +72,8 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 
 ### Drawers, search and phone layout
 
-- The left menu drawer (`MenuDrawer`, 320px) shows Layers, Search or Settings. Search (`SearchContent`, `src/utils/placeSearch.ts`) filters the loaded provinces and the current year's markers in the browser, without an API call; a result flies the map there and leaves the right drawer closed.
-- Phones are viewports under 768px. `useIsMobile()` (`src/hooks/useIsMobile.ts`) and the `@media (max-width: 767px)` rules must switch at the same width. On phones the drawers overlay the map instead of pushing it, the right drawer is a bottom sheet, the rail can be collapsed, disabled nav items are hidden, the timeline hides while a drawer is open, and the search drawer closes after a selection.
+- The left menu drawer (`MenuDrawer`, 320px) shows Layers, Search or Settings. Search (`SearchContent`, `src/utils/placeSearch.ts`) filters the loaded provinces and the current year's markers in the browser, without an API call; a result flies the map there and leaves the right drawer closed; a province result also outlines its entity (`calculateEntityOutline`), as a map click does.
+- Phones are viewports under 768px. `useIsMobile()` (`src/hooks/useIsMobile.ts`) and the `@media (max-width: 767px)` rules must switch at the same width. On phones the drawers overlay the map instead of pushing it, the right drawer is a bottom sheet, the rail can be collapsed, disabled nav items are hidden, the timeline hides while a drawer is open (and is `inert`: it is portaled above the drawers and would otherwise take their taps), opening a menu drawer closes the bottom sheet, and the search drawer closes after a selection.
 - `--banner-height` (`AnnouncementBanner`) and `--timeline-height` (`Timeline`) are set on `<html>` for fixed layers that start below the banner or end above the timeline. Both are removed when the component is gone, so read them with a fallback (`var(--banner-height, 0px)`).
 
 ### Internationalization
@@ -90,7 +90,7 @@ i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by ui
 
 - **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`.
 - **Property-based:** fast-check library, files named `*.property.test.ts` / `*.property.test.tsx`.
-- **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-08: 408 tests, all passing (about 17 minutes with `--workers=3`; the config default is 1 worker and 2 retries).
+- **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-09: 429 tests, all passing (about 17 minutes with `--workers=3`; the config default is 1 worker and 2 retries).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.
   - Screenshot baselines are per platform (`*-chromium-darwin.png`) and not run in CI. After an intended visual change, regenerate with `--update-snapshots` and look at the new images before committing.
   - **Deployed site:** `npm run test:deploy` runs `tests/e2e/deployment.spec.ts` (18 tests) against `https://chronas.org`; `BASE_URL` overrides the target.
