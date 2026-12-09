@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - Interaktiv historisk karta"
+  },
   "nav": {
     "layers": "Lager",
     "discover": "Upptäck",

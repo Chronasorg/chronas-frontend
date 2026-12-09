@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - Interaktywna mapa historyczna"
+  },
   "nav": {
     "layers": "Warstwy",
     "discover": "Odkrywaj",

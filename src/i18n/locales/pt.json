@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - Mapa histórico interativo"
+  },
   "nav": {
     "layers": "Camadas",
     "discover": "Descobrir",

@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - Mappa storica interattiva"
+  },
   "nav": {
     "layers": "Livelli",
     "discover": "Scopri",
