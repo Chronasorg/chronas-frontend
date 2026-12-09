@@ -12,6 +12,7 @@ import type React from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './LayerToggle.module.css';
 import type { AreaColorDimension } from '@/stores/mapStore';
+import { trackEvent } from '@/analytics/trackEvent';
 
 /**
  * LayerToggle component props
@@ -344,6 +345,8 @@ export const LayerToggle: React.FC<LayerToggleProps> = ({
    */
   const handleColorSelect = (dimension: AreaColorDimension) => {
     onColorChange(dimension);
+    // One event for the radio that was clicked; a locked label follows without its own
+    trackEvent('layer_change', { layer: 'area_color', value: dimension });
     // When locked and dimension has label option, also update label
     if (locked && dimension !== 'population') {
       onLabelChange(dimension);
@@ -356,6 +359,7 @@ export const LayerToggle: React.FC<LayerToggleProps> = ({
    */
   const handleLabelSelect = (dimension: AreaColorDimension) => {
     onLabelChange(dimension);
+    trackEvent('layer_change', { layer: 'area_label', value: dimension });
     // When locked, also update color
     if (locked) {
       onColorChange(dimension);

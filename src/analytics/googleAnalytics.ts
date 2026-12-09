@@ -5,7 +5,10 @@
  * the Content-Security-Policy can forbid inline scripts (pentest C2, 2026-11;
  * the CSP is set by CloudFront, see infra/edge/). Page views are sent by
  * useAnalytics on route changes, so the config call turns the automatic one off.
+ * Custom events go through trackEvent.ts.
  */
+
+import { initExceptionTracking } from './trackExceptions';
 
 declare global {
   interface Window {
@@ -34,4 +37,7 @@ export function initGoogleAnalytics(
   };
   window.gtag('js', new Date());
   window.gtag('config', id, { send_page_view: false });
+
+  // Uncaught errors become `exception` events; only useful once GA is there.
+  initExceptionTracking();
 }

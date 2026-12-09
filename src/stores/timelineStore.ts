@@ -11,6 +11,7 @@ import { create } from 'zustand';
 import { apiClient } from '../api/client';
 import { EPICS } from '../api/endpoints';
 import { updateQueryStringParameter } from '../utils/mapUtils';
+import { cancelBundledEvent, trackEvent, trackEventBundled } from '../analytics/trackEvent';
 
 /**
  * Epic linked content response from API
@@ -633,6 +634,12 @@ export const useTimelineStore = create<TimelineStore>((set, get) => ({
    */
   setYear: (year: number) => {
     const clampedYear = clampYear(year);
+    // Every way of choosing a year ends here (timeline click, year dialog,
+    // century buttons, epic search, browser back). Autoplay does not: it sets
+    // the year directly and is reported once, as `autoplay_start`.
+    if (clampedYear !== get().selectedYear) {
+      trackEventBundled('year_change', { year: clampedYear });
+    }
     set({ selectedYear: clampedYear });
   },
 
@@ -692,6 +699,17 @@ export const useTimelineStore = create<TimelineStore>((set, get) => ({
 
     const { autoplayConfig } = get();
     const isReverse = autoplayConfig.direction === 'reverse';
+
+    // A year picked just before pressing play is part of the autoplay, not a change of its own
+    cancelBundledEvent('year_change');
+    trackEvent('autoplay_start', {
+      start_year: autoplayConfig.startYear,
+      end_year: autoplayConfig.endYear,
+      step_years: autoplayConfig.stepSize,
+      delay_ms: autoplayConfig.delay,
+      direction: autoplayConfig.direction,
+      repeat: autoplayConfig.repeat,
+    });
 
     // When reversed, startYear is treated as "higher bound" (where we begin)
     // and endYear as "lower bound" (where we stop/loop).

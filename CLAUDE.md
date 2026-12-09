@@ -70,6 +70,16 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 - **@turf/turf** for geospatial computations
 - Map theme config in `src/config/mapTheme.ts`
 
+### Analytics (`src/analytics/`)
+
+Google Analytics is loaded only when `VITE_GA_MEASUREMENT_ID` is set (`googleAnalytics.ts`). Page views come from `useAnalytics`; everything else goes through `trackEvent(name, params)` in `trackEvent.ts`, which does nothing while `window.gtag` is missing (dev server, unit tests).
+
+- Events, sent where the action happens: `select_area`, `select_marker` (map click or search result, see `source`), `year_change`, `search`, `layer_change`, `autoplay_start`, `share_copy`, `language_change`, `support_open`, `patreon_click`, `exception`. A new event name goes into the `AnalyticsEvent` type.
+- **No personal data and no text a visitor typed** in the parameters: `search` sends the length of the query and the number of results, not the query. IDs and names from the Chronas dataset, years, counts and setting values are fine.
+- Actions that come in bursts use `trackEventBundled` (one event after a pause of 1 s): `year_change`, `search` and the marker limit slider. Autoplay sets the year without `setYear`, so it sends one `autoplay_start` and no `year_change` per step.
+- `trackExceptions.ts` reports uncaught errors, unhandled rejections and a lost WebGL context of the map as `exception` (error name and message, file and line; each description once, at most 5 per page load).
+- `tests/e2e/analytics-events.spec.ts` defines `window.gtag` itself and checks the events of the real UI.
+
 ### Drawers, search and phone layout
 
 - The left menu drawer (`MenuDrawer`, 320px) shows Layers, Search or Settings. Search (`SearchContent`, `src/utils/placeSearch.ts`) filters the loaded provinces and the current year's markers in the browser, without an API call; a result flies the map there and leaves the right drawer closed; a province result also outlines its entity (`calculateEntityOutline`), as a map click does.

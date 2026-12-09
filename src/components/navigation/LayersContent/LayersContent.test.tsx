@@ -10,11 +10,12 @@
  * Requirements: 6.8, 7.6, 7.7, 7.8, 7.10, 7.11, 7.15, 7.16, 7.17, 7.19
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { LayersContent } from './LayersContent';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore, type EpicType } from '@/stores/timelineStore';
+import { BUNDLE_DELAY_MS, cancelBundledEvent } from '@/analytics/trackEvent';
 
 // Mock the mapStore
 vi.mock('@/stores/mapStore', async () => {
@@ -1045,6 +1046,97 @@ describe('LayersContent', () => {
         const toggleAllButton = screen.getByTestId('toggle-all-epics');
         expect(toggleAllButton).toHaveAttribute('aria-label', 'Check all epic types');
       });
+    });
+  });
+  describe('Analytics (layer_change)', () => {
+    const gtag = vi.fn<(...args: unknown[]) => void>();
+
+    /** Parameters of the layer_change events sent so far. */
+    const layerChanges = (): unknown[] =>
+      gtag.mock.calls.filter((call) => call[1] === 'layer_change').map((call) => call[2]);
+
+    beforeEach(() => {
+      gtag.mockClear();
+      window.gtag = gtag;
+    });
+
+    afterEach(() => {
+      cancelBundledEvent('marker_limit');
+      vi.useRealTimers();
+      delete window.gtag;
+    });
+
+    it('sends the new area colour, once although the locked label follows it', () => {
+      render(<LayersContent />);
+
+      fireEvent.click(screen.getByTestId('area-radio-religion'));
+
+      expect(layerChanges()).toEqual([{ layer: 'area_color', value: 'religion' }]);
+    });
+
+    it('sends the new area label for a click in the label column', () => {
+      render(<LayersContent />);
+
+      fireEvent.click(screen.getByTestId('label-radio-culture'));
+
+      expect(layerChanges()).toEqual([{ layer: 'area_label', value: 'culture' }]);
+    });
+
+    it('sends a single marker type that is switched off', () => {
+      render(<LayersContent />);
+
+      fireEvent.click(within(screen.getByTestId('marker-filter-b')).getByRole('checkbox'));
+
+      expect(layerChanges()).toEqual([{ layer: 'marker', value: 'b', enabled: false }]);
+    });
+
+    it('sends one event for "Uncheck All", not one per marker type', () => {
+      render(<LayersContent />);
+
+      fireEvent.click(screen.getByTestId('toggle-all-markers'));
+
+      expect(mockMapState.setMarkerFilter.mock.calls.length).toBeGreaterThan(1);
+      expect(layerChanges()).toEqual([{ layer: 'marker', value: 'all', enabled: false }]);
+    });
+
+    it('sends epic type changes', () => {
+      render(<LayersContent />);
+
+      fireEvent.click(within(screen.getByTestId('epic-filter-war')).getByRole('checkbox'));
+      fireEvent.click(screen.getByTestId('toggle-all-epics'));
+
+      expect(layerChanges()).toEqual([
+        { layer: 'epic', value: 'war', enabled: false },
+        { layer: 'epic', value: 'all', enabled: false },
+      ]);
+    });
+
+    it('sends the basemap and the province borders switch', () => {
+      render(<LayersContent />);
+      fireEvent.click(screen.getByTestId('advanced-section-toggle'));
+
+      fireEvent.change(screen.getByTestId('basemap-select'), { target: { value: 'satellite' } });
+      fireEvent.click(screen.getByTestId('show-provinces-switch'));
+
+      expect(layerChanges()).toEqual([
+        { layer: 'basemap', value: 'satellite' },
+        { layer: 'province_borders', enabled: false },
+      ]);
+    });
+
+    it('bundles the marker limit slider into one event with the last value', () => {
+      vi.useFakeTimers();
+      render(<LayersContent />);
+      const slider = screen.getByTestId('marker-limit-slider');
+
+      for (const value of [4000, 3000, 2000]) {
+        fireEvent.change(slider, { target: { value: String(value) } });
+      }
+      expect(layerChanges()).toEqual([]);
+
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+
+      expect(layerChanges()).toEqual([{ layer: 'marker_limit', value: 2000 }]);
     });
   });
 });
