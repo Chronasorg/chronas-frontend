@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import * as turf from '@turf/turf';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
-import { useMapStore } from '../../../stores/mapStore';
+import { useMapStore, getOwnProvinceData, DIMENSION_INDEX } from '../../../stores/mapStore';
 import { useTimelineStore } from '../../../stores/timelineStore';
 import type { Marker } from '../../../api/types';
 import { useIsMobile } from '../../../hooks/useIsMobile';
@@ -120,13 +120,29 @@ export const SearchContent: React.FC<SearchContentProps> = ({
       if (!feature) return;
       const centroid = getProvinceCentroid(feature);
 
-      // Highlight the area on the map; this also updates entity outline downstream.
       // We deliberately do NOT update URL state with type/value here, since that
       // would trigger the right drawer to open — searching is a "fly to + select" flow.
-      useMapStore.getState().selectProvince(match.id);
+      const map = useMapStore.getState();
+      map.selectProvince(match.id);
+
+      // Outline the province's entity (ruler, culture or religion of the active
+      // area colour), as a click on the province does in MapView; selectProvince
+      // alone draws nothing. A province without an entity (not in this year's
+      // data, population colouring) gets no outline, and the one an earlier
+      // selection left is removed so it does not point at another place.
+      const provinceData = getOwnProvinceData(map.currentAreaData, match.id);
+      const entityValue =
+        map.activeColor === 'population'
+          ? undefined
+          : provinceData?.[DIMENSION_INDEX[map.activeColor]];
+      if (typeof entityValue === 'string' && entityValue !== '') {
+        map.calculateEntityOutline(entityValue, map.activeColor);
+      } else {
+        map.clearEntityOutline();
+      }
 
       if (centroid) {
-        useMapStore.getState().flyTo({
+        map.flyTo({
           longitude: centroid[0],
           latitude: centroid[1],
           zoom: PROVINCE_FLY_ZOOM,

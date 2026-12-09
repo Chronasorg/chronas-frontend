@@ -39,11 +39,15 @@ function provinceFeature(name: string, lng = 10, lat = 20): Feature<Polygon | Mu
 describe('SearchContent', () => {
   const flyTo = vi.fn();
   const selectProvince = vi.fn();
+  const calculateEntityOutline = vi.fn();
+  const clearEntityOutline = vi.fn();
   const openRightDrawer = vi.fn();
 
   beforeEach(() => {
     flyTo.mockClear();
     selectProvince.mockClear();
+    calculateEntityOutline.mockClear();
+    clearEntityOutline.mockClear();
     openRightDrawer.mockClear();
 
     useMapStore.setState({
@@ -68,8 +72,11 @@ describe('SearchContent', () => {
           coo: [12.5, 41.9],
         },
       ],
+      activeColor: 'ruler',
       flyTo,
       selectProvince,
+      calculateEntityOutline,
+      clearEntityOutline,
     });
 
     useUIStore.setState({ openRightDrawer });
@@ -113,6 +120,60 @@ describe('SearchContent', () => {
     expect(selectProvince).toHaveBeenCalledWith('Rome');
     expect(flyTo).toHaveBeenCalled();
     expect(openRightDrawer).not.toHaveBeenCalled();
+  });
+
+  describe('entity outline of a selected province', () => {
+    const select = (query: string, testId: string): void => {
+      render(<SearchContent />);
+      fireEvent.change(screen.getByTestId('search-input'), { target: { value: query } });
+      fireEvent.click(screen.getByTestId(testId));
+    };
+
+    it('outlines the ruler of the province, as a click on the map does', () => {
+      select('rome', 'search-province-Rome');
+      expect(calculateEntityOutline).toHaveBeenCalledTimes(1);
+      expect(calculateEntityOutline).toHaveBeenCalledWith('r1', 'ruler');
+      expect(clearEntityOutline).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['culture', 'c1'],
+      ['religion', 'rel1'],
+      ['religionGeneral', 'rel1'],
+    ] as const)('uses the active area colour (%s)', (activeColor, entity) => {
+      useMapStore.setState({ activeColor });
+      select('rome', 'search-province-Rome');
+      expect(calculateEntityOutline).toHaveBeenCalledWith(entity, activeColor);
+    });
+
+    it('removes an older outline when the province is not in this year', () => {
+      select('roman', 'search-province-other-Roman Empire');
+      expect(flyTo).toHaveBeenCalledTimes(1);
+      expect(calculateEntityOutline).not.toHaveBeenCalled();
+      expect(clearEntityOutline).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes an older outline when the province has no ruler', () => {
+      useMapStore.setState({
+        currentAreaData: { Rome: ['', 'c1', 'rel1', null, 100] },
+      });
+      select('rome', 'search-province-Rome');
+      expect(calculateEntityOutline).not.toHaveBeenCalled();
+      expect(clearEntityOutline).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws no outline while the map is coloured by population', () => {
+      useMapStore.setState({ activeColor: 'population' });
+      select('rome', 'search-province-Rome');
+      expect(calculateEntityOutline).not.toHaveBeenCalled();
+      expect(clearEntityOutline).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the outline alone when a marker is selected', () => {
+      select('sack', 'search-marker-m1');
+      expect(calculateEntityOutline).not.toHaveBeenCalled();
+      expect(clearEntityOutline).not.toHaveBeenCalled();
+    });
   });
 
   it('flies to a marker without opening the right drawer', () => {
