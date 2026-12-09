@@ -13,10 +13,11 @@ import { Logo } from '../Logo';
 import { NavItem } from '../NavItem';
 import { getNavItemsBySection, type NavItemConfig } from '../navConfig';
 import { useUIStore } from '../../../stores/uiStore';
-import { useNavigationStore } from '../../../stores/navigationStore';
+import { useNavigationStore, type DrawerContent } from '../../../stores/navigationStore';
 import { useMapStore } from '../../../stores/mapStore';
 import { useTimelineStore } from '../../../stores/timelineStore';
 import { useIsMobile } from '../../../hooks/useIsMobile';
+import { clearURLParams } from '../../../utils/urlStateUtils';
 import styles from './Sidebar.module.css';
 
 export interface SidebarProps {
@@ -52,6 +53,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const isMobile = useIsMobile();
 
   /**
+   * Toggle a menu drawer (Layers, Search, Settings).
+   * Phones: the right drawer is a bottom sheet that lies above the menu drawer
+   * and would cover its lower half, so opening a menu drawer closes the sheet
+   * first, the way its close button does (drawer state and the URL's type/value).
+   */
+  const toggleMenuDrawer = useCallback(
+    (content: DrawerContent) => {
+      const opens = !(drawerOpen && drawerContent === content);
+      if (isMobile && opens) {
+        const ui = useUIStore.getState();
+        if (ui.rightDrawerOpen) {
+          ui.closeRightDrawer();
+          clearURLParams(['type', 'value']);
+        }
+      }
+      toggleDrawer(content);
+    },
+    [toggleDrawer, drawerOpen, drawerContent, isMobile]
+  );
+
+  /**
    * Handle navigation item click.
    * Routes to path or triggers action based on item configuration.
    */
@@ -60,16 +82,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (item.action) {
         switch (item.action) {
           case 'layers':
-            toggleDrawer('layers');
+            toggleMenuDrawer('layers');
             break;
           case 'collections':
-            toggleDrawer('collections');
+            toggleMenuDrawer('collections');
             break;
           case 'settings':
-            toggleDrawer('settings');
+            toggleMenuDrawer('settings');
             break;
           case 'search':
-            toggleDrawer('search');
+            toggleMenuDrawer('search');
             break;
           case 'random': {
             // Pick a random province from area data and open its Wikipedia article
@@ -113,7 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       }
     },
-    [toggleDrawer, currentAreaData, openRightDrawer]
+    [toggleMenuDrawer, currentAreaData, openRightDrawer]
   );
 
   /**

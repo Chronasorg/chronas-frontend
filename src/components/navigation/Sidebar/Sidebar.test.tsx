@@ -11,6 +11,7 @@ import { Sidebar } from './Sidebar';
 import { useUIStore } from '../../../stores/uiStore';
 import { useNavigationStore } from '../../../stores/navigationStore';
 import { MOBILE_MEDIA_QUERY } from '../../../hooks/useIsMobile';
+import { clearURLParams } from '../../../utils/urlStateUtils';
 
 // Mock the stores
 vi.mock('../../../stores/uiStore', () => ({
@@ -19,6 +20,10 @@ vi.mock('../../../stores/uiStore', () => ({
 
 vi.mock('../../../stores/navigationStore', () => ({
   useNavigationStore: vi.fn(),
+}));
+
+vi.mock('../../../utils/urlStateUtils', () => ({
+  clearURLParams: vi.fn(),
 }));
 
 const mockUseUIStore = useUIStore as unknown as ReturnType<typeof vi.fn>;
@@ -227,6 +232,15 @@ describe('Sidebar', () => {
   });
 
   describe('Phone layout', () => {
+    const closeRightDrawer = vi.fn();
+    /** What useUIStore.getState() reports when a nav item is clicked. */
+    const stubRightDrawer = (rightDrawerOpen: boolean): void => {
+      (mockUseUIStore as unknown as { getState: () => unknown }).getState = () => ({
+        rightDrawerOpen,
+        closeRightDrawer,
+      });
+    };
+
     beforeEach(() => {
       // jsdom has no matchMedia; report a phone-sized viewport to useIsMobile()
       vi.stubGlobal('matchMedia', (query: string) => ({
@@ -235,10 +249,12 @@ describe('Sidebar', () => {
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       }));
+      stubRightDrawer(false);
     });
 
     afterEach(() => {
       vi.unstubAllGlobals();
+      delete (mockUseUIStore as unknown as { getState?: () => unknown }).getState;
     });
 
     it('hides the disabled items and keeps the enabled ones, Search included', () => {
@@ -265,6 +281,65 @@ describe('Sidebar', () => {
 
       fireEvent.click(screen.getByTestId('nav-item-search'));
       expect(mockToggleDrawer).toHaveBeenCalledWith('search');
+      expect(closeRightDrawer).not.toHaveBeenCalled();
+      expect(clearURLParams).not.toHaveBeenCalled();
+    });
+
+    // The bottom sheet lies above the menu drawer and would cover its lower half.
+    it.each(['layers', 'search', 'settings'] as const)(
+      'closes the bottom sheet and clears its URL params when %s opens',
+      (id) => {
+        stubRightDrawer(true);
+        render(
+          <MemoryRouter>
+            <Sidebar />
+          </MemoryRouter>
+        );
+
+        fireEvent.click(screen.getByTestId(`nav-item-${id}`));
+        expect(closeRightDrawer).toHaveBeenCalledTimes(1);
+        expect(clearURLParams).toHaveBeenCalledWith(['type', 'value']);
+        expect(mockToggleDrawer).toHaveBeenCalledWith(id);
+      }
+    );
+
+    it('leaves the bottom sheet alone when the click closes the menu drawer', () => {
+      stubRightDrawer(true);
+      mockUseNavigationStore.mockReturnValue({
+        toggleDrawer: mockToggleDrawer,
+        drawerOpen: true,
+        drawerContent: 'search',
+      });
+      render(
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      );
+
+      fireEvent.click(screen.getByTestId('nav-item-search'));
+      expect(mockToggleDrawer).toHaveBeenCalledWith('search');
+      expect(closeRightDrawer).not.toHaveBeenCalled();
+      expect(clearURLParams).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Desktop layout', () => {
+    it('keeps the right drawer open when a menu drawer opens', () => {
+      const closeRightDrawer = vi.fn();
+      const ui = mockUseUIStore as unknown as { getState?: () => unknown };
+      ui.getState = () => ({ rightDrawerOpen: true, closeRightDrawer });
+
+      render(
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      );
+
+      fireEvent.click(screen.getByTestId('nav-item-search'));
+      delete ui.getState;
+      expect(mockToggleDrawer).toHaveBeenCalledWith('search');
+      expect(closeRightDrawer).not.toHaveBeenCalled();
+      expect(clearURLParams).not.toHaveBeenCalled();
     });
   });
 
