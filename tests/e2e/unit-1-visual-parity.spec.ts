@@ -13,9 +13,14 @@
  * - US-2.4 partial: MenuDrawer close icon is chevron-left
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const DEV_URL = process.env['BASE_URL'] ?? 'http://localhost:5173';
+
+/** Height of the announcement banner as the app measures it (offsetHeight). */
+function bannerOffsetHeight(page: Page): Promise<number> {
+  return page.getByRole('banner').evaluate((el) => (el as HTMLElement).offsetHeight);
+}
 
 test.describe('Unit 1: Visual Parity Fixes', () => {
 
@@ -26,11 +31,23 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       await page.waitForSelector('[data-testid="navigation-sidebar"]', { timeout: 15000 });
 
       const sidebar = page.getByTestId('navigation-sidebar');
+      await expect(sidebar).toHaveCSS('position', 'fixed');
+
+      // While the announcement banner is shown, the rail starts below it. The app
+      // publishes the banner's offsetHeight (whole pixels) as --banner-height.
+      const bannerHeight = await bannerOffsetHeight(page);
+      expect(bannerHeight).toBeGreaterThan(0);
+
       const box = await sidebar.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.width).toBe(50);
       expect(box!.x).toBe(0);
-      expect(box!.y).toBe(0);
+      expect(box!.y).toBe(bannerHeight);
+
+      // Without the banner it starts at the top edge
+      await page.getByRole('button', { name: 'Dismiss banner' }).click();
+      await expect(page.getByRole('banner')).toBeHidden();
+      await expect.poll(async () => (await sidebar.boundingBox())?.y).toBe(0);
     });
 
     test('sidebar has correct light theme gradient background', async ({ page }) => {
@@ -55,17 +72,28 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       expect(zIndex).toBe('10000');
     });
 
-    test('sidebar spans full viewport height', async ({ page }) => {
+    test('sidebar spans the viewport height below the banner', async ({ page }) => {
       await page.goto(DEV_URL, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="navigation-sidebar"]', { timeout: 15000 });
 
       const sidebar = page.getByTestId('navigation-sidebar');
-      const box = await sidebar.boundingBox();
       const viewportSize = page.viewportSize();
-      expect(box).not.toBeNull();
       expect(viewportSize).not.toBeNull();
-      // Sidebar height should match viewport height
-      expect(box!.height).toBe(viewportSize!.height);
+
+      // With the announcement banner: from the banner's lower edge to the bottom
+      const bannerHeight = await bannerOffsetHeight(page);
+      expect(bannerHeight).toBeGreaterThan(0);
+      const box = await sidebar.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y + box!.height).toBe(viewportSize!.height);
+      expect(box!.height).toBe(viewportSize!.height - bannerHeight);
+
+      // Without it: the whole viewport height
+      await page.getByRole('button', { name: 'Dismiss banner' }).click();
+      await expect(page.getByRole('banner')).toBeHidden();
+      await expect
+        .poll(async () => (await sidebar.boundingBox())?.height)
+        .toBe(viewportSize!.height);
     });
   });
 
@@ -97,7 +125,7 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
 
   test.describe('US-1.3: Navigation icons', () => {
 
-    test('top section has Layers, Discover, Random, Settings icons', async ({ page }) => {
+    test('top section has Layers, Discover, Random, Search, Settings icons', async ({ page }) => {
       await page.goto(DEV_URL, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="nav-section-top"]', { timeout: 15000 });
 
@@ -106,6 +134,7 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       await expect(page.getByTestId('nav-item-layers')).toBeVisible();
       await expect(page.getByTestId('nav-item-discover')).toBeVisible();
       await expect(page.getByTestId('nav-item-random')).toBeVisible();
+      await expect(page.getByTestId('nav-item-search')).toBeVisible();
       await expect(page.getByTestId('nav-item-settings')).toBeVisible();
 
       // Verify order: layers should come before discover
@@ -115,6 +144,7 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
         'nav-item-layers',
         'nav-item-discover',
         'nav-item-random',
+        'nav-item-search',
         'nav-item-settings',
       ]);
     });

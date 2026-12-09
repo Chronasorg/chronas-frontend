@@ -229,6 +229,36 @@ describe('MenuDrawer', () => {
       expect(drawer).toHaveAttribute('aria-label', 'Layers');
     });
 
+    it('should be labelled "Search" for the search content (issue #24)', () => {
+      render(
+        <MenuDrawer
+          isOpen={true}
+          contentType="search"
+          onClose={vi.fn()}
+        />
+      );
+
+      const drawer = screen.getByTestId('menu-drawer');
+      expect(drawer).toHaveAttribute('aria-label', 'Search');
+      expect(screen.getByTestId('menu-drawer-title')).toHaveTextContent('Search');
+    });
+
+    it('should use the light theme and hide its own header for search, like layers', () => {
+      const { rerender } = render(
+        <MenuDrawer isOpen={true} contentType="search" onClose={vi.fn()} />
+      );
+      const searchDrawerClass = screen.getByTestId('menu-drawer').className;
+      const searchHeaderClass = screen.getByTestId('menu-drawer-title').parentElement?.className;
+
+      rerender(<MenuDrawer isOpen={true} contentType="layers" onClose={vi.fn()} />);
+      expect(searchDrawerClass).toBe(screen.getByTestId('menu-drawer').className);
+      expect(searchHeaderClass).toBe(
+        screen.getByTestId('menu-drawer-title').parentElement?.className
+      );
+      expect(searchDrawerClass).toContain('light');
+      expect(searchHeaderClass).toContain('headerHidden');
+    });
+
     it('should have fallback aria-label when contentType is null', () => {
       render(
         <MenuDrawer

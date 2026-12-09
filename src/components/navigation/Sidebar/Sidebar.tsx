@@ -13,9 +13,11 @@ import { Logo } from '../Logo';
 import { NavItem } from '../NavItem';
 import { getNavItemsBySection, type NavItemConfig } from '../navConfig';
 import { useUIStore } from '../../../stores/uiStore';
-import { useNavigationStore } from '../../../stores/navigationStore';
+import { useNavigationStore, type DrawerContent } from '../../../stores/navigationStore';
 import { useMapStore } from '../../../stores/mapStore';
 import { useTimelineStore } from '../../../stores/timelineStore';
+import { useIsMobile } from '../../../hooks/useIsMobile';
+import { clearURLParams } from '../../../utils/urlStateUtils';
 import styles from './Sidebar.module.css';
 
 export interface SidebarProps {
@@ -48,6 +50,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const topItems = getNavItemsBySection('top');
   const bottomItems = getNavItemsBySection('bottom');
 
+  const isMobile = useIsMobile();
+
+  /**
+   * Toggle a menu drawer (Layers, Search, Settings).
+   * Phones: the right drawer is a bottom sheet that lies above the menu drawer
+   * and would cover its lower half, so opening a menu drawer closes the sheet
+   * first, the way its close button does (drawer state and the URL's type/value).
+   */
+  const toggleMenuDrawer = useCallback(
+    (content: DrawerContent) => {
+      const opens = !(drawerOpen && drawerContent === content);
+      if (isMobile && opens) {
+        const ui = useUIStore.getState();
+        if (ui.rightDrawerOpen) {
+          ui.closeRightDrawer();
+          clearURLParams(['type', 'value']);
+        }
+      }
+      toggleDrawer(content);
+    },
+    [toggleDrawer, drawerOpen, drawerContent, isMobile]
+  );
+
   /**
    * Handle navigation item click.
    * Routes to path or triggers action based on item configuration.
@@ -57,13 +82,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (item.action) {
         switch (item.action) {
           case 'layers':
-            toggleDrawer('layers');
+            toggleMenuDrawer('layers');
             break;
           case 'collections':
-            toggleDrawer('collections');
+            toggleMenuDrawer('collections');
             break;
           case 'settings':
-            toggleDrawer('settings');
+            toggleMenuDrawer('settings');
+            break;
+          case 'search':
+            toggleMenuDrawer('search');
             break;
           case 'random': {
             // Pick a random province from area data and open its Wikipedia article
@@ -107,7 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       }
     },
-    [toggleDrawer, currentAreaData, openRightDrawer]
+    [toggleMenuDrawer, currentAreaData, openRightDrawer]
   );
 
   /**
@@ -123,6 +151,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (item.action === 'settings' && drawerOpen && drawerContent === 'settings') {
       return true;
     }
+    if (item.action === 'search' && drawerOpen && drawerContent === 'search') {
+      return true;
+    }
     return false;
   };
 
@@ -130,6 +161,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
    * Render a navigation item with optional separator.
    */
   const renderNavItem = (item: NavItemConfig) => {
+    // Phones have no hover, so a greyed-out "coming soon" icon can't explain
+    // itself there; leave it out to keep the rail short.
+    if (isMobile && item.disabled === true) {
+      return null;
+    }
+
     return (
       <React.Fragment key={item.id}>
         <NavItem
@@ -200,8 +237,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <svg
             viewBox="0 0 24 24"
-            width="16"
-            height="16"
+            width="20"
+            height="20"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -209,10 +246,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             strokeLinejoin="round"
           >
             {isOpen ? (
-              <>
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </>
+              <polyline points="15 18 9 12 15 6" />
             ) : (
               <>
                 <line x1="3" y1="12" x2="21" y2="12" />

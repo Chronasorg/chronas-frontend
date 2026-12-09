@@ -1,7 +1,7 @@
 /**
  * NavItem — lean atlas rail button
  *
- * 40×40 inside a 50px rail. Active state shows a gold indicator on the
+ * 40×40 inside a 50px rail (44×44 on phones). Active state shows a gold indicator on the
  * left edge (like a bookmark tab) rather than a filled background.
  */
 
@@ -83,6 +83,20 @@
   opacity: 0.28;
   cursor: default;
   pointer-events: none;
+}
+
+/* Phones: 44px tap targets on the 50px rail (mobile layout, #62). The gold
+ * indicator moves with the wider button so it stays at the rail's edge. */
+@media (max-width: 767px) {
+  .nav-item {
+    width: 44px;
+    height: 44px;
+    margin: 1px 0;
+  }
+
+  .nav-item::before {
+    left: -3px;
+  }
 }
 
 .nav-item__icon {

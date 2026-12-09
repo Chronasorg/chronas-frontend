@@ -47,7 +47,8 @@ test.describe('Navigation Layout', () => {
 
       // Every nav item draws its icon in a 22x22 slot, and the icon fills the slot's width
       const items = page.locator('[data-testid^="nav-item-"]');
-      await expect(items).toHaveCount(8);
+      // 5 in the top section (Layers, Discover, Random, Search, Settings), 4 in the bottom
+      await expect(items).toHaveCount(9);
 
       for (const item of await items.all()) {
         const slotBox = await item.locator('span').first().boundingBox();

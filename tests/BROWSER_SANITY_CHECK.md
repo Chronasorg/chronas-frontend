@@ -16,8 +16,8 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 
 ## 2. Navigation Sidebar
 
-- [ ] Layers, Settings, Play, Support, and Help nav items are visible and enabled
-- [ ] Discover, Random, Collections, and Logout items are visible and disabled
+- [ ] Layers, Search, Settings, Play, Support, and Help nav items are visible and enabled
+- [ ] Discover, Random, and Collections items are visible and disabled; there is no Logout item
 - [ ] Clicking Support (hand + heart icon) opens the "Support Chronas" page: "Head over to Patreon and pledge an amount of your choice! Whatever Chronas is worth to you!", Patreon link + "Become a patron" button (new tab), no benefits list / activation code
 - [ ] Support page: GitHub link; "Contact Us" opens the Info dialog on the Contact tab; Esc / overlay / × close it
 - [ ] Clicking Layers opens the left drawer with layers content
@@ -49,8 +49,8 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 ## 5. Layers Panel — Epic Filters
 
 - [ ] All 6 epic type checkboxes are visible: war, empire, religion, culture, person, other
-- [ ] All epic checkboxes are checked by default
-- [ ] "Uncheck All" unchecks every epic type
+- [ ] All epic checkboxes are unchecked by default
+- [ ] "Check All" checks every epic type and the button changes to "Uncheck All", which unchecks them again
 - [ ] Individual epic checkbox can be toggled
 
 ## 6. Layers Panel — Advanced Section
@@ -76,6 +76,8 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] Clicking Dark applies dark theme (visual change, aria-pressed updates)
 - [ ] Clicking Luther applies luther theme
 - [ ] Language dropdown is visible with English default
+- [ ] Detail level buttons are visible: Low, Medium, High
+- [ ] Clicking Low makes it active (`aria-pressed="true"`) and it stays active after a reload
 
 ## 9. Right Drawer
 
@@ -88,7 +90,7 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] Expand timeline button is visible
 - [ ] Search epics button is visible
 - [ ] Autoplay button is visible
-- [ ] Epic items are rendered in the timeline
+- [ ] After enabling epic types in Layers → Epics (all are off by default), epic items are rendered in the timeline
 
 ## 11. Announcement Banner
 
@@ -118,6 +120,28 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] Markers are visible on the map at appropriate zoom levels
 - [ ] Changing the year via timeline updates province colors and markers
 - [ ] Autoplay advances the year and updates the map
+
+## 15. Search (left drawer)
+
+- [ ] Clicking Search opens the left drawer with the search content; the input has focus
+- [ ] Typing `rom` lists provinces ("In view · <year>", "Across history") and markers of the current year
+- [ ] Clicking a province of the current year flies the map there and outlines its ruler's territory (the entity of the active area colour, as a click on the map does); the right drawer stays closed and the search drawer stays open
+- [ ] Clicking an "Across history" province flies the map there and removes the outline
+- [ ] Clicking a marker result flies the map to it
+- [ ] A query without matches shows "No matches found."; the × button clears the input
+- [ ] Escape, the chevron, or clicking Search again closes the drawer; switching to Layers or Settings replaces the content
+
+## 16. Phone layout (390×844)
+
+- [ ] The rail shows only enabled items (Layers, Search, Settings, Support, Play, Help), each a 44px tap target
+- [ ] The tab in the top-left corner collapses the rail; the map and the timeline then use the full width
+- [ ] Layers, Search and Settings open beside the rail and overlay the map (the map keeps its size); the timeline is hidden while a drawer is open
+- [ ] With a drawer open, a tap in the bottom 110px reaches the drawer (a search result there is selected) and the year does not change
+- [ ] Selecting a search result closes the search drawer and shows the map at the result
+- [ ] Tapping a province opens the right drawer as a bottom sheet at about half height; the grab bar expands and shrinks it, a swipe down closes it
+- [ ] With the bottom sheet open, tapping Layers, Search or Settings closes the sheet and shows the menu drawer alone
+- [ ] The timeline buttons are a row of 44px targets above the timeline, with the map credits above them
+- [ ] The banner shows the short text and stays dismissed after a reload
 
 ---
 

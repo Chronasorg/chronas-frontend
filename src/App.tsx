@@ -1,53 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { HashRouter } from 'react-router';
 import AppRoutes from './routes';
-import { applyMarkersOffFromURL, useMapStore, isValidColorDimension, getOwnProvinceData } from './stores/mapStore';
+import { applyMarkersOffFromURL, useMapStore, isValidColorDimension } from './stores/mapStore';
 import { applyEpicsFromURL, useTimelineStore } from './stores/timelineStore';
 import { useUIStore } from './stores/uiStore';
 import { getPositionFromURL, getYearFromURL } from './utils/mapUtils';
 import { parseURLState } from './utils/urlStateUtils';
+import { buildWikiUrl, resolveAreaDeepLink } from './utils/areaDeepLink';
 import { DETAIL_LEVEL_PRESETS } from './utils/detailLevelUtils';
-
-/**
- * Builds a wiki URL for a province based on metadata.
- * Uses the entity's wiki URL from metadata if available, otherwise falls back to province name.
- *
- * @param provinceId - The province ID
- * @param activeColor - The active color dimension
- * @param currentAreaData - The current area data
- * @param getEntityWiki - Function to get wiki URL from metadata
- * @returns The wiki URL
- */
-function buildWikiUrl(
-  provinceId: string,
-  activeColor: string,
-  currentAreaData: Record<string, [string, string, string, string | null, number]> | null,
-  getEntityWiki: (value: string, dimension: 'ruler' | 'culture' | 'religion' | 'religionGeneral' | 'population') => string | undefined
-): string {
-  const provinceData = getOwnProvinceData(currentAreaData, provinceId);
-  if (!provinceData) {
-    return `https://en.wikipedia.org/wiki/${encodeURIComponent(provinceId.replace(/ /g, '_'))}`;
-  }
-
-  // Get the entity value based on active color dimension
-  // For religionGeneral, we use index 2 (religion) because we need the religion ID
-  // to look up its parent (religionGeneral ID) in the metadata
-  const dimension = activeColor as 'ruler' | 'culture' | 'religion' | 'religionGeneral' | 'population';
-  const entityValue = provinceData[dimension === 'ruler' ? 0 : 
-                                   dimension === 'culture' ? 1 : 
-                                   dimension === 'religion' ? 2 :
-                                   dimension === 'religionGeneral' ? 2 : 0];
-
-  // Get wiki URL from metadata for the active entity
-  const metadataWiki = dimension !== 'population' && entityValue 
-    ? getEntityWiki(entityValue, dimension)
-    : undefined;
-
-  // Build wiki URL: prefer metadata wiki, fallback to province name
-  return metadataWiki 
-    ? `https://en.wikipedia.org/wiki/${encodeURIComponent(metadataWiki.replace(/ /g, '_'))}`
-    : `https://en.wikipedia.org/wiki/${encodeURIComponent(provinceId.replace(/ /g, '_'))}`;
-}
 
 /**
  * chronas.org had a login until 2026-11; its token (chs_token) never expired.
@@ -66,6 +26,7 @@ function App() {
   const currentAreaData = useMapStore((state) => state.currentAreaData);
   const activeColor = useMapStore((state) => state.activeColor);
   const getEntityWiki = useMapStore((state) => state.getEntityWiki);
+  const metadata = useMapStore((state) => state.metadata);
   const setViewport = useMapStore((state) => state.setViewport);
   const selectedYear = useTimelineStore((state) => state.selectedYear);
   const setYear = useTimelineStore((state) => state.setYear);
@@ -73,6 +34,23 @@ function App() {
   const locale = useUIStore((state) => state.locale);
   const openRightDrawer = useUIStore((state) => state.openRightDrawer);
   const closeRightDrawer = useUIStore((state) => state.closeRightDrawer);
+
+  // ID from a `?type=area&value=…` deep link whose article still has to be resolved
+  // (see resolveAreaDeepLink). The drawer opens straight away with a guess.
+  const pendingAreaDeepLinkRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const value = pendingAreaDeepLinkRef.current;
+    if (!value || !metadata || !currentAreaData) return;
+    pendingAreaDeepLinkRef.current = null;
+
+    // Leave the drawer alone if the user has already selected something else
+    const content = useUIStore.getState().rightDrawerContent;
+    if (content?.type !== 'area' || content.provinceId !== value) return;
+
+    const resolved = resolveAreaDeepLink(value, activeColor, currentAreaData, metadata, getEntityWiki);
+    if (resolved) openRightDrawer(resolved);
+  }, [metadata, currentAreaData, activeColor, getEntityWiki, openRightDrawer]);
 
   // Re-fetch metadata when locale changes to get localized entity names
   const localeRef = useRef(locale);
@@ -141,6 +119,7 @@ function App() {
       if (urlState.type === 'area') {
         // Open right drawer with province content
         // Wiki URL will be updated when area data loads
+        pendingAreaDeepLinkRef.current = urlState.value;
         const wikiUrl = buildWikiUrl(urlState.value, activeColor, currentAreaData, getEntityWiki);
         openRightDrawer({
           type: 'area',
@@ -179,13 +158,23 @@ function App() {
       const newUrlState = parseURLState();
       if (newUrlState.type && newUrlState.value) {
         if (newUrlState.type === 'area') {
-          const wikiUrl = buildWikiUrl(newUrlState.value, activeColor, currentAreaData, getEntityWiki);
-          openRightDrawer({
-            type: 'area',
-            provinceId: newUrlState.value,
-            provinceName: newUrlState.value,
-            wikiUrl,
-          });
+          // Read the stores directly: this listener's closure is from the first render
+          const map = useMapStore.getState();
+          const resolved =
+            map.metadata && map.currentAreaData
+              ? resolveAreaDeepLink(newUrlState.value, map.activeColor, map.currentAreaData, map.metadata, map.getEntityWiki)
+              : null;
+          if (resolved) {
+            openRightDrawer(resolved);
+          } else {
+            pendingAreaDeepLinkRef.current = newUrlState.value;
+            openRightDrawer({
+              type: 'area',
+              provinceId: newUrlState.value,
+              provinceName: newUrlState.value,
+              wikiUrl: buildWikiUrl(newUrlState.value, map.activeColor, map.currentAreaData, map.getEntityWiki),
+            });
+          }
         } else {
           // type === 'marker'
           openRightDrawer({

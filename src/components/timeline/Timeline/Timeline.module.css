@@ -59,6 +59,20 @@
   overflow-x: clip;
 }
 
+/* Phones: hidden while a drawer covers the timeline (set in Timeline.tsx, next
+   to `inert`). The inline `visibility: hidden` alone is not enough: the
+   timeline lies above the drawers, and VisTimelineWrapper forces .vis-timeline
+   to `visibility: visible !important; pointer-events: all`, so the hidden
+   timeline took every tap on the drawer content under it and changed the year. */
+.timeline.hiddenBehindDrawer,
+.timeline.hiddenBehindDrawer * {
+  pointer-events: none !important;
+}
+
+.timeline.hiddenBehindDrawer .visTimeline :global(.vis-timeline) {
+  visibility: hidden !important;
+}
+
 /* VisTimelineWrapper pins .vis-timeline to the collapsed height. Expanded, it
    has to fill the bar: otherwise the axis and the year marker stay in the top
    110px and stacked epic items are laid out upwards from there, over the map. */
@@ -99,21 +113,9 @@
   opacity: 0.7;
 }
 
-/* Responsive adjustments for smaller screens */
+/* Responsive adjustments for smaller screens. The height stays at 110/280px on
+ * phones too: it is set inline from TIMELINE_HEIGHT_* and vis-timeline needs it. */
 @media (max-width: 767px) {
-  .timeline {
-    --timeline-collapsed-height: 64px;
-    --timeline-expanded-height: 220px;
-  }
-
-  .collapsed {
-    height: var(--timeline-collapsed-height, 64px);
-  }
-
-  .expanded {
-    height: var(--timeline-expanded-height, 220px);
-  }
-  
   .yearDisplay {
     font-size: 24px;
   }

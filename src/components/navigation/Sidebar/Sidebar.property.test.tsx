@@ -44,13 +44,14 @@ const mockUseNavigationStore = useNavigationStore as unknown as ReturnType<typeo
  * These match the production sidebar at https://chronas.org
  * 
  * Production order:
- * Top: Layers, Discover, Random, Settings
+ * Top: Layers, Discover, Random, Search (issue #24), Settings
  * Bottom: Support, Collections, Play, Help (Logout was removed with the login, 2026-11)
  */
 const REQUIRED_NAV_ITEMS = [
   { id: 'layers', label: 'Layers' },
   { id: 'discover', label: 'Discover' },
   { id: 'random', label: 'Random Article' },
+  { id: 'search', label: 'Search' },
   { id: 'settings', label: 'Configuration' },
   { id: 'support', label: 'Support Chronas' },
   { id: 'collections', label: 'Collections' },
@@ -97,7 +98,7 @@ describe('Sidebar Property Tests', () => {
    */
   const navigationStateArbitrary = fc.record({
     drawerOpen: fc.boolean(),
-    drawerContent: fc.option(fc.constantFrom('layers', 'collections'), { nil: null }),
+    drawerContent: fc.option(fc.constantFrom('layers', 'collections', 'settings', 'search'), { nil: null }),
   });
 
   /**
@@ -323,7 +324,7 @@ describe('Sidebar Property Tests', () => {
       );
     });
 
-    it('should have exactly 8 required navigation items for any sidebar state', () => {
+    it('should have exactly 9 required navigation items for any sidebar state', () => {
       fc.assert(
         fc.property(
           sidebarPropsArbitrary,
@@ -344,6 +345,7 @@ describe('Sidebar Property Tests', () => {
             });
 
             expect(foundItems.length).toBe(REQUIRED_NAV_ITEMS.length);
+            expect(foundItems.length).toBe(9);
 
             unmount();
           }

@@ -15,10 +15,11 @@
  * - 10.5: Close button is focusable with aria-label
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { RightDrawer } from './RightDrawer';
 import type { DrawerContent } from '@/stores/uiStore';
+import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
 
 // Sample test data
 const sampleAreaContent: DrawerContent = {
@@ -430,6 +431,107 @@ describe('RightDrawer', () => {
       // The iframe should be rendered with the wiki URL
       const iframe = screen.getByTestId('article-iframe');
       expect(iframe).toHaveAttribute('src', 'https://en.wikipedia.org/wiki/Roman_Empire');
+    });
+  });
+
+  describe('Bottom sheet (phone layout)', () => {
+    const renderOpen = () =>
+      render(<RightDrawer isOpen={true} content={sampleAreaContent} onClose={mockOnClose} />);
+
+    /** A vertical swipe on the grab bar: pointer down at fromY, up at toY. */
+    const swipe = (fromY: number, toY: number) => {
+      const handle = screen.getByTestId('right-drawer-sheet-handle');
+      fireEvent.pointerDown(handle, { clientY: fromY });
+      fireEvent.pointerUp(handle, { clientY: toY });
+    };
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('has no grab bar while the drawer is closed', () => {
+      render(<RightDrawer isOpen={false} content={null} onClose={mockOnClose} />);
+      expect(screen.queryByTestId('right-drawer-sheet-handle')).not.toBeInTheDocument();
+    });
+
+    it('toggles between half and full height when the grab bar is tapped', () => {
+      renderOpen();
+      const handle = screen.getByTestId('right-drawer-sheet-handle');
+      expect(handle).toHaveAttribute('aria-expanded', 'false');
+      expect(handle).toHaveAttribute('aria-label', 'Expand panel');
+
+      fireEvent.click(handle);
+      expect(handle).toHaveAttribute('aria-expanded', 'true');
+      expect(handle).toHaveAttribute('aria-label', 'Shrink panel');
+      expect(screen.getByTestId('right-drawer').className).toContain('sheetExpanded');
+
+      fireEvent.click(handle);
+      expect(handle).toHaveAttribute('aria-expanded', 'false');
+      expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    it('is half height again after the drawer was closed and reopened', () => {
+      const { rerender } = renderOpen();
+      fireEvent.click(screen.getByTestId('right-drawer-sheet-handle'));
+      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+        'aria-expanded',
+        'true'
+      );
+
+      rerender(<RightDrawer isOpen={false} content={null} onClose={mockOnClose} />);
+      rerender(<RightDrawer isOpen={true} content={sampleAreaContent} onClose={mockOnClose} />);
+      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+    });
+
+    it('ignores vertical drags on desktop', () => {
+      renderOpen();
+      swipe(300, 420);
+      swipe(300, 180);
+      expect(mockOnClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+    });
+
+    describe('on a phone', () => {
+      beforeEach(() => {
+        // jsdom has no matchMedia; report a phone-sized viewport to useIsMobile()
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query === MOBILE_MEDIA_QUERY,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }));
+      });
+
+      it('expands on a swipe up, shrinks on a swipe down, and closes on the next one', () => {
+        renderOpen();
+        const handle = screen.getByTestId('right-drawer-sheet-handle');
+
+        swipe(400, 300);
+        expect(handle).toHaveAttribute('aria-expanded', 'true');
+
+        swipe(300, 400);
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        expect(mockOnClose).not.toHaveBeenCalled();
+
+        swipe(300, 400);
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+      });
+
+      it('ignores a movement shorter than the swipe threshold', () => {
+        renderOpen();
+        swipe(300, 330);
+        expect(mockOnClose).not.toHaveBeenCalled();
+        expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+          'aria-expanded',
+          'false'
+        );
+      });
     });
   });
 });
