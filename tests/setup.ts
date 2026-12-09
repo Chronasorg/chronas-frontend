@@ -12,6 +12,17 @@ import '@testing-library/jest-dom/vitest';
 process.env['VITE_API_BASE_URL'] = 'http://localhost:3000';
 process.env['VITE_ENVIRONMENT'] = 'development';
 
+// The app starts in the browser's language (src/i18n/i18n.ts). Tests expect
+// English, whatever the language of the machine or of a future test environment.
+Object.defineProperty(window.navigator, 'languages', {
+  value: ['en-US', 'en'],
+  configurable: true,
+});
+Object.defineProperty(window.navigator, 'language', {
+  value: 'en-US',
+  configurable: true,
+});
+
 // Mock localStorage for tests
 const localStorageMock = (() => {
   let store: Record<string, string> = {};

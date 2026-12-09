@@ -1,5 +1,10 @@
-import { describe, it, expect, afterEach } from 'vitest';
-import { getSubdomainLocale, SUPPORTED_LANGUAGES } from './i18n';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import i18n, {
+  getBrowserLocale,
+  getInitialLocale,
+  getSubdomainLocale,
+  SUPPORTED_LANGUAGES,
+} from './i18n';
 
 describe('getSubdomainLocale', () => {
   const originalLocation = window.location;
@@ -56,6 +61,180 @@ describe('getSubdomainLocale', () => {
       setHostname(`${sub}.chronas.org`);
       expect(getSubdomainLocale()).toBeUndefined();
     }
+  });
+});
+
+describe('getBrowserLocale', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function setBrowserLanguages(languages: string[]) {
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(languages);
+  }
+
+  it('returns the first supported language', () => {
+    setBrowserLanguages(['de-DE', 'de', 'en-US', 'en']);
+    expect(getBrowserLocale()).toBe('de');
+  });
+
+  it('ignores region and script', () => {
+    for (const [tag, code] of [
+      ['pt-BR', 'pt'],
+      ['zh-CN', 'zh'],
+      ['zh-Hant-TW', 'zh'],
+      ['es-419', 'es'],
+      ['FR-ca', 'fr'],
+      ['ja', 'ja'],
+    ] as const) {
+      setBrowserLanguages([tag]);
+      expect(getBrowserLocale(), tag).toBe(code);
+    }
+  });
+
+  it('skips languages the app does not have', () => {
+    setBrowserLanguages(['id-ID', 'fa', 'tr-TR', 'en']);
+    expect(getBrowserLocale()).toBe('tr');
+  });
+
+  it('returns English when it comes before another supported language', () => {
+    setBrowserLanguages(['en-GB', 'de']);
+    expect(getBrowserLocale()).toBe('en');
+  });
+
+  it('returns undefined when no language is supported', () => {
+    setBrowserLanguages(['id-ID', 'fa-IR']);
+    expect(getBrowserLocale()).toBeUndefined();
+  });
+
+  it('falls back to navigator.language when the list is empty', () => {
+    setBrowserLanguages([]);
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('sv-SE');
+    expect(getBrowserLocale()).toBe('sv');
+  });
+});
+
+describe('getInitialLocale', () => {
+  const STORAGE_KEY = 'chs_ui_preferences';
+  const originalLocation = window.location;
+
+  afterEach(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    Object.defineProperty(window, 'location', { value: originalLocation, writable: true });
+    window.history.replaceState({}, '', '/');
+    vi.restoreAllMocks();
+  });
+
+  function storeLocale(locale: string) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { locale }, version: 2 }));
+  }
+
+  function setBrowserLanguages(languages: string[]) {
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(languages);
+  }
+
+  it('starts in English with an English browser and nothing else to go by', () => {
+    expect(getInitialLocale()).toBe('en');
+  });
+
+  it('starts in the browser language on a first visit', () => {
+    setBrowserLanguages(['zh-CN', 'zh', 'en']);
+    expect(getInitialLocale()).toBe('zh');
+  });
+
+  it('starts in English when the browser has no language the app supports', () => {
+    setBrowserLanguages(['id-ID', 'id']);
+    expect(getInitialLocale()).toBe('en');
+  });
+
+  it('keeps the stored choice over the browser language', () => {
+    storeLocale('fr');
+    setBrowserLanguages(['de-DE', 'de']);
+    expect(getInitialLocale()).toBe('fr');
+  });
+
+  it('keeps a stored choice of English over the browser language', () => {
+    storeLocale('en');
+    setBrowserLanguages(['de-DE', 'de']);
+    expect(getInitialLocale()).toBe('en');
+  });
+
+  it('uses the browser language when the stored preferences have no locale', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { theme: 'dark' }, version: 2 }));
+    setBrowserLanguages(['es-ES']);
+    expect(getInitialLocale()).toBe('es');
+  });
+
+  it('lets the language subdomain win over everything else', () => {
+    storeLocale('fr');
+    setBrowserLanguages(['es-ES']);
+    Object.defineProperty(window, 'location', {
+      value: { hostname: 'de.chronas.org', search: '?locale=it', hash: '' },
+      writable: true,
+    });
+    expect(getInitialLocale()).toBe('de');
+  });
+
+  it('uses the locale of a legacy link over the browser language', () => {
+    setBrowserLanguages(['es-ES']);
+    window.history.replaceState({}, '', '/?year=1789&locale=de#/article');
+    expect(getInitialLocale()).toBe('de');
+  });
+
+  it('accepts the locale of a legacy link in upper case', () => {
+    window.history.replaceState({}, '', '/?locale=DE#/');
+    expect(getInitialLocale()).toBe('de');
+  });
+
+  it('does not take locale=en of a legacy link as a choice', () => {
+    // The legacy app wrote locale=en into every link by default
+    setBrowserLanguages(['de-DE', 'de']);
+    window.history.replaceState({}, '', '/?year=1789&locale=en#/article');
+    expect(getInitialLocale()).toBe('de');
+  });
+
+  it('ignores a legacy locale that is not a supported language', () => {
+    for (const locale of ['xx', 'id', 'de-DE', '', '__proto__']) {
+      window.history.replaceState({}, '', `/?locale=${locale}#/article`);
+      expect(getInitialLocale(), locale).toBe('en');
+    }
+  });
+
+  it('keeps the stored choice when a legacy link names another language', () => {
+    storeLocale('fr');
+    window.history.replaceState({}, '', '/?locale=de#/article');
+    expect(getInitialLocale()).toBe('fr');
+  });
+});
+
+describe('document language and title', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('sets <html lang> and a translated title when the language changes', async () => {
+    await i18n.changeLanguage('de');
+
+    expect(document.documentElement.lang).toBe('de');
+    expect(document.title).toBe('Chronas - Interaktive Geschichtskarte');
+
+    await i18n.changeLanguage('en');
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.title).toBe('Chronas - Interactive Historical Map');
+  });
+
+  it('has a title in every language', async () => {
+    const titles = new Set<string>();
+    for (const { code } of SUPPORTED_LANGUAGES) {
+      await i18n.changeLanguage(code);
+      expect(document.documentElement.lang).toBe(code);
+      expect(document.title, code).toMatch(/^Chronas - \S/);
+      titles.add(document.title);
+    }
+    // Every language has its own title: none falls back to the English one
+    expect(titles.has('Chronas - Interactive Historical Map')).toBe(true);
+    expect(titles.size).toBe(SUPPORTED_LANGUAGES.length);
   });
 });
 

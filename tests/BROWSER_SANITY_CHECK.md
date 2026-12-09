@@ -75,7 +75,7 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] Light theme is active by default (`aria-pressed="true"`)
 - [ ] Clicking Dark applies dark theme (visual change, aria-pressed updates)
 - [ ] Clicking Luther applies luther theme
-- [ ] Language dropdown is visible with English default
+- [ ] Language dropdown is visible and shows the UI language (the browser's language on a first visit, English if the app does not have it)
 - [ ] Detail level buttons are visible: Low, Medium, High
 - [ ] Clicking Low makes it active (`aria-pressed="true"`) and it stays active after a reload
 
@@ -107,7 +107,8 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 
 ## 13. Translations / i18n
 
-- [ ] Navigate to app — default language is English
+- [ ] Navigate to app with empty site data — the UI is in the browser's language if the app has it (the MCP browser uses the machine's language), otherwise in English; `<html lang>` and the page title match
+- [ ] A language picked in Settings is still there after a reload, also when it differs from the browser's
 - [ ] If subdomain locale detection is testable, verify `de.chronas.org` sets German locale
 - [ ] Language dropdown in Settings shows available languages
 - [ ] Changing language updates UI text (nav labels, drawer headings, etc.)
@@ -142,6 +143,12 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] With the bottom sheet open, tapping Layers, Search or Settings closes the sheet and shows the menu drawer alone
 - [ ] The timeline buttons are a row of 44px targets above the timeline, with the map credits above them
 - [ ] The banner shows the short text and stays dismissed after a reload
+
+## 17. Legacy links
+
+- [ ] `/?year=1789&type=area&value=France#/article` shows the map in 1789 with the right drawer open on "France", not a placeholder page; the URL becomes `/#/?year=1789&type=area&value=France…`
+- [ ] `/?year=1789&fill=religion&locale=de&position=48.5,2.3,4.5#/` with empty site data: the map is centred on Paris at zoom 4.5 with religion colours and a German UI; the URL has `pos` and `color` and no `position`, `fill` or `locale`
+- [ ] `/#/discover` and `/#/configuration` show the map
 
 ---
 

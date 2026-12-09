@@ -46,7 +46,9 @@ Stores export typed hooks (`useMapStore`, …) and their State/Actions types, no
 
 ### Routing & URL State
 
-HashRouter with routes defined in `src/routes/`. Year, area/marker selection (`type`, `value`), map position (`pos`), `color`, `epics` and `markersOff` are query params in the hash (`/#/?year=1000&type=area&value=Athens`) so they can be shared/bookmarked. See `src/utils/urlStateUtils.ts` and `src/utils/mapUtils.ts` (`updateQueryStringParameter`, `updateYearInURL`, `updatePositionInURL`); `src/utils/yearUtils.ts` only clamps, validates and formats years.
+HashRouter with routes defined in `src/routes/`. The map (`/`) is the only route; every other hash route redirects to it and keeps the query. Year, area/marker selection (`type`, `value`), map position (`pos`), `color`, `epics` and `markersOff` are query params in the hash (`/#/?year=1000&type=area&value=Athens`) so they can be shared/bookmarked. See `src/utils/urlStateUtils.ts` and `src/utils/mapUtils.ts` (`updateQueryStringParameter`, `updateYearInURL`, `updatePositionInURL`); `src/utils/yearUtils.ts` only clamps, validates and formats years.
+
+**Legacy links:** the legacy app wrote `/?year=1789&type=area&value=France&fill=ruler&locale=en&position=37,37,2.5#/article`. `migrateLegacyUrl()` (`src/utils/legacyUrl.ts`, called in `main.tsx` before the app renders) moves a query in front of the hash behind it, renames `position` → `pos` and `fill` → `color`, and removes `locale`. A valid `locale` sets the start language when there is no language subdomain and no stored preference (`getInitialLocale()` in `src/i18n/i18n.ts`).
 
 ### API Layer (`src/api/`)
 
@@ -80,7 +82,11 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 
 i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore.
 
-**Subdomain locale detection:** When the app loads on a language subdomain (e.g. `de.chronas.org`), `getSubdomainLocale()` in `src/i18n/i18n.ts` parses the hostname and sets the initial locale automatically. Subdomain locale takes precedence over the localStorage-persisted preference. Supported codes are validated against `SUPPORTED_LANGUAGES`.
+**Start language:** `getInitialLocale()` in `src/i18n/i18n.ts` takes, in this order: the language subdomain (`de.chronas.org`, `getSubdomainLocale()`), the language the visitor picked in Settings, the `locale` of a legacy link (not `en`, which the legacy app wrote into every link), the first of `navigator.languages` the app supports (`pt-BR` → `pt`), English. Codes are validated against `SUPPORTED_LANGUAGES`. `uiStore` starts with the same value (`initialLocale`) and stores a locale only once `setLocale()` was called (`localeChosen`), so a detected language is detected again on the next visit and never replaces a choice.
+
+**Document language and title:** on every language change `i18n.ts` sets `<html lang>` and `document.title` (`app.title` in each file under `src/i18n/locales/`). `index.html` has the English values until then.
+
+**Tests and the browser language:** `tests/setup.ts` pins `navigator.languages` to English and both Playwright configs set `locale: 'en-US'`, so the suites do not depend on the machine's language. The Playwright MCP browser is not pinned: on a non-English machine the app opens in that language.
 
 ## Path Alias
 

@@ -9,7 +9,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import i18n, { getSubdomainLocale } from '@/i18n/i18n';
+import i18n, { getSubdomainLocale, initialLocale } from '@/i18n/i18n';
 import type { Marker } from '@/api/types';
 
 /**
@@ -58,6 +58,12 @@ export type DetailLevel = 'low' | 'medium' | 'high';
 export interface UIState {
   theme: Theme;
   locale: string;
+  /**
+   * Whether the visitor picked `locale` in Settings. Only then is it stored;
+   * a language taken from the browser, a language subdomain or a legacy link
+   * is worked out again on the next visit.
+   */
+  localeChosen: boolean;
   sidebarOpen: boolean;
   isFullscreen: boolean;
   /** Whether the right drawer is open - Requirement 2.1, 3.1 */
@@ -115,6 +121,7 @@ export type UIStore = UIState & UIActions;
 const defaultState: UIState = {
   theme: 'light',
   locale: 'en',
+  localeChosen: false,
   sidebarOpen: true,
   isFullscreen: false,
   rightDrawerOpen: false,
@@ -161,6 +168,8 @@ export const useUIStore = create<UIStore>()(
     (set) => ({
       // Initial state
       ...defaultState,
+      // The language i18next started with, so both agree when nothing is stored
+      locale: initialLocale,
 
       /**
        * Sets the application theme and applies it to the document element.
@@ -177,7 +186,8 @@ export const useUIStore = create<UIStore>()(
       },
 
       /**
-       * Sets the application locale.
+       * Sets the application locale as the visitor's choice (Settings), which
+       * is stored and wins over the browser's language on later visits.
        *
        * @param locale - The locale code to set (e.g., 'en', 'de', 'fr')
        */
@@ -187,7 +197,7 @@ export const useUIStore = create<UIStore>()(
           return;
         }
         void i18n.changeLanguage(locale);
-        set({ locale });
+        set({ locale, localeChosen: true });
       },
 
       /**
@@ -282,13 +292,26 @@ export const useUIStore = create<UIStore>()(
       // Only persist these specific state properties (not actions)
       partialize: (state) => ({
         theme: state.theme,
-        locale: state.locale,
+        // Only a language picked in Settings. Storing a detected one would turn
+        // it into a "choice" that the next visit could not tell from a real one.
+        ...(state.localeChosen ? { locale: state.locale } : {}),
         sidebarOpen: state.sidebarOpen,
         isFullscreen: state.isFullscreen,
         detailLevel: state.detailLevel,
         // Remember a dismissed announcement banner across visits
         bannerVisible: state.bannerVisible,
       }),
+      // A stored `locale` is the visitor's choice. Before 2026-12 every visit
+      // stored one, mostly the default 'en'; those cannot be told apart from a
+      // choice any more and are kept.
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<UIState>;
+        return {
+          ...currentState,
+          ...persisted,
+          localeChosen: isValidLocale(persisted.locale),
+        };
+      },
       version: 2,
       migrate: (persistedState: unknown, version: number) => {
         if (version < 2 && persistedState && typeof persistedState === 'object') {
@@ -306,7 +329,7 @@ export const useUIStore = create<UIStore>()(
             state.theme = defaultState.theme;
           }
           if (!isValidLocale(state.locale)) {
-            state.locale = defaultState.locale;
+            state.locale = initialLocale;
           }
           if (state.detailLevel !== null && !isValidDetailLevel(state.detailLevel)) {
             state.detailLevel = null;

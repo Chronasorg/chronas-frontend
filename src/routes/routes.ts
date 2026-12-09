@@ -1,12 +1,8 @@
 /**
  * Route constants for the application.
- * These mirror the existing frontend routes for migration compatibility.
+ *
+ * The map is the only route. Every other path redirects to it (src/routes/index.tsx).
  */
 export const ROUTES = {
   HOME: '/',
-  CONFIGURATION: '/configuration',
-  DISCOVER: '/discover',
-  ARTICLE: '/article',
 } as const;
-
-export type RoutePath = (typeof ROUTES)[keyof typeof ROUTES];

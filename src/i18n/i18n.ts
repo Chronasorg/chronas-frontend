@@ -28,6 +28,7 @@ import ja from './locales/ja.json';
 import zh from './locales/zh.json';
 import vi from './locales/vi.json';
 import ca from './locales/ca.json';
+import { getLegacyLocaleParam } from '../utils/legacyUrl';
 
 /**
  * All supported language codes.
@@ -75,10 +76,49 @@ function getSubdomainLocale(): string | undefined {
 }
 
 /**
- * Read the persisted locale from localStorage so i18next starts
- * with the correct language before React renders.
+ * Language of a link from the legacy app (`?locale=de`), if it is one this app
+ * supports. main.tsx removes the parameter from the URL once the app has started.
+ *
+ * `locale=en` does not count: the legacy app wrote it into every link unless
+ * another language had been chosen, so it says nothing about the reader.
  */
-function getPersistedLocale(): string {
+function getLegacyUrlLocale(): string | undefined {
+  try {
+    const code = getLegacyLocaleParam()?.toLowerCase();
+    if (code && code !== 'en' && SUPPORTED_CODES.has(code)) {
+      return code;
+    }
+  } catch {
+    // SSR or test environment — ignore
+  }
+  return undefined;
+}
+
+/**
+ * The first of the browser's languages that this app supports
+ * (`['pt-BR', 'en']` → `pt`). Regions and scripts are ignored: `zh-TW` → `zh`.
+ */
+function getBrowserLocale(): string | undefined {
+  try {
+    const languages = navigator.languages.length > 0 ? navigator.languages : [navigator.language];
+    for (const tag of languages) {
+      const code = tag.toLowerCase().split(/[-_]/)[0];
+      if (code && SUPPORTED_CODES.has(code)) {
+        return code;
+      }
+    }
+  } catch {
+    // SSR or test environment — ignore
+  }
+  return undefined;
+}
+
+/**
+ * Read the persisted locale from localStorage so i18next starts
+ * with the correct language before React renders. uiStore only stores a
+ * language the visitor picked in Settings (see its `partialize`).
+ */
+function getPersistedLocale(): string | undefined {
   try {
     const raw = localStorage.getItem('chs_ui_preferences');
     if (raw) {
@@ -89,17 +129,48 @@ function getPersistedLocale(): string {
       }
     }
   } catch {
-    // Ignore parse errors — fall back to 'en'
+    // Ignore parse errors — fall back to the next source
   }
-  return 'en';
+  return undefined;
 }
 
 /**
- * Determine the initial locale. Subdomain takes precedence over localStorage.
+ * Determine the initial locale, in this order:
+ * 1. the language subdomain (`de.chronas.org`),
+ * 2. the language the visitor picked in Settings (stored),
+ * 3. the `locale` of a link from the legacy app,
+ * 4. the first supported language of the browser,
+ * 5. English.
  */
 function getInitialLocale(): string {
-  return getSubdomainLocale() ?? getPersistedLocale();
+  return (
+    getSubdomainLocale() ??
+    getPersistedLocale() ??
+    getLegacyUrlLocale() ??
+    getBrowserLocale() ??
+    'en'
+  );
 }
+
+/**
+ * The locale this page load starts with. Read once, while the URL is still the
+ * one the page was opened with; uiStore starts with the same value.
+ */
+export const initialLocale = getInitialLocale();
+
+/**
+ * Keeps `<html lang>` and the page title in step with the UI language, for
+ * screen readers, the browser's translate prompt and search engines.
+ * index.html has the English values until this runs.
+ */
+function applyLocaleToDocument(locale: string): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = locale;
+  document.title = i18n.t('app.title');
+}
+
+// Registered before init, so it also runs for the language the app starts with
+i18n.on('languageChanged', applyLocaleToDocument);
 
 void i18n
   .use(initReactI18next)
@@ -124,12 +195,12 @@ void i18n
       vi: { translation: vi },
       ca: { translation: ca },
     },
-    lng: getInitialLocale(),
+    lng: initialLocale,
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false,
     },
   });
 
-export { getSubdomainLocale };
+export { getSubdomainLocale, getInitialLocale, getBrowserLocale };
 export default i18n;

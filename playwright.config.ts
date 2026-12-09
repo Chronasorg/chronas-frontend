@@ -14,6 +14,9 @@ export default defineConfig({
   timeout: 60_000,
   use: {
     baseURL: 'http://localhost:5173',
+    // The app starts in the browser's language; the specs expect English texts.
+    // A spec that tests another language sets its own `test.use({ locale })`.
+    locale: 'en-US',
     trace: 'on-first-retry',
     actionTimeout: 10_000,
   },
