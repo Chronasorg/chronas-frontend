@@ -286,8 +286,12 @@
     transform: translateY(0);
   }
 
+  /* No shadow while closed: the sheet waits just below the screen, and its
+   * upward shadow would otherwise show as a grey band along the bottom edge
+   * (visible on the light sidebar rail). */
   .drawer.closed {
     transform: translateY(100%);
+    box-shadow: none;
   }
 
   .drawer.sheetExpanded {
