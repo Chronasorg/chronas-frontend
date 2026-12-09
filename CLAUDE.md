@@ -46,7 +46,9 @@ Stores export typed hooks (`useMapStore`, …) and their State/Actions types, no
 
 ### Routing & URL State
 
-HashRouter with routes defined in `src/routes/`. Year, area/marker selection (`type`, `value`), map position (`pos`), `color`, `epics` and `markersOff` are query params in the hash (`/#/?year=1000&type=area&value=Athens`) so they can be shared/bookmarked. See `src/utils/urlStateUtils.ts` and `src/utils/mapUtils.ts` (`updateQueryStringParameter`, `updateYearInURL`, `updatePositionInURL`); `src/utils/yearUtils.ts` only clamps, validates and formats years.
+HashRouter with routes defined in `src/routes/`. The map (`/`) is the only route; every other hash route redirects to it and keeps the query. Year, area/marker selection (`type`, `value`), map position (`pos`), `color`, `epics` and `markersOff` are query params in the hash (`/#/?year=1000&type=area&value=Athens`) so they can be shared/bookmarked. See `src/utils/urlStateUtils.ts` and `src/utils/mapUtils.ts` (`updateQueryStringParameter`, `updateYearInURL`, `updatePositionInURL`); `src/utils/yearUtils.ts` only clamps, validates and formats years.
+
+**Legacy links:** the legacy app wrote `/?year=1789&type=area&value=France&fill=ruler&locale=en&position=37,37,2.5#/article`. `migrateLegacyUrl()` (`src/utils/legacyUrl.ts`, called in `main.tsx` before the app renders) moves a query in front of the hash behind it, renames `position` → `pos` and `fill` → `color`, and removes `locale`. A valid `locale` sets the start language when there is no language subdomain and no stored preference (`getInitialLocale()` in `src/i18n/i18n.ts`).
 
 ### API Layer (`src/api/`)
 

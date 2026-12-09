@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { getSubdomainLocale, SUPPORTED_LANGUAGES } from './i18n';
+import { getInitialLocale, getSubdomainLocale, SUPPORTED_LANGUAGES } from './i18n';
 
 describe('getSubdomainLocale', () => {
   const originalLocation = window.location;
@@ -56,6 +56,51 @@ describe('getSubdomainLocale', () => {
       setHostname(`${sub}.chronas.org`);
       expect(getSubdomainLocale()).toBeUndefined();
     }
+  });
+});
+
+describe('getInitialLocale', () => {
+  const STORAGE_KEY = 'chs_ui_preferences';
+
+  afterEach(() => {
+    localStorage.removeItem(STORAGE_KEY);
+    window.history.replaceState({}, '', '/');
+  });
+
+  function storeLocale(locale: string) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { locale }, version: 2 }));
+  }
+
+  it('starts in English without a stored preference or a legacy link', () => {
+    expect(getInitialLocale()).toBe('en');
+  });
+
+  it('uses the stored preference', () => {
+    storeLocale('fr');
+    expect(getInitialLocale()).toBe('fr');
+  });
+
+  it('uses the locale of a legacy link when nothing is stored', () => {
+    window.history.replaceState({}, '', '/?year=1789&locale=de#/article');
+    expect(getInitialLocale()).toBe('de');
+  });
+
+  it('accepts the locale of a legacy link in upper case', () => {
+    window.history.replaceState({}, '', '/?locale=DE#/');
+    expect(getInitialLocale()).toBe('de');
+  });
+
+  it('ignores a legacy locale that is not a supported language', () => {
+    for (const locale of ['xx', 'id', 'de-DE', '', '__proto__']) {
+      window.history.replaceState({}, '', `/?locale=${locale}#/article`);
+      expect(getInitialLocale(), locale).toBe('en');
+    }
+  });
+
+  it('keeps the stored preference when a legacy link names another language', () => {
+    storeLocale('fr');
+    window.history.replaceState({}, '', '/?locale=de#/article');
+    expect(getInitialLocale()).toBe('fr');
   });
 });
 
