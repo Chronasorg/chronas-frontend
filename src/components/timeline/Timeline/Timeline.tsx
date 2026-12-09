@@ -482,7 +482,6 @@ export const Timeline: React.FC<TimelineProps> = ({
   const expandedClass = styles['expanded'] ?? '';
   const collapsedClass = styles['collapsed'] ?? '';
   const stateClass = isExpanded ? expandedClass : collapsedClass;
-  const combinedClassName = `${timelineClass} ${stateClass} ${className ?? ''}`.trim();
 
   // Desktop: shift the timeline away from open drawers. Phones: drawers overlay the
   // timeline, and it spans the full width once the sidebar rail is collapsed.
@@ -496,7 +495,14 @@ export const Timeline: React.FC<TimelineProps> = ({
 
   // The timeline is portaled to <body> above the whole app (#root is its own
   // stacking context), so on phones it hides while a drawer covers its area.
+  // Hidden, it must not take taps either: the drawer's content lies under it.
+  // `inert` does that, and the class repeats it in CSS (Timeline.module.css),
+  // because VisTimelineWrapper forces `.vis-timeline` to stay visible and clickable.
   const hiddenBehindDrawer = isMobile && (rightDrawerOpen || layersDrawerOpen);
+  const hiddenClass = hiddenBehindDrawer ? (styles['hiddenBehindDrawer'] ?? '') : '';
+  const combinedClassName = [timelineClass, stateClass, hiddenClass, className ?? '']
+    .filter(Boolean)
+    .join(' ');
 
   const timelineContent = (
     <div
@@ -512,6 +518,7 @@ export const Timeline: React.FC<TimelineProps> = ({
         transition: 'left 300ms ease-in-out, right 300ms ease-in-out, height 500ms ease-in-out, opacity 200ms ease-in-out, visibility 200ms',
       }}
       aria-hidden={hiddenBehindDrawer || undefined}
+      inert={hiddenBehindDrawer}
       role="navigation"
       aria-label="Timeline navigation"
     >

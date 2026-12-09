@@ -12,6 +12,8 @@ import { render, screen, cleanup, act } from '@testing-library/react';
 import { Timeline, TIMELINE_HEIGHT_COLLAPSED, TIMELINE_HEIGHT_EXPANDED } from './Timeline';
 import { useTimelineStore, initialState } from '../../../stores/timelineStore';
 import { useUIStore, defaultState as uiDefaultState } from '../../../stores/uiStore';
+import { useNavigationStore, initialState as navigationInitialState } from '../../../stores/navigationStore';
+import { MOBILE_MEDIA_QUERY } from '../../../hooks/useIsMobile';
 
 describe('Timeline Component', () => {
   // Reset store state before each test
@@ -261,6 +263,95 @@ describe('Timeline Component', () => {
       
       const timeline = screen.getByRole('navigation', { name: 'Timeline navigation' });
       expect(timeline).toBeInTheDocument();
+    });
+  });
+
+  // On phones the timeline hides while a drawer covers it. It is portaled above
+  // the drawers, so hidden it must not take the taps meant for the drawer.
+  describe('Hidden behind a drawer', () => {
+    const stubViewport = (phone: boolean): void => {
+      // jsdom has no matchMedia; this is what useIsMobile() reads
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: phone && query === MOBILE_MEDIA_QUERY,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+    };
+    const openMenuDrawer = (): void => {
+      act(() => {
+        useNavigationStore.getState().openDrawer('search');
+      });
+    };
+    const openRightDrawer = (): void => {
+      act(() => {
+        useUIStore.getState().openRightDrawer({
+          type: 'area',
+          provinceId: 'Athens',
+          provinceName: 'Athens',
+        });
+      });
+    };
+
+    beforeEach(() => {
+      useNavigationStore.setState(navigationInitialState);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      useNavigationStore.setState(navigationInitialState);
+    });
+
+    it('is interactive on a phone while no drawer is open', () => {
+      stubViewport(true);
+      render(<Timeline />);
+
+      const timeline = screen.getByTestId('timeline');
+      expect(timeline).not.toHaveAttribute('inert');
+      expect(timeline).not.toHaveAttribute('aria-hidden');
+      expect(timeline.className).not.toContain('hiddenBehindDrawer');
+      expect(timeline.style.visibility).toBe('');
+    });
+
+    it.each([
+      ['a menu drawer', openMenuDrawer],
+      ['the bottom sheet', openRightDrawer],
+    ])('is hidden and inert on a phone while %s is open', (_name, open) => {
+      stubViewport(true);
+      render(<Timeline />);
+      open();
+
+      const timeline = screen.getByTestId('timeline');
+      expect(timeline).toHaveAttribute('inert');
+      expect(timeline).toHaveAttribute('aria-hidden', 'true');
+      expect(timeline.className).toContain('hiddenBehindDrawer');
+      expect(timeline.style.visibility).toBe('hidden');
+    });
+
+    it('is interactive again once the drawer closes', () => {
+      stubViewport(true);
+      render(<Timeline />);
+      openMenuDrawer();
+      act(() => {
+        useNavigationStore.getState().closeDrawer();
+      });
+
+      const timeline = screen.getByTestId('timeline');
+      expect(timeline).not.toHaveAttribute('inert');
+      expect(timeline.className).not.toContain('hiddenBehindDrawer');
+      expect(timeline.style.visibility).toBe('');
+    });
+
+    it('stays visible and interactive on desktop with both drawers open', () => {
+      stubViewport(false);
+      render(<Timeline />);
+      openMenuDrawer();
+      openRightDrawer();
+
+      const timeline = screen.getByTestId('timeline');
+      expect(timeline).not.toHaveAttribute('inert');
+      expect(timeline).not.toHaveAttribute('aria-hidden');
+      expect(timeline.className).not.toContain('hiddenBehindDrawer');
     });
   });
 
