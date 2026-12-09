@@ -83,12 +83,6 @@ export const METADATA = {
    */
   GET_INIT_LOCALIZED: (locale: string) =>
     `/metadata?type=g&locale=${locale}&f=ruler_${locale},culture_${locale},religion_${locale},religionGeneral_${locale}`,
-  /**
-   * Get province timeline data (historical rulers, cultures, religions, capitals over time).
-   * Returns aggregated province data with type=ap.
-   * Requirements: US-3.4
-   */
-  GET_PROVINCE_TIMELINE: (provinceId: string) => `/metadata/ap_${provinceId.toLowerCase()}?type=ap`,
 } as const;
 
 // ============================================================================
