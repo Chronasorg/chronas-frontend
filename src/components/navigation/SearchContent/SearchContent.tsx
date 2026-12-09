@@ -6,6 +6,7 @@ import { useMapStore, getOwnProvinceData, DIMENSION_INDEX } from '../../../store
 import { useTimelineStore } from '../../../stores/timelineStore';
 import type { Marker } from '../../../api/types';
 import { useIsMobile } from '../../../hooks/useIsMobile';
+import { cancelBundledEvent, trackEvent, trackEventBundled } from '../../../analytics/trackEvent';
 import {
   searchProvinces,
   searchMarkers,
@@ -22,6 +23,8 @@ export interface SearchContentProps {
 const PROVINCE_FLY_ZOOM = 5;
 const MARKER_FLY_ZOOM = 6;
 const FLY_DURATION_MS = 1500;
+/** Shorter queries are a search still being typed; they are not reported to analytics. */
+const MIN_TRACKED_QUERY_LENGTH = 2;
 
 function getProvinceCentroid(
   feature: Feature<Polygon | MultiPolygon>
@@ -98,6 +101,23 @@ export const SearchContent: React.FC<SearchContentProps> = ({
   );
   const markerMatches = useMemo(() => searchMarkers(query, markers), [query, markers]);
 
+  // `search` event: one per query the visitor paused on. It carries the length
+  // of the query and the number of results, not the text, which can be anything.
+  const resultCount = provinceMatches.length + markerMatches.length;
+  const reportedQueryRef = useRef('');
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < MIN_TRACKED_QUERY_LENGTH) {
+      cancelBundledEvent('search');
+      reportedQueryRef.current = '';
+      return;
+    }
+    // Same query, other results (the year changed): not a new search
+    if (reportedQueryRef.current === term) return;
+    reportedQueryRef.current = term;
+    trackEventBundled('search', { query_length: term.length, result_count: resultCount });
+  }, [query, resultCount]);
+
   const inViewProvinces = provinceMatches.filter((p) => p.inCurrentYear);
   const acrossTimeProvinces = provinceMatches.filter((p) => !p.inCurrentYear);
 
@@ -124,6 +144,13 @@ export const SearchContent: React.FC<SearchContentProps> = ({
       // would trigger the right drawer to open — searching is a "fly to + select" flow.
       const map = useMapStore.getState();
       map.selectProvince(match.id);
+      trackEvent('select_area', {
+        area_id: match.id,
+        area_type: 'province',
+        dimension: map.activeColor,
+        year: useTimelineStore.getState().selectedYear,
+        source: 'search',
+      });
 
       // Outline the province's entity (ruler, culture or religion of the active
       // area colour), as a click on the province does in MapView; selectProvince
@@ -163,6 +190,12 @@ export const SearchContent: React.FC<SearchContentProps> = ({
       const lng = Number(rawCoo[0]);
       const lat = Number(rawCoo[1]);
       if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+      trackEvent('select_marker', {
+        marker_id: marker._id,
+        marker_type: marker.type,
+        year: useTimelineStore.getState().selectedYear,
+        source: 'search',
+      });
       // Same as province selection: fly to without auto-opening the right drawer.
       useMapStore.getState().flyTo({
         longitude: lng,

@@ -24,6 +24,8 @@ import { useNavigationStore } from '../../../stores/navigationStore';
 import { getThemeConfig, AREA_LABEL_CONFIG, getAreaLabelFonts, LOCAL_FONT_NAMES, DEFAULT_FONT, DEFAULT_BOLD_FONT } from '../../../config/mapTheme';
 import { updatePositionInURL, updateYearInURL } from '../../../utils/mapUtils';
 import { updateURLState } from '../../../utils/urlStateUtils';
+import { trackEvent } from '../../../analytics/trackEvent';
+import { trackException } from '../../../analytics/trackExceptions';
 import { useIsMobile } from '../../../hooks/useIsMobile';
 import { ProvinceTooltip } from '../ProvinceTooltip/ProvinceTooltip';
 import type { ProvinceFeatureProperties } from '../ProvinceTooltip/ProvinceTooltip.utils';
@@ -819,6 +821,12 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
     }
 
     installMarkerIcons(map);
+
+    // A lost WebGL context leaves an empty map (mobile browsers under memory
+    // pressure, GPU process crashes). Reported to see how often it happens.
+    map.on('webglcontextlost', () => {
+      trackException('webgl context lost', true);
+    });
   }, []);
 
   /**
@@ -1206,6 +1214,13 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
             epicName: labelName,
             wikiUrl,
           });
+          trackEvent('select_area', {
+            area_id: entityId,
+            area_type: 'entity',
+            dimension: activeLabel,
+            year: useTimelineStore.getState().selectedYear,
+            source: 'label',
+          });
           
           // Update URL state
           updateURLState({ type: 'area', value: entityId });
@@ -1272,6 +1287,12 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
               type: 'marker',
               marker: clickedMarker,
             });
+            trackEvent('select_marker', {
+              marker_id: markerId,
+              marker_type: clickedMarker.type,
+              year: useTimelineStore.getState().selectedYear,
+              source: 'map',
+            });
             
             // Update URL state with marker type and ID
             updateURLState({ type: 'marker', value: markerId });
@@ -1290,6 +1311,13 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       if (provinceId) {
         // Update selected province in store
         selectProvince(provinceId);
+        trackEvent('select_area', {
+          area_id: provinceId,
+          area_type: 'province',
+          dimension: activeColor,
+          year: useTimelineStore.getState().selectedYear,
+          source: 'map',
+        });
 
         // Get province data from currentAreaData for the drawer
         const provinceData = currentAreaData?.[provinceId];

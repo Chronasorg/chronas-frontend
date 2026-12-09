@@ -18,6 +18,7 @@ import { useMapStore } from '../../../stores/mapStore';
 import { useTimelineStore } from '../../../stores/timelineStore';
 import { useIsMobile } from '../../../hooks/useIsMobile';
 import { clearURLParams } from '../../../utils/urlStateUtils';
+import { trackEvent } from '../../../analytics/trackEvent';
 import styles from './Sidebar.module.css';
 
 export interface SidebarProps {
@@ -131,6 +132,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           case 'support':
             // Issue #53: opens the Support Chronas (Patreon) dialog
             useUIStore.getState().openSupportDialog();
+            trackEvent('support_open');
             break;
         }
       }

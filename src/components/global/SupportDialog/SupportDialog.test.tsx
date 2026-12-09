@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@/i18n/i18n';
 import { SupportDialog, PATREON_URL, GITHUB_ISSUES_URL } from './SupportDialog';
@@ -85,5 +85,45 @@ describe('SupportDialog', () => {
   it('shows no supporter note: the site has no login to know who supports', () => {
     renderDialog();
     expect(screen.queryByTestId('support-supporter-note')).toBeNull();
+  });
+
+  describe('analytics', () => {
+    const gtag = vi.fn<(...args: unknown[]) => void>();
+
+    beforeEach(() => {
+      window.gtag = gtag;
+    });
+
+    afterEach(() => {
+      delete window.gtag;
+    });
+
+    it.each([
+      ['support-patreon-link', 'text'],
+      ['support-patreon-button', 'button'],
+    ])('sends patreon_click for %s', (testId, link) => {
+      renderDialog();
+      // jsdom does not follow links; keep it from logging a navigation error
+      screen.getByTestId(testId).addEventListener('click', (event) => {
+        event.preventDefault();
+      });
+
+      fireEvent.click(screen.getByTestId(testId));
+
+      expect(gtag).toHaveBeenCalledTimes(1);
+      expect(gtag).toHaveBeenCalledWith('event', 'patreon_click', { link });
+    });
+
+    it('sends nothing for the other links', () => {
+      renderDialog();
+      const github = screen.getByRole('link', { name: /github/i });
+      github.addEventListener('click', (event) => {
+        event.preventDefault();
+      });
+
+      fireEvent.click(github);
+
+      expect(gtag).not.toHaveBeenCalled();
+    });
   });
 });

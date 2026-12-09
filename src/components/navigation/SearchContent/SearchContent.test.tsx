@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { SearchContent } from './SearchContent';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
+import { BUNDLE_DELAY_MS, cancelBundledEvent } from '@/analytics/trackEvent';
 
 /** jsdom has no matchMedia; this makes useIsMobile() report a phone-sized viewport. */
 function stubPhoneViewport(): void {
@@ -250,6 +251,113 @@ describe('SearchContent', () => {
       fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'rome' } });
       fireEvent.click(screen.getByTestId('search-province-Rome'));
       expect(flyTo).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('analytics', () => {
+    const gtag = vi.fn<(...args: unknown[]) => void>();
+
+    /** The events sent so far, as [name, parameters]. */
+    const events = (): [unknown, unknown][] => gtag.mock.calls.map((call) => [call[1], call[2]]);
+    const type = (value: string): void => {
+      fireEvent.change(screen.getByTestId('search-input'), { target: { value } });
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      gtag.mockClear();
+      window.gtag = gtag;
+    });
+
+    afterEach(() => {
+      cancelBundledEvent('search');
+      vi.useRealTimers();
+      delete window.gtag;
+    });
+
+    it('sends one search event for a query typed letter by letter', () => {
+      render(<SearchContent />);
+
+      for (const value of ['r', 'ro', 'rom']) {
+        type(value);
+        act(() => {
+          vi.advanceTimersByTime(BUNDLE_DELAY_MS / 4);
+        });
+      }
+      expect(gtag).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+      });
+
+      // The provinces Rome and Roman Empire and the marker "Sack of Rome"
+      expect(events()).toEqual([['search', { query_length: 3, result_count: 3 }]]);
+    });
+
+    it('never sends the text of the query', () => {
+      render(<SearchContent />);
+
+      type('someone@example.org');
+      act(() => {
+        vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+      });
+
+      expect(events()).toEqual([['search', { query_length: 19, result_count: 0 }]]);
+      expect(JSON.stringify(gtag.mock.calls)).not.toContain('someone');
+    });
+
+    it('sends nothing for a single letter or a cleared input', () => {
+      render(<SearchContent />);
+
+      type('r');
+      type('ro');
+      type('');
+      act(() => {
+        vi.advanceTimersByTime(BUNDLE_DELAY_MS * 2);
+      });
+
+      expect(gtag).not.toHaveBeenCalled();
+    });
+
+    it('does not send the same query again when its results change', () => {
+      render(<SearchContent />);
+      type('rome');
+      act(() => {
+        vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+      });
+      expect(gtag).toHaveBeenCalledTimes(1);
+
+      // Another year: other markers, so another result count for the same query
+      act(() => {
+        useMapStore.setState({ markers: [] });
+      });
+      act(() => {
+        vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+      });
+
+      expect(gtag).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends select_area when a province result is picked', () => {
+      render(<SearchContent />);
+      type('rome');
+      fireEvent.click(screen.getByTestId('search-province-Rome'));
+
+      expect(events()).toContainEqual([
+        'select_area',
+        { area_id: 'Rome', area_type: 'province', dimension: 'ruler', year: 1453, source: 'search' },
+      ]);
+    });
+
+    it('sends select_marker when a marker result is picked', () => {
+      render(<SearchContent />);
+      type('sack');
+      fireEvent.click(screen.getByTestId('search-marker-m1'));
+
+      expect(events()).toContainEqual([
+        'select_marker',
+        { marker_id: 'm1', marker_type: 'b', year: 1453, source: 'search' },
+      ]);
     });
   });
 });

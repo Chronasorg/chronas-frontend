@@ -14,6 +14,7 @@ import { LayerToggle } from '../../map/LayerToggle/LayerToggle';
 import { ToggleSwitch } from '../../ui/ToggleSwitch/ToggleSwitch';
 import { useMapStore, type AreaColorDimension, type BasemapType } from '@/stores/mapStore';
 import { useTimelineStore, EPIC_TYPES, type EpicType } from '@/stores/timelineStore';
+import { trackEvent, trackEventBundled } from '@/analytics/trackEvent';
 
 /**
  * Marker type configuration for filter toggles
@@ -97,6 +98,14 @@ interface ListItemProps {
   testId: string;
 }
 
+/**
+ * `layer_change` event for a change made in this panel: which layer, its new
+ * value (a dimension, a marker or epic type, a basemap), and on/off for switches.
+ */
+function trackLayerChange(layer: string, value?: string, enabled?: boolean): void {
+  trackEvent('layer_change', { layer, value, enabled });
+}
+
 const ListItem: React.FC<ListItemProps> = ({ icon, label, expanded, onToggle, children, testId }) => (
   <div data-testid={testId}>
     <span
@@ -144,6 +153,7 @@ const MarkerFilters: React.FC<{
   const handleToggleAll = useCallback(() => {
     const v = !allEnabled;
     MARKER_TYPES.forEach((mt) => { onFilterChange(mt.type, v); });
+    trackLayerChange('marker', 'all', v);
   }, [allEnabled, onFilterChange]);
 
   return (
@@ -163,7 +173,8 @@ const MarkerFilters: React.FC<{
           const label = t(`layers.markerTypes.${MARKER_TYPE_I18N[mt.type] ?? mt.type}`, mt.label);
           return (
             <label key={mt.type} className={styles['markerTypeRow']} data-testid={`marker-filter-${mt.type}`}>
-              <input type="checkbox" checked={isActive} onChange={(e) => onFilterChange(mt.type, e.target.checked)}
+              <input type="checkbox" checked={isActive}
+                onChange={(e) => { onFilterChange(mt.type, e.target.checked); trackLayerChange('marker', mt.type, e.target.checked); }}
                 className={styles['markerCheckbox']} aria-label={label} />
               <span className={styles['markerIcon']} aria-hidden="true" style={{
                 backgroundImage: 'url(/images/themed-atlas.png)',
@@ -179,12 +190,20 @@ const MarkerFilters: React.FC<{
       <div className={styles['sliderRow']}>
         <label htmlFor="marker-limit" className={styles['sliderLabel']}>{t('layers.markerLimit', 'Marker Limit')}: {markerLimit.toLocaleString()}</label>
         <input id="marker-limit" type="range" min={0} max={10000} step={100} value={markerLimit}
-          onChange={(e) => onMarkerLimitChange(Number(e.target.value))} className={styles['slider']}
+          onChange={(e) => {
+            const limit = Number(e.target.value);
+            onMarkerLimitChange(limit);
+            // Dragging the slider fires for every step: report where it stopped
+            trackEventBundled('layer_change', { layer: 'marker_limit', value: limit }, 'marker_limit');
+          }}
+          className={styles['slider']}
           aria-label={t('layers.markerLimit', 'Marker Limit')} data-testid="marker-limit-slider" />
       </div>
       <div className={styles['toggleRow']} data-testid="cluster-markers-toggle">
         <span className={styles['toggleLabel']}>{t('layers.clusterMarkers', 'Cluster Markers')}</span>
-        <ToggleSwitch checked={clusterMarkers} onChange={onClusterChange} label={t('layers.clusterMarkers', 'Cluster Markers')} testId="cluster-markers-switch" />
+        <ToggleSwitch checked={clusterMarkers}
+          onChange={(enabled) => { onClusterChange(enabled); trackLayerChange('marker_clusters', undefined, enabled); }}
+          label={t('layers.clusterMarkers', 'Cluster Markers')} testId="cluster-markers-switch" />
       </div>
     </div>
   );
@@ -198,7 +217,10 @@ const EpicFilters: React.FC<{
 }> = ({ filters, onFilterChange, onSetAllFilters }) => {
   const { t } = useTranslation();
   const allEnabled = EPIC_TYPES.every((type) => filters[type]);
-  const handleToggleAll = useCallback(() => { onSetAllFilters(!allEnabled); }, [allEnabled, onSetAllFilters]);
+  const handleToggleAll = useCallback(() => {
+    onSetAllFilters(!allEnabled);
+    trackLayerChange('epic', 'all', !allEnabled);
+  }, [allEnabled, onSetAllFilters]);
   return (
     <div className={styles['epicFilters']} data-testid="epic-filters">
       <div className={styles['toggleAllRow']}>
@@ -212,7 +234,8 @@ const EpicFilters: React.FC<{
           const label = t(`layers.epicTypes.${EPIC_TYPE_I18N[config.type] ?? config.type}`, config.label);
           return (
             <label key={config.type} className={styles['epicTypeRow']} data-testid={`epic-filter-${config.type}`}>
-              <input type="checkbox" checked={filters[config.type]} onChange={(e) => onFilterChange(config.type, e.target.checked)}
+              <input type="checkbox" checked={filters[config.type]}
+                onChange={(e) => { onFilterChange(config.type, e.target.checked); trackLayerChange('epic', config.type, e.target.checked); }}
                 className={styles['epicCheckbox']} aria-label={label} />
               <span className={styles['epicIcon']} aria-hidden="true">{config.icon}</span>
               <span className={styles['epicLabel']}>{label}</span>
@@ -265,6 +288,7 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
   const setEpicFilter = useTimelineStore((s) => s.setEpicFilter);
   const setAllEpicFilters = useTimelineStore((s) => s.setAllEpicFilters);
 
+  // LayerToggle sends the layer_change event for the radio that was clicked
   const handleColorChange = useCallback((d: AreaColorDimension) => { setActiveColor(d); }, [setActiveColor]);
   const handleLabelChange = useCallback((d: AreaColorDimension) => { setActiveLabel(d); }, [setActiveLabel]);
   const handleLockChange = useCallback((l: boolean) => { setColorLabelLocked(l); }, [setColorLabelLocked]);
@@ -328,14 +352,16 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
         {advancedExpanded && (
           <div className={styles['sectionContent']} data-testid="advanced-section-content">
             <div className={styles['basemapRow']} data-testid="advanced-settings">
-              <select value={basemap} onChange={(e) => setBasemap(e.target.value as BasemapType)}
+              <select value={basemap}
+                onChange={(e) => { setBasemap(e.target.value as BasemapType); trackLayerChange('basemap', e.target.value); }}
                 className={styles['basemapSelect']} data-testid="basemap-select" aria-label="Basemap">
                 {BASEMAP_OPTIONS.map((o) => <option key={o.value} value={o.value}>{t(`layers.basemapTypes.${o.value}`, o.label)}</option>)}
               </select>
             </div>
             <label className={styles['toggleRow']} data-testid="show-provinces-toggle">
               <div className={styles['toggleLabel']}>{t('layers.showProvinces', 'Show Provinces')}</div>
-              <ToggleSwitch checked={showProvinceBorders} onChange={setShowProvinceBorders}
+              <ToggleSwitch checked={showProvinceBorders}
+                onChange={(enabled) => { setShowProvinceBorders(enabled); trackLayerChange('province_borders', undefined, enabled); }}
                 label="Show province borders" testId="show-provinces-switch" />
             </label>
           </div>
