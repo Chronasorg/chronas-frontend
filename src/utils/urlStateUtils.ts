@@ -7,6 +7,8 @@
  * Requirements: 9.1, 9.2, 9.3, 9.5
  */
 
+import { replaceUrl } from './historyUrl';
+
 /**
  * URL state interface representing the parameters stored in the URL.
  */
@@ -131,7 +133,7 @@ export function parseURLState(): URLState {
  * and `pos` from a shared link.
  */
 function replaceQueryParams(mutate: (params: URLSearchParams) => void): void {
-  const { hash, pathname, search } = window.location;
+  const { hash, search } = window.location;
 
   if (hash.startsWith('#/')) {
     const queryIndex = hash.indexOf('?');
@@ -139,14 +141,15 @@ function replaceQueryParams(mutate: (params: URLSearchParams) => void): void {
     const params = new URLSearchParams(queryIndex === -1 ? '' : hash.slice(queryIndex + 1));
     mutate(params);
     const query = params.toString();
-    window.history.replaceState({}, '', `${pathname}${query ? `${path}?${query}` : path}`);
+    // The query in front of the hash is dropped, as before (see replaceUrl)
+    replaceUrl({ search: '', hash: query ? `${path}?${query}` : path });
     return;
   }
 
   const params = new URLSearchParams(search);
   mutate(params);
   const query = params.toString();
-  window.history.replaceState({}, '', `${pathname}${query ? `?${query}` : ''}${hash}`);
+  replaceUrl({ search: query ? `?${query}` : '' });
 }
 
 /**
