@@ -29,6 +29,9 @@ interface DeployConfig {
 // Config file to persist CloudFront distribution IDs
 const CONFIG_FILE = join(import.meta.dirname, '../.deploy-config.json');
 
+// The status codes CloudFront accepts in CustomErrorResponses.
+const ERROR_CODES = [400, 403, 404, 405, 414, 416, 500, 501, 502, 503, 504];
+
 function loadPersistedConfig(): Record<string, { distributionId: string; url: string }> {
   if (existsSync(CONFIG_FILE)) {
     return JSON.parse(readFileSync(CONFIG_FILE, 'utf-8')) as Record<string, { distributionId: string; url: string }>;
@@ -236,12 +239,21 @@ function createCloudFrontDistribution(bucket: string, profile: string, region: s
       CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6', // CachingOptimized
       Compress: true,
     },
+    // Same as production (infra/edge/distribution-hardening-config.mjs): only a
+    // missing file (404; the bucket policy below lets the distribution list the
+    // bucket) gets index.html, and no error response is cached.
     CustomErrorResponses: {
-      Quantity: 2,
-      Items: [
-        { ErrorCode: 404, ResponsePagePath: '/index.html', ResponseCode: '200', ErrorCachingMinTTL: 0 },
-        { ErrorCode: 403, ResponsePagePath: '/index.html', ResponseCode: '200', ErrorCachingMinTTL: 0 },
-      ],
+      Quantity: ERROR_CODES.length,
+      Items: ERROR_CODES.map((code) =>
+        code === 404
+          ? {
+              ErrorCode: 404,
+              ResponsePagePath: '/index.html',
+              ResponseCode: '200',
+              ErrorCachingMinTTL: 0,
+            }
+          : { ErrorCode: code, ErrorCachingMinTTL: 0 }
+      ),
     },
     Enabled: true,
     PriceClass: 'PriceClass_100',
@@ -280,20 +292,32 @@ function createCloudFrontDistribution(bucket: string, profile: string, region: s
   
   if (!accountId) throw new Error('Failed to get AWS account ID');
   
+  const onlyThisDistribution = {
+    StringEquals: {
+      'AWS:SourceArn': `arn:aws:cloudfront::${accountId}:distribution/${distId}`,
+    },
+  };
   const bucketPolicy = {
     Version: '2012-10-17',
-    Statement: [{
-      Sid: 'AllowCloudFrontServicePrincipal',
-      Effect: 'Allow',
-      Principal: { Service: 'cloudfront.amazonaws.com' },
-      Action: 's3:GetObject',
-      Resource: `arn:aws:s3:::${bucket}/*`,
-      Condition: {
-        StringEquals: {
-          'AWS:SourceArn': `arn:aws:cloudfront::${accountId}:distribution/${distId}`,
-        },
+    Statement: [
+      {
+        Sid: 'AllowCloudFrontServicePrincipal',
+        Effect: 'Allow',
+        Principal: { Service: 'cloudfront.amazonaws.com' },
+        Action: 's3:GetObject',
+        Resource: `arn:aws:s3:::${bucket}/*`,
+        Condition: onlyThisDistribution,
       },
-    }],
+      {
+        // So that S3 answers a missing key with 404 (the SPA rule) instead of 403.
+        Sid: 'AllowCloudFrontServicePrincipalListBucket',
+        Effect: 'Allow',
+        Principal: { Service: 'cloudfront.amazonaws.com' },
+        Action: 's3:ListBucket',
+        Resource: `arn:aws:s3:::${bucket}`,
+        Condition: onlyThisDistribution,
+      },
+    ],
   };
   
   run(
