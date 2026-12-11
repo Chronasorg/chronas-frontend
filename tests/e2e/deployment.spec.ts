@@ -495,12 +495,23 @@ test.describe('Static asset deployment', () => {
 // the CloudFront distribution. Only reads, plus requests CloudFront refuses.
 // One test that reports every gap at once: this file runs in serial mode, so
 // separate tests would stop at the first one.
+//
+// The refused-request checks hold only once
+// `distribution-hardening.mjs harden --with-list-bucket` is applied (until
+// then the 403 rule answers those requests with the app), so they run only
+// with EDGE_WITH_LIST_BUCKET=1, like `verify --with-list-bucket`.
 // ---------------------------------------------------------------------------
 
 test.describe('Edge configuration', () => {
   const APP_MARKER = '<div id="root">';
+  const WITH_LIST_BUCKET = process.env['EDGE_WITH_LIST_BUCKET'] === '1';
 
-  test('matches infra/edge: COOP, SPA fallback, refused methods, no listing', async ({
+  interface RefusedRequest {
+    method: string;
+    data?: string;
+  }
+
+  test('matches infra/edge: COOP, SPA fallback, no listing (refused requests with EDGE_WITH_LIST_BUCKET=1)', async ({
     request,
   }) => {
     const problems: string[] = [];
@@ -512,7 +523,7 @@ test.describe('Edge configuration', () => {
       problems.push(`/: Cross-Origin-Opener-Policy is ${coop ?? 'missing'}, not same-origin`);
     }
 
-    // The 404 rule: an unknown path gets the app with 200.
+    // The SPA rule: an unknown path gets the app with 200.
     const unknown = `/edge-check-${crypto.randomUUID()}`;
     const fallback = await request.get(`${BASE_URL}${unknown}`);
     const fallbackType = fallback.headers()['content-type'] ?? '';
@@ -523,19 +534,36 @@ test.describe('Edge configuration', () => {
       );
     }
 
-    // Methods the behavior doesn't allow: refused (403; a redirect to HTTPS
-    // would do), never answered with the app.
-    const origins = [...new Set([BASE_URL, BASE_URL.replace(/^https:/, 'http:')])];
-    for (const origin of origins) {
-      for (const method of ['POST', 'PUT', 'DELETE']) {
-        const response = await request.fetch(`${origin}/`, { method, maxRedirects: 0 });
-        const servesApp = (await response.text()).includes(APP_MARKER);
-        if (![301, 403, 405].includes(response.status()) || servesApp) {
-          problems.push(
-            `${method} ${origin}/: expected 403, got HTTP ${String(response.status())}${servesApp ? ' with the app' : ''}`
-          );
+    // Requests the behavior refuses (it allows GET and HEAD, and CloudFront
+    // refuses a GET with a body): refused (403; a redirect to HTTPS would
+    // do), never answered with the app.
+    if (WITH_LIST_BUCKET) {
+      const origins = [...new Set([BASE_URL, BASE_URL.replace(/^https:/, 'http:')])];
+      const refused: RefusedRequest[] = [
+        ...['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'].map((method) => ({ method })),
+        { method: 'GET', data: 'edge-check' },
+      ];
+      for (const origin of origins) {
+        for (const { method, data } of refused) {
+          const response = await request.fetch(`${origin}/`, {
+            method,
+            maxRedirects: 0,
+            ...(data === undefined ? {} : { data }),
+          });
+          const servesApp = (await response.text()).includes(APP_MARKER);
+          if (![301, 403, 405].includes(response.status()) || servesApp) {
+            problems.push(
+              `${method}${data === undefined ? '' : ' with a body'} ${origin}/: expected 403, got HTTP ${String(response.status())}${servesApp ? ' with the app' : ''}`
+            );
+          }
         }
       }
+    } else {
+      test.info().annotations.push({
+        type: 'skipped checks',
+        description:
+          'refused requests (set EDGE_WITH_LIST_BUCKET=1 once harden --with-list-bucket is applied)',
+      });
     }
 
     for (const target of ['/', '//', '/%2F', '/?list-type=2', '/?prefix=&delimiter=%2F']) {
