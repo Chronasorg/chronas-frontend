@@ -3,7 +3,8 @@
  *
  * - Drawer links (`?type=area|marker&value=…`) open only what the loaded data
  *   has, under the data's own name (src/utils/drawerDeepLink.ts).
- * - The address keeps working on any path (src/utils/historyUrl.ts).
+ * - The address keeps working on any path (src/utils/historyUrl.ts); a path
+ *   that starts with two slashes is given one on startup.
  * - A malformed entry in the API data costs that entry, not the page
  *   (src/api/sanitize.ts); epic subtypes become known class names only.
  * - Provider stylesheets and TileJSON go through src/config/basemapGuard.ts:
@@ -41,6 +42,11 @@ interface MapHandle {
   getSource: (id: string) => { serialize: () => { data?: unknown } } | undefined;
   getLayer: (id: string) => unknown;
   getStyle: () => { name?: string; sources: Record<string, unknown>; layers: { id: string }[] };
+  getPaintProperty: (layerId: string, name: string) => unknown;
+  queryRenderedFeatures: (options: { layers: string[] }) => {
+    properties: Record<string, unknown> | null;
+    layer?: { paint?: Record<string, unknown> };
+  }[];
   jumpTo: (options: { center: [number, number]; zoom: number }) => void;
 }
 
@@ -186,6 +192,31 @@ test.describe('Drawer links', () => {
     await expectNoErrorPage(page, watch);
   });
 
+  test("an old link that names an entity opens it in the visitor's language too", async ({
+    page,
+  }) => {
+    const watch = await watchPage(page);
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'chs_ui_preferences',
+        JSON.stringify({ state: { locale: 'de' }, version: 2 })
+      );
+    });
+    const localized = page.waitForResponse((response) =>
+      response.url().includes('/v1/metadata?type=g&locale=de&')
+    );
+    await openMap(page, `${BASE_URL}/#/?year=1789&type=area&value=France`);
+    const names = (await (await localized).json()) as { ruler?: Record<string, unknown> };
+    const germanName = Object.values(names.ruler ?? {}).find((name) => name === 'Frankreich');
+    expect(germanName, 'the German name of France').toBe('Frankreich');
+
+    // The link names France in English; the drawer shows the name of the UI language
+    await expect(page.getByTestId('right-drawer')).toHaveAttribute('aria-hidden', 'false');
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Frankreich');
+    expect(page.url()).toContain('type=area&value=France');
+    await expectNoErrorPage(page, watch);
+  });
+
   test('a province link the data has no match for opens nothing', async ({ page }) => {
     const watch = await watchPage(page);
     for (const value of ['Unknown Heading', 'https://example.org/', '__proto__']) {
@@ -269,13 +300,30 @@ test.describe('Drawer links', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('The address', () => {
-  test('a path that starts with two slashes keeps the map and its address working', async ({
+  test('a path that starts with two slashes is given one, and the map and its address work', async ({
     page,
   }) => {
     const watch = await watchPage(page);
     const url = new URL(`${BASE_URL}//example.org/#/?year=1000`);
     expect(url.host).toBe(new URL(BASE_URL).host);
     await openMap(page, url.href);
+
+    // Given a single slash before the app writes the address, so an address
+    // written relative to the path stays on the page too
+    expect(new URL(page.url()).pathname).toBe('/example.org/');
+    const relativeWrite = await page.evaluate(() => {
+      try {
+        window.history.replaceState(
+          window.history.state,
+          '',
+          `${window.location.pathname}${window.location.hash}`
+        );
+        return 'written';
+      } catch (error) {
+        return String(error);
+      }
+    });
+    expect(relativeWrite).toBe('written');
 
     await page.evaluate(() => {
       (window as MapWindow).__chronasMap?.jumpTo({ center: [10, 50], zoom: 4 });
@@ -285,7 +333,7 @@ test.describe('The address', () => {
       .poll(() => new URLSearchParams(new URL(page.url()).hash.split('?')[1] ?? '').get('pos'))
       .toMatch(/^50(\.0+)?,10(\.0+)?,4(\.0+)?$/);
     expect(new URL(page.url()).host).toBe(new URL(BASE_URL).host);
-    expect(new URL(page.url()).pathname).toBe('//example.org/');
+    expect(new URL(page.url()).pathname).toBe('/example.org/');
     expect(page.url()).toContain('year=1000');
 
     // And the drawer link of a province
@@ -379,6 +427,81 @@ test.describe('API data', () => {
 
     // The data that is fine still works: a province opens its drawer
     await setHash(page, `#/?year=1000&${ALL_EPICS_QUERY}&type=area&value=Athens`);
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Athens');
+    await expectNoErrorPage(page, watch);
+  });
+});
+
+test.describe('API data: ids named like prototype members', () => {
+  /** The color MapLibre draws the first rendered province of `ruler` with, as 0-255 RGB. */
+  async function renderedRulerColor(page: Page, ruler: string): Promise<number[] | null> {
+    return page.evaluate((id) => {
+      const map = (window as MapWindow).__chronasMap;
+      const feature = map
+        ?.queryRenderedFeatures({ layers: ['ruler-fill'] })
+        .find((candidate) => candidate.properties?.['r'] === id);
+      const color = feature?.layer?.paint?.['fill-color'] as
+        { r: number; g: number; b: number } | undefined;
+      return color ? [color.r, color.g, color.b].map((value) => Math.round(value * 255)) : null;
+    }, ruler);
+  }
+
+  test('every province keeps its color, also those of such rulers', async ({ page }) => {
+    const watch = await watchPage(page);
+    // The provinces of the Byzantine Empire in the year 1000 get rulers called
+    // `constructor` (Athens) and `__proto__` (the others), each with a color
+    await mutateJson(page, /\/v1\/areas\/1000$/, (data: Record<string, unknown[]>) => {
+      for (const [name, province] of Object.entries(data)) {
+        if (Array.isArray(province) && province[0] === 'BYZ') {
+          province[0] = name === 'Athens' ? 'constructor' : '__proto__';
+        }
+      }
+      return data;
+    });
+    await mutateJson(page, /\/v1\/metadata\?type=g&f=/, (data: any) => {
+      data.ruler.constructor = ['Constructor ruler', 'rgb(10,200,30)'];
+      // JSON.stringify can't write an own `__proto__` key, so it goes into the text
+      const rulers = JSON.stringify(data.ruler);
+      data.ruler = '__RULERS__';
+      return JSON.stringify(data).replace(
+        '"__RULERS__"',
+        `{"__proto__":["Proto ruler","rgb(200,10,30)"],${rulers.slice(1)}`
+      );
+    });
+
+    await openMap(page, `${BASE_URL}/#/?year=1000`);
+    await page.evaluate(() => {
+      (window as MapWindow).__chronasMap?.jumpTo({ center: [24, 39], zoom: 4.5 });
+    });
+
+    // MapLibre took the colors: a `case` for those two ids in front of the `match`
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const paint = (window as MapWindow).__chronasMap?.getPaintProperty(
+            'ruler-fill',
+            'fill-color'
+          );
+          return Array.isArray(paint) ? paint[0] : paint;
+        })
+      )
+      .toBe('case');
+    await expect.poll(() => renderedRulerColor(page, 'constructor')).toEqual([10, 200, 30]);
+    expect(await renderedRulerColor(page, '__proto__')).toEqual([200, 10, 30]);
+    // and the other rulers keep theirs: a refused expression drew every province
+    // in the one fallback color
+    const distinctColors = await page.evaluate(() => {
+      const features =
+        (window as MapWindow).__chronasMap?.queryRenderedFeatures({ layers: ['ruler-fill'] }) ?? [];
+      return new Set(
+        features.map((feature) => JSON.stringify(feature.layer?.paint?.['fill-color']))
+      ).size;
+    });
+    expect(distinctColors).toBeGreaterThan(10);
+    expect(watch.messages.filter((text) => text.includes('Branch labels'))).toEqual([]);
+
+    // The drawer of such a ruler's province works as well
+    await setHash(page, '#/?year=1000&type=area&value=Athens');
     await expect(page.getByTestId('right-drawer-title')).toHaveText('Athens');
     await expectNoErrorPage(page, watch);
   });
