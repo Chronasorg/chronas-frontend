@@ -30,3 +30,25 @@ export function replaceUrl(parts: UrlParts): void {
     console.warn('[URL] Could not update the address bar:', error);
   }
 }
+
+/**
+ * Gives a path that starts with two or more slashes (`https://chronas.org//example.org/`)
+ * a single one. Read as a relative URL, such a path names another host, so an
+ * address written from `location.pathname` is refused by the browser and the
+ * page stops before it shows anything. The app keeps its state in the hash and
+ * is served on any path; the query and the hash stay as they are.
+ *
+ * Call once on startup, before anything writes the address.
+ */
+export function collapseLeadingSlashes(): void {
+  if (typeof window === 'undefined') return;
+  const { pathname } = window.location;
+  if (!pathname.startsWith('//')) return;
+  try {
+    const url = new URL(window.location.href);
+    url.pathname = pathname.replace(/^\/+/, '/');
+    window.history.replaceState(window.history.state, '', url.href);
+  } catch (error) {
+    console.warn('[URL] Could not update the address bar:', error);
+  }
+}
