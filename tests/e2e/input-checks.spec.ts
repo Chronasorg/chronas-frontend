@@ -528,20 +528,19 @@ test.describe('Basemap content', () => {
     await openMap(page, `${BASE_URL}/#/?year=1000`);
     await selectBasemap(page, 'light');
 
+    // Every layer of the stylesheet, under Chronas's own (the topographic style
+    // before the switch lacks some of them)
+    const positronIds = (positron['layers'] as { id: string }[]).map((layer) => layer.id);
     await expect
       .poll(
-        async () =>
-          (await styleFacts(page)).sources.includes('openmaptiles') &&
-          (await styleFacts(page)).layers.includes('ruler-fill'),
-        {
-          timeout: 60_000,
-        }
+        async () => {
+          const { layers } = await styleFacts(page);
+          return layers.includes('ruler-fill') && positronIds.every((id) => layers.includes(id));
+        },
+        { timeout: 60_000 }
       )
       .toBe(true);
-    const facts = await styleFacts(page);
-    for (const layer of positron['layers'] as { id: string }[]) {
-      expect(facts.layers).toContain(layer.id);
-    }
+    expect((await styleFacts(page)).sources).toContain('openmaptiles');
     expect(watch.messages.filter((text) => text.includes('[Basemap]'))).toEqual([]);
     await expectNoErrorPage(page, watch);
   });
@@ -569,11 +568,17 @@ test.describe('Basemap content', () => {
         timeout: 30_000,
       })
       .toBe(true);
+    // The fallback, under Chronas's own layers
     await expect
-      .poll(async () => (await styleFacts(page)).layers.includes('ruler-fill'), { timeout: 30_000 })
+      .poll(
+        async () => {
+          const { name, layers } = await styleFacts(page);
+          return name === 'Empty' && layers.includes('ruler-fill');
+        },
+        { timeout: 30_000 }
+      )
       .toBe(true);
     const facts = await styleFacts(page);
-    expect(facts.name).toBe('Empty');
     expect(facts.sources).not.toContain('other');
     expect(facts.layers).not.toContain('other');
     expect(watch.outside).toEqual([]);
