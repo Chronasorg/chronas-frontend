@@ -16,7 +16,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { createRef } from 'react';
 
 // Mock vis-timeline and vis-data since they require DOM APIs not available in jsdom
-const { mockTimelineClass, mockDataSetClass, getLastTimelineInstance } = vi.hoisted(() => {
+const { mockTimelineClass, mockDataSetClass, getLastTimelineInstance, dataSetInstances } = vi.hoisted(() => {
   const fn = () => vi.fn();
   let lastInstance: InstanceType<typeof mockTimelineClass> | null = null;
   const mockTimelineClass = class {
@@ -37,6 +37,7 @@ const { mockTimelineClass, mockDataSetClass, getLastTimelineInstance } = vi.hois
     constructor() { lastInstance = this; }
   };
   const getLastTimelineInstance = () => lastInstance;
+  const dataSetInstances: InstanceType<typeof mockDataSetClass>[] = [];
   const mockDataSetClass = class {
     clear = fn();
     add = fn();
@@ -44,8 +45,9 @@ const { mockTimelineClass, mockDataSetClass, getLastTimelineInstance } = vi.hois
     update = fn();
     get = fn().mockReturnValue([]);
     getIds = fn().mockReturnValue([]);
+    constructor() { dataSetInstances.push(this); }
   };
-  return { mockTimelineClass, mockDataSetClass, getLastTimelineInstance };
+  return { mockTimelineClass, mockDataSetClass, getLastTimelineInstance, dataSetInstances };
 });
 
 vi.mock('vis-timeline', () => ({
@@ -211,6 +213,24 @@ describe('VisTimelineWrapper Component', () => {
       expect(() =>
         render(<VisTimelineWrapper {...defaultProps} items={items} />)
       ).not.toThrow();
+    });
+
+    it('adds an item only once when two items share an id', () => {
+      dataSetInstances.length = 0;
+      const items: TimelineItem[] = [
+        { id: 'dup', content: 'First', start: new Date(1000, 0, 1) },
+        { id: 'dup', content: 'Second', start: new Date(1100, 0, 1) },
+        { id: 'other', content: 'Other', start: new Date(1200, 0, 1) },
+      ];
+
+      render(<VisTimelineWrapper {...defaultProps} items={items} />);
+
+      // The first DataSet the component creates holds the items
+      const itemsDataSet = dataSetInstances[0];
+      expect(itemsDataSet).toBeDefined();
+      const added = itemsDataSet?.add.mock.calls.at(-1)?.[0] as TimelineItem[] | undefined;
+      expect(added?.map((item) => item.id)).toEqual(['dup', 'other']);
+      expect(added?.[0]?.content).toBe('First');
     });
 
     it('accepts items with string dates without error', () => {

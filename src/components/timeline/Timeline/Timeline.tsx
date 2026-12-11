@@ -11,7 +11,7 @@
 import type React from 'react';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useTimelineStore, fetchEpicCoordinates } from '../../../stores/timelineStore';
+import { useTimelineStore, fetchEpicCoordinates, getEpicItemClassName } from '../../../stores/timelineStore';
 import type { EpicItem } from '../../../stores/timelineStore';
 import { useUIStore } from '../../../stores/uiStore';
 import { useMapStore } from '../../../stores/mapStore';
@@ -27,6 +27,7 @@ import { CenturyNav } from '../CenturyNav';
 import { EraBands } from '../EraBands';
 import styles from './Timeline.module.css';
 import { escapeHtml } from '../../../utils/escapeHtml';
+import { getOwn } from '../../../utils/ownProperty';
 
 /**
  * Timeline groups configuration - matches production MapTimeline.js
@@ -141,7 +142,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   const [isDefaultView, setIsDefaultView] = useState(true);
 
   const getDotHtml = useCallback((subtype: string): string => {
-    const color = TYPE_DOT_COLORS[subtype] ?? 'rgba(180,180,180,0.6)';
+    const color = getOwn(TYPE_DOT_COLORS, subtype) ?? 'rgba(180,180,180,0.6)';
     return `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${color};margin-right:4px;flex-shrink:0;vertical-align:middle"></span>`;
   }, []);
 
@@ -182,7 +183,8 @@ export const Timeline: React.FC<TimelineProps> = ({
       end: epic.end,
       group: epic.group,
       type: 'range',
-      className: epic.className ?? `timelineItem_${epic.subtype}`,
+      // From the subtype, through the list of styled subtypes: it becomes a class attribute
+      className: getEpicItemClassName(epic.subtype),
       title: getEpicTooltipHtml(epic),
     };
   }, [getDotHtml, getEpicTooltipHtml]);

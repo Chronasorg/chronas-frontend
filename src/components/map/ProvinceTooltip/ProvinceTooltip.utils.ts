@@ -6,6 +6,7 @@
  */
 
 import type { EntityMetadata, MetadataEntry } from '@/api/types';
+import { getOwn } from '@/utils/ownProperty';
 
 /**
  * Province feature properties from GeoJSON
@@ -55,8 +56,8 @@ export function getEntityMetadata(
     return { name: FALLBACK_NAME, color: FALLBACK_COLOR };
   }
 
-  const categoryMetadata = metadata[metadataKey];
-  const entry = categoryMetadata[entityId];
+  // Own keys only: the id comes from the area data
+  const entry = getOwn(metadata[metadataKey], entityId);
   if (!entry) {
     return { name: FALLBACK_NAME, color: FALLBACK_COLOR };
   }
