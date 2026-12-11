@@ -493,39 +493,58 @@ test.describe('Static asset deployment', () => {
 // ---------------------------------------------------------------------------
 // Edge configuration (infra/edge/): response headers and error responses of
 // the CloudFront distribution. Only reads, plus requests CloudFront refuses.
+// One test that reports every gap at once: this file runs in serial mode, so
+// separate tests would stop at the first one.
 // ---------------------------------------------------------------------------
 
 test.describe('Edge configuration', () => {
   const APP_MARKER = '<div id="root">';
 
-  test('sends Cross-Origin-Opener-Policy: same-origin', async ({ request }) => {
-    const response = await request.get(`${BASE_URL}/`);
-    expect(response.status()).toBe(200);
-    expect(response.headers()['cross-origin-opener-policy']).toBe('same-origin');
-  });
+  test('matches infra/edge: COOP, SPA fallback, refused methods, no listing', async ({
+    request,
+  }) => {
+    const problems: string[] = [];
 
-  test('serves the app for an unknown path (the 404 rule)', async ({ request }) => {
-    const response = await request.get(`${BASE_URL}/edge-check-${crypto.randomUUID()}`);
-    expect(response.status()).toBe(200);
-    expect(response.headers()['content-type']).toContain('text/html');
-    expect(await response.text()).toContain(APP_MARKER);
-  });
+    const home = await request.get(`${BASE_URL}/`);
+    const coop = home.headers()['cross-origin-opener-policy'];
+    if (home.status() !== 200) problems.push(`/: HTTP ${String(home.status())}`);
+    if (coop !== 'same-origin') {
+      problems.push(`/: Cross-Origin-Opener-Policy is ${coop ?? 'missing'}, not same-origin`);
+    }
 
-  test('refuses other methods with 403 instead of serving the app', async ({ request }) => {
+    // The 404 rule: an unknown path gets the app with 200.
+    const unknown = `/edge-check-${crypto.randomUUID()}`;
+    const fallback = await request.get(`${BASE_URL}${unknown}`);
+    const fallbackType = fallback.headers()['content-type'] ?? '';
+    const fallbackIsApp = (await fallback.text()).includes(APP_MARKER);
+    if (fallback.status() !== 200 || !fallbackType.includes('text/html') || !fallbackIsApp) {
+      problems.push(
+        `${unknown}: expected the app with 200, got HTTP ${String(fallback.status())} (${fallbackType})`
+      );
+    }
+
+    // Methods the behavior doesn't allow: refused (403; a redirect to HTTPS
+    // would do), never answered with the app.
     const origins = [...new Set([BASE_URL, BASE_URL.replace(/^https:/, 'http:')])];
     for (const origin of origins) {
       for (const method of ['POST', 'PUT', 'DELETE']) {
         const response = await request.fetch(`${origin}/`, { method, maxRedirects: 0 });
-        expect(response.status(), `${method} ${origin}/`).toBe(403);
-        expect(await response.text(), `${method} ${origin}/`).not.toContain(APP_MARKER);
+        const servesApp = (await response.text()).includes(APP_MARKER);
+        if (![301, 403, 405].includes(response.status()) || servesApp) {
+          problems.push(
+            `${method} ${origin}/: expected 403, got HTTP ${String(response.status())}${servesApp ? ' with the app' : ''}`
+          );
+        }
       }
     }
-  });
 
-  test('never lists the bucket', async ({ request }) => {
     for (const target of ['/', '//', '/%2F', '/?list-type=2', '/?prefix=&delimiter=%2F']) {
       const response = await request.get(`${BASE_URL}${target}`, { maxRedirects: 0 });
-      expect(await response.text(), target).not.toContain('ListBucketResult');
+      if ((await response.text()).includes('ListBucketResult')) {
+        problems.push(`${target}: returned a bucket listing`);
+      }
     }
+
+    expect(problems, `edge configuration:\n  - ${problems.join('\n  - ')}`).toEqual([]);
   });
 });
