@@ -115,10 +115,18 @@ bucket `chronas-frontend-new`. The target is rendered from
 - **`api/statistics.json`** (written by chronas-api into the same bucket) is
   unaffected: the API reaches it through its role's own policy, and the bucket
   policy keeps every statement it doesn't own (by `Sid`).
+- **Cost.** The listing permission can add a little S3 request cost: S3 bills
+  a `GET` answered with 404 ($0.0004 per 1,000 in eu-west-1), but not one
+  answered with `AccessDenied` (403) when it comes from outside the bucket
+  owner's account, and whether CloudFront's requests count as such isn't
+  documented. `harden --without-list-bucket` sets only the error caching: no
+  listing permission, and 403 keeps its rule (so refused methods still get the
+  app).
 
 ```bash
 node infra/edge/distribution-hardening.mjs harden   # dry run: diff of the error responses and the bucket policy
 node infra/edge/distribution-hardening.mjs harden --apply --confirm "apply chronas.org distribution hardening"
+node infra/edge/distribution-hardening.mjs harden --without-list-bucket   # only the error caching (dry run; --apply as above)
 node infra/edge/distribution-hardening.mjs verify   # read-only checks through https://chronas.org
 node infra/edge/distribution-hardening.mjs restore infra/backups/<snapshot>.json --apply --confirm "restore chronas.org distribution hardening"
 ```
@@ -138,9 +146,10 @@ responses or the bucket policy changed since their snapshot.
 
 `verify` needs no AWS credentials (`EDGE_VERIFY_HOST` overrides the host):
 the home page and unknown paths get the app with 200; `POST`, `PUT` and
-`DELETE` get CloudFront's 403 over HTTPS and HTTP; no spelling of the bucket
-root lists the bucket. `npm run test:deploy` checks the same against the
-live site, along with `Cross-Origin-Opener-Policy`.
+`DELETE` get CloudFront's 403 over HTTPS and HTTP (skipped with
+`--without-list-bucket`); no spelling of the bucket root lists the bucket.
+`npm run test:deploy` checks the same against the live site, along with
+`Cross-Origin-Opener-Policy`.
 
 ## Mail and CAA records: `dns/`
 

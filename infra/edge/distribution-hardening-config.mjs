@@ -33,6 +33,12 @@
  *    under the same cache key. CloudFront still keeps errors from an S3 origin
  *    for 1 s, never caches 416, and caches 400, 403 and 405 only when the
  *    origin sends Cache-Control max-age or s-maxage with them.
+ *
+ * Part 2 alone (harden --without-list-bucket) leaves the bucket policy without
+ * s3:ListBucket and keeps the 403 rule. Part 1 can add a little S3 request
+ * cost: S3 bills a GET answered with 404, but not one answered with
+ * AccessDenied (403) when it comes from outside the bucket owner's account
+ * (whether CloudFront's requests count as such isn't documented).
  */
 import { canonical } from './diff.mjs';
 import { DISTRIBUTION_ID } from './security-headers-config.mjs';
@@ -75,11 +81,17 @@ export const LISTING_PROBES = [
   '/index.html/..',
 ];
 
-/** The target CustomErrorResponses: 404 serves the app, nothing is cached. */
-export function customErrorResponses() {
+/**
+ * The target CustomErrorResponses: 404 serves the app, nothing is cached.
+ * With listBucket false (part 2 only: the bucket policy stays without
+ * s3:ListBucket, so S3 still answers a missing file with 403), 403 keeps
+ * serving the app as well.
+ */
+export function customErrorResponses({ listBucket = true } = {}) {
+  const appCodes = listBucket ? [404] : [403, 404];
   const items = CONFIGURABLE_ERROR_CODES.map((code) =>
-    code === 404
-      ? { ErrorCode: 404, ResponsePagePath: SPA_PAGE, ResponseCode: '200', ErrorCachingMinTTL: 0 }
+    appCodes.includes(code)
+      ? { ErrorCode: code, ResponsePagePath: SPA_PAGE, ResponseCode: '200', ErrorCachingMinTTL: 0 }
       : { ErrorCode: code, ErrorCachingMinTTL: 0 }
   );
   return { Quantity: items.length, Items: items };
@@ -154,8 +166,8 @@ function onlyThisDistribution() {
 }
 
 /** The bucket policy statements of this distribution's principal (OAC), from code. */
-export function managedStatements() {
-  return [
+export function managedStatements({ listBucket = true } = {}) {
+  const statements = [
     {
       Sid: GET_OBJECT_SID,
       Effect: 'Allow',
@@ -164,7 +176,9 @@ export function managedStatements() {
       Resource: `${BUCKET_ARN}/*`,
       Condition: onlyThisDistribution(),
     },
-    {
+  ];
+  if (listBucket)
+    statements.push({
       // Only so that S3 answers a missing key with 404 instead of 403.
       Sid: LIST_BUCKET_SID,
       Effect: 'Allow',
@@ -172,8 +186,8 @@ export function managedStatements() {
       Action: 's3:ListBucket',
       Resource: BUCKET_ARN,
       Condition: onlyThisDistribution(),
-    },
-  ];
+    });
+  return statements;
 }
 
 /**
@@ -202,9 +216,16 @@ function withStatements(current, wanted, remove = []) {
   return policy;
 }
 
-/** The target bucket policy: our statements from code, everything else as it is. */
-export function renderBucketPolicy(current) {
-  return withStatements(current, managedStatements());
+/**
+ * The target bucket policy: our statements from code, everything else as it
+ * is. With listBucket false, our listing statement is dropped if present.
+ */
+export function renderBucketPolicy(current, { listBucket = true } = {}) {
+  return withStatements(
+    current,
+    managedStatements({ listBucket }),
+    listBucket ? [] : [LIST_BUCKET_SID]
+  );
 }
 
 /**

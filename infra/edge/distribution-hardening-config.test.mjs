@@ -341,6 +341,71 @@ describe('planSteps', () => {
   });
 });
 
+describe('harden --without-list-bucket (only the error caching)', () => {
+  const errors = customErrorResponses({ listBucket: false });
+  const hardenedPolicy = renderBucketPolicy(LIVE_POLICY);
+
+  it('keeps the app for 403 and 404 and caches no error response', () => {
+    expect(errors.Items.map((i) => i.ErrorCode)).toEqual(CONFIGURABLE_ERROR_CODES);
+    const app = errors.Items.filter((i) => i.ResponsePagePath);
+    expect(app.map((i) => i.ErrorCode)).toEqual([403, 404]);
+    expect(app.every((i) => i.ResponsePagePath === '/index.html' && i.ResponseCode === '200')).toBe(
+      true
+    );
+    expect(errors.Items.every((i) => i.ErrorCachingMinTTL === 0)).toBe(true);
+  });
+
+  it('leaves the live bucket policy as it is', () => {
+    expect(renderBucketPolicy(LIVE_POLICY, { listBucket: false })).toEqual(LIVE_POLICY);
+  });
+
+  it('takes our listing statement away and keeps the statements of others', () => {
+    const shared = {
+      ...hardenedPolicy,
+      Statement: [...hardenedPolicy.Statement, FOREIGN_STATEMENT],
+    };
+    const out = renderBucketPolicy(shared, { listBucket: false });
+    expect(statementsOf(out).map((s) => s.Sid)).toEqual([
+      'AllowCloudFrontServicePrincipal',
+      'SomethingElse',
+    ]);
+    expect(grantsListBucket(out)).toBe(false);
+  });
+
+  it('keeps every missing file on the app', () => {
+    expect(spaFallbackProblem(errors, LIVE_POLICY)).toBeNull();
+    expect(spaFallbackProblem(errors, hardenedPolicy)).toBeNull();
+  });
+
+  it('changes only the distribution from the live state, and the distribution first from the hardened one', () => {
+    expect(
+      planSteps({
+        currentErrorResponses: LIVE_ERROR_RESPONSES,
+        targetErrorResponses: errors,
+        currentPolicy: LIVE_POLICY,
+        targetPolicy: renderBucketPolicy(LIVE_POLICY, { listBucket: false }),
+      })
+    ).toEqual(['distribution', 'wait']);
+    expect(
+      planSteps({
+        currentErrorResponses: customErrorResponses(),
+        targetErrorResponses: errors,
+        currentPolicy: hardenedPolicy,
+        targetPolicy: renderBucketPolicy(hardenedPolicy, { listBucket: false }),
+      })
+    ).toEqual(['distribution', 'wait', 'policy']);
+  });
+
+  it('keeps 403 and 404 and sets the nine other codes to 0 in the diff', () => {
+    const lines = errorResponseDiff(LIVE_ERROR_RESPONSES, errors);
+    expect(lines.filter((l) => l.startsWith('  '))).toEqual([
+      '  403: /index.html with 200, ErrorCachingMinTTL 0',
+      '  404: /index.html with 200, ErrorCachingMinTTL 0',
+    ]);
+    expect(lines.filter((l) => l.startsWith('+ '))).toHaveLength(9);
+  });
+});
+
 describe('diffs of the configs', () => {
   it('a line diff of the error responses keeps 404 and changes the other ten codes', () => {
     const lines = diffLines(

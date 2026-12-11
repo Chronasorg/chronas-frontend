@@ -5,9 +5,9 @@
  * origin chronas-frontend-new. A dry run unless called with --apply and the
  * confirm phrase.
  *
- *   node infra/edge/distribution-hardening.mjs harden
- *   node infra/edge/distribution-hardening.mjs harden --apply --confirm "apply chronas.org distribution hardening"
- *   node infra/edge/distribution-hardening.mjs verify
+ *   node infra/edge/distribution-hardening.mjs harden [--without-list-bucket]
+ *   node infra/edge/distribution-hardening.mjs harden [--without-list-bucket] --apply --confirm "apply chronas.org distribution hardening"
+ *   node infra/edge/distribution-hardening.mjs verify [--without-list-bucket]
  *   node infra/edge/distribution-hardening.mjs restore <snapshot.json> --apply --confirm "restore chronas.org distribution hardening"
  *
  * Every harden or restore run first saves a snapshot to infra/backups/
@@ -18,6 +18,9 @@
  * checks for a minute that no request lists the bucket (if one does, it puts
  * the old policy back and invalidates the cache), then updates the
  * distribution, waits until CloudFront has deployed it and runs verify.
+ * With --without-list-bucket it only sets the error caching: the bucket policy
+ * stays without s3:ListBucket (it removes ours if present) and 403 keeps
+ * serving the app.
  *
  * restore puts back the snapshot's custom error responses and our bucket
  * policy statements (MANAGED_SIDS); other statements and the rest of the
@@ -26,8 +29,9 @@
  *
  * verify only reads, through https://chronas.org (EDGE_VERIFY_HOST overrides
  * the host): the home page and unknown paths get the app with 200, POST, PUT
- * and DELETE get CloudFront's 403 over HTTPS and HTTP, and no request for the
- * bucket root lists the bucket. It needs no AWS credentials.
+ * and DELETE get CloudFront's 403 over HTTPS and HTTP (not checked with
+ * --without-list-bucket, where 403 keeps serving the app), and no request for
+ * the bucket root lists the bucket. It needs no AWS credentials.
  *
  * Uses the AWS CLI with the chronas-prod profile (CHRONAS_AWS_PROFILE overrides
  * it) and refuses any account but 937826731833.
@@ -372,16 +376,19 @@ async function change({ saved, target, apply, confirm, phrase, methods }) {
   }
 }
 
-async function harden({ apply, confirm }) {
+async function harden({ apply, confirm, listBucket }) {
   const saved = snapshot();
   console.log(`Snapshot ${rel(saved.file)}`);
   if (!saved.bucketPolicy)
     throw new Error(`${BUCKET} has no bucket policy; expected the statement for CloudFront`);
+  if (!listBucket)
+    console.log('Without s3:ListBucket: only the error caching; 403 keeps its rule.');
   const target = {
-    errorResponses: customErrorResponses(),
-    policy: renderBucketPolicy(saved.bucketPolicy),
+    errorResponses: customErrorResponses({ listBucket }),
+    policy: renderBucketPolicy(saved.bucketPolicy, { listBucket }),
   };
-  await change({ saved, target, apply, confirm, phrase: CONFIRM_APPLY, methods: true });
+  // Refused methods get CloudFront's 403 only once the 403 rule is gone.
+  await change({ saved, target, apply, confirm, phrase: CONFIRM_APPLY, methods: listBucket });
 }
 
 async function restore(backupFile, { apply, confirm }) {
@@ -408,7 +415,8 @@ function parseArgs(argv) {
   const apply = argv.includes('--apply');
   const confirmAt = argv.indexOf('--confirm');
   const confirm = confirmAt >= 0 ? argv[confirmAt + 1] : undefined;
-  return { command, arg, apply, confirm };
+  const listBucket = !argv.includes('--without-list-bucket');
+  return { command, arg, apply, confirm, listBucket };
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -417,10 +425,10 @@ try {
   if (args.command === 'harden') await harden(args);
   else if (args.command === 'restore') await restore(args.arg, args);
   else if (args.command === 'verify') {
-    if (!(await verify({ methods: true }))) process.exitCode = 1;
+    if (!(await verify({ methods: args.listBucket }))) process.exitCode = 1;
   } else {
     console.error(
-      'Usage: distribution-hardening.mjs harden|verify|restore <snapshot.json> [--apply --confirm "<phrase>"]'
+      'Usage: distribution-hardening.mjs harden|verify [--without-list-bucket] | restore <snapshot.json> [--apply --confirm "<phrase>"]'
     );
     process.exitCode = 2;
   }
