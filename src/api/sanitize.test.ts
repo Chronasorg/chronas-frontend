@@ -124,10 +124,34 @@ describe('sanitizeMetadataDimension', () => {
     );
     expect(result['sunni']).toEqual({
       name: 'Sunnitischer Islam',
+      baseName: 'Sunni Islam',
       color: 'rgb(0,128,0)',
       wiki: 'Sunni_Islam',
       parent: 'islam',
     });
+  });
+
+  it("keeps the API's name as baseName only when a different localized name replaces it", () => {
+    const result = sanitizeMetadataDimension(
+      {
+        FRA: ['France', 'rgb(20,50,210)'],
+        ITA: ['Italia', 'rgb(1,2,3)'],
+        ENG: ['England', 'rgb(4,5,6)'],
+        unnamed: [7, 'rgb(7,8,9)'],
+      },
+      {
+        fallbackColor,
+        localizedNames: { FRA: 'Frankreich', ITA: 'Italia', unnamed: 'Ohne Namen' },
+      }
+    );
+    expect(result['FRA']).toEqual({
+      name: 'Frankreich',
+      baseName: 'France',
+      color: 'rgb(20,50,210)',
+    });
+    expect(result['ITA']).toEqual({ name: 'Italia', color: 'rgb(1,2,3)' });
+    expect(result['ENG']).toEqual({ name: 'England', color: 'rgb(4,5,6)' });
+    expect(result['unnamed']).toEqual({ name: 'Ohne Namen', color: 'rgb(7,8,9)' });
   });
 
   it('drops entries that are not arrays and repairs fields of the wrong type', () => {

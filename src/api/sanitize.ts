@@ -141,6 +141,7 @@ export interface MetadataDimensionOptions {
  * Entries that are not arrays of at least two values are left out. A name that
  * is not a string falls back to the id, a color that is not safe to draw to
  * `fallbackColor`, a wiki or parent that is not a non-empty string is dropped.
+ * A localized name replaces the API's name, which is then kept as `baseName`.
  */
 export function sanitizeMetadataDimension(
   record: unknown,
@@ -154,10 +155,12 @@ export function sanitizeMetadataDimension(
     const localName = hasOwnKey(localizedNames, key)
       ? nonEmptyString(localizedNames?.[key])
       : undefined;
+    const apiName = nonEmptyString(fields[0]);
     const wiki = nonEmptyString(fields[2]);
     const parent = hasParent ? nonEmptyString(fields[3]) : undefined;
     result[key] = {
-      name: localName ?? nonEmptyString(fields[0]) ?? key,
+      name: localName ?? apiName ?? key,
+      ...(localName && apiName && apiName !== localName ? { baseName: apiName } : {}),
       color: isSafeColor(fields[1]) ? fields[1] : fallbackColor,
       ...(wiki ? { wiki } : {}),
       ...(parent ? { parent } : {}),

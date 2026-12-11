@@ -147,6 +147,30 @@ describe('resolveAreaDeepLink: links that are not a province of the year', () =>
     });
   });
 
+  it("opens an entity by its English name or by its name in the visitor's language", () => {
+    // Metadata loaded for German: the API's name is kept as baseName (see sanitize.ts)
+    const german: EntityMetadata = {
+      ...metadata,
+      ruler: {
+        FRA: { name: 'Frankreich', baseName: 'France', color: 'rgb(20,50,210)', wiki: 'France' },
+      },
+    };
+    const parisData: AreaData = { 'Île-de-France': ['FRA', 'french', 'catholic', 'Paris', 1] };
+    const expected = {
+      type: 'epic',
+      epicId: 'FRA',
+      epicName: 'Frankreich',
+      wikiUrl: 'https://en.wikipedia.org/wiki/France',
+    };
+    expect(resolveAreaDeepLink('France', 'ruler', parisData, german, getEntityWiki)).toEqual(
+      expected
+    );
+    expect(resolveAreaDeepLink('Frankreich', 'ruler', parisData, german, getEntityWiki)).toEqual(
+      expected
+    );
+    expect(resolveAreaDeepLink('Francia', 'ruler', parisData, german, getEntityWiki)).toBeNull();
+  });
+
   it('prefers the entity of that name that has a province in the year', () => {
     const twoNamed: EntityMetadata = {
       ...metadata,

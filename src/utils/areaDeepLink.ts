@@ -99,10 +99,19 @@ function entityHasProvince(
   );
 }
 
+/** Whether `entry` is called `name`, in the UI language or by the API's own name. */
+function hasName(entry: MetadataEntry, name: string): boolean {
+  return (
+    (typeof entry.name === 'string' && entry.name === name) ||
+    (typeof entry.baseName === 'string' && entry.baseName === name)
+  );
+}
+
 /**
  * The entity whose name is `name`, for links of the legacy app: its label clicks
- * put the entity's name in the URL (`value=France`), not its id. With more than
- * one entity of that name, the first one that has a province in `areaData` wins.
+ * put the entity's name in the URL (`value=France`), not its id. The name may be
+ * the one of the visitor's language or the API's own (English) one. With more
+ * than one entity of that name, the first one that has a province in `areaData` wins.
  */
 function findEntityByName(
   name: string,
@@ -111,9 +120,7 @@ function findEntityByName(
   metadata: EntityMetadata
 ): DrawerContent | null {
   for (const dimension of dimensions) {
-    const matches = Object.entries(metadata[dimension]).filter(
-      ([, entry]) => typeof entry.name === 'string' && entry.name === name
-    );
+    const matches = Object.entries(metadata[dimension]).filter(([, entry]) => hasName(entry, name));
     const [first] = matches;
     if (!first) continue;
     const [entityId, entry] =
