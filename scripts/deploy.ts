@@ -152,11 +152,26 @@ function findExistingDistribution(bucket: string, profile: string): string | nul
     DistributionList?: { Items?: DistributionSummary[] };
   }
   
-  const result = runJson(
-    `aws cloudfront list-distributions --profile ${profile}`
-  ) as DistributionListResponse | null;
+  // A failed lookup must stop the deploy. Read as "no distribution", it would
+  // take the create path below, whose bucket policy admits only the new
+  // distribution, and cut the existing one off from the bucket.
+  let result: DistributionListResponse;
+  try {
+    result = JSON.parse(
+      execSync(`aws cloudfront list-distributions --output json --profile ${profile}`, {
+        encoding: 'utf-8',
+        stdio: 'pipe',
+        maxBuffer: 10 * 1024 * 1024,
+      })
+    ) as DistributionListResponse;
+  } catch (error) {
+    throw new Error(
+      `Could not list the CloudFront distributions: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
+    );
+  }
   
-  if (!result?.DistributionList?.Items) return null;
+  if (!result.DistributionList?.Items) return null;
   
   for (const dist of result.DistributionList.Items) {
     const origins = dist.Origins.Items;
@@ -239,15 +254,15 @@ function createCloudFrontDistribution(bucket: string, profile: string, region: s
       CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6', // CachingOptimized
       Compress: true,
     },
-    // Same as production (infra/edge/distribution-hardening-config.mjs): only a
-    // missing file (404; the bucket policy below lets the distribution list the
-    // bucket) gets index.html, and no error response is cached.
+    // The default of infra/edge/distribution-hardening.mjs: a missing file
+    // (403 from S3, which may not list the bucket; 404 if it could) gets
+    // index.html, and no error response is cached.
     CustomErrorResponses: {
       Quantity: ERROR_CODES.length,
       Items: ERROR_CODES.map((code) =>
-        code === 404
+        code === 403 || code === 404
           ? {
-              ErrorCode: 404,
+              ErrorCode: code,
               ResponsePagePath: '/index.html',
               ResponseCode: '200',
               ErrorCachingMinTTL: 0,
@@ -292,32 +307,20 @@ function createCloudFrontDistribution(bucket: string, profile: string, region: s
   
   if (!accountId) throw new Error('Failed to get AWS account ID');
   
-  const onlyThisDistribution = {
-    StringEquals: {
-      'AWS:SourceArn': `arn:aws:cloudfront::${accountId}:distribution/${distId}`,
-    },
-  };
   const bucketPolicy = {
     Version: '2012-10-17',
-    Statement: [
-      {
-        Sid: 'AllowCloudFrontServicePrincipal',
-        Effect: 'Allow',
-        Principal: { Service: 'cloudfront.amazonaws.com' },
-        Action: 's3:GetObject',
-        Resource: `arn:aws:s3:::${bucket}/*`,
-        Condition: onlyThisDistribution,
+    Statement: [{
+      Sid: 'AllowCloudFrontServicePrincipal',
+      Effect: 'Allow',
+      Principal: { Service: 'cloudfront.amazonaws.com' },
+      Action: 's3:GetObject',
+      Resource: `arn:aws:s3:::${bucket}/*`,
+      Condition: {
+        StringEquals: {
+          'AWS:SourceArn': `arn:aws:cloudfront::${accountId}:distribution/${distId}`,
+        },
       },
-      {
-        // So that S3 answers a missing key with 404 (the SPA rule) instead of 403.
-        Sid: 'AllowCloudFrontServicePrincipalListBucket',
-        Effect: 'Allow',
-        Principal: { Service: 'cloudfront.amazonaws.com' },
-        Action: 's3:ListBucket',
-        Resource: `arn:aws:s3:::${bucket}`,
-        Condition: onlyThisDistribution,
-      },
-    ],
+    }],
   };
   
   run(
@@ -384,6 +387,15 @@ function deploy(environment: string): void {
     distributionId = findExistingDistribution(config.s3Bucket, config.awsProfile) ?? '';
   }
   
+  // Production has its distribution (E2ZHTJ5XV3DHIV, with the aliases, the
+  // certificate and the security headers that the create path doesn't set up).
+  // Not finding it is an error, not a reason to make another one.
+  if (!distributionId && environment === 'production') {
+    throw new Error(
+      `No CloudFront distribution with origin ${config.s3Bucket} found; refusing to create one for production`
+    );
+  }
+
   if (!distributionId) {
     const cfResult = createCloudFrontDistribution(
       config.s3Bucket, 
