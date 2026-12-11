@@ -6,7 +6,12 @@ import { applyEpicsFromURL, useTimelineStore } from './stores/timelineStore';
 import { useUIStore } from './stores/uiStore';
 import { getPositionFromURL, getYearFromURL } from './utils/mapUtils';
 import { parseURLState } from './utils/urlStateUtils';
-import { createPendingDeepLink, processDeepLink, type PendingDeepLink } from './utils/drawerDeepLink';
+import {
+  cancelDeepLink,
+  createPendingDeepLink,
+  processDeepLink,
+  type PendingDeepLink,
+} from './utils/drawerDeepLink';
 import { DETAIL_LEVEL_PRESETS } from './utils/detailLevelUtils';
 
 /**
@@ -37,18 +42,16 @@ function App() {
 
   // A `?type=…&value=…` deep link waiting for the data it names (see
   // drawerDeepLink.ts). Until then no drawer opens: its heading and article
-  // come from that data, never from the URL.
+  // come from that data, never from the URL. Checked again here when the
+  // metadata, the area data, the color or the year change; a marker link
+  // follows the year's markers itself, so App doesn't re-render when they load.
   const pendingDeepLinkRef = useRef<PendingDeepLink | null>(null);
-  const areaDataCache = useMapStore((state) => state.areaDataCache);
-  const provincesGeoJSON = useMapStore((state) => state.provincesGeoJSON);
-  const markers = useMapStore((state) => state.markers);
-  const markersYear = useMapStore((state) => state.markersYear);
 
   useEffect(() => {
     if (pendingDeepLinkRef.current) {
       processDeepLink(pendingDeepLinkRef, pendingDeepLinkRef.current, openRightDrawer);
     }
-  }, [metadata, currentAreaData, areaDataCache, provincesGeoJSON, markers, markersYear, activeColor, getEntityWiki, selectedYear, openRightDrawer]);
+  }, [metadata, currentAreaData, activeColor, getEntityWiki, selectedYear, openRightDrawer]);
 
   // Re-fetch metadata when locale changes to get localized entity names
   const localeRef = useRef(locale);
@@ -113,7 +116,11 @@ function App() {
     // Restore drawer state from URL if present: it opens once the province,
     // entity or marker the link names has loaded (see the effect above).
     // Requirement 9.4: THE application SHALL restore drawer state from URL on page load
-    processDeepLink(pendingDeepLinkRef, createPendingDeepLink(parseURLState(), selectedYear), openRightDrawer);
+    processDeepLink(
+      pendingDeepLinkRef,
+      createPendingDeepLink(parseURLState(), selectedYear),
+      openRightDrawer
+    );
     
     /**
      * Handle URL state changes from browser navigation (back/forward).
@@ -143,6 +150,7 @@ function App() {
     return () => {
       window.removeEventListener('hashchange', handleURLStateChange);
       window.removeEventListener('popstate', handleURLStateChange);
+      cancelDeepLink(pendingDeepLinkRef);
     };
     // Note: locale and selectedYear are intentionally excluded from deps: this effect
     // reads them once, on mount. The handleURLStateChange callback reads the stores

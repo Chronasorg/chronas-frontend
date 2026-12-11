@@ -5,6 +5,7 @@ import { useTimelineStore } from '../stores/timelineStore';
 import { useUIStore, type DrawerContent } from '../stores/uiStore';
 import type { Marker } from '../api/types';
 import {
+  cancelDeepLink,
   createPendingDeepLink,
   processDeepLink,
   resetDeepLinkMarkers,
@@ -175,6 +176,100 @@ describe('drawer deep links', () => {
     loadAreaData();
     processDeepLink(ref, ref.current, openRightDrawer);
     expect(openRightDrawer).not.toHaveBeenCalled();
+  });
+});
+
+describe('a marker link that waits for the markers of its year', () => {
+  let openRightDrawer: ReturnType<typeof vi.fn<(content: DrawerContent) => void>>;
+  let ref: { current: PendingDeepLink | null };
+  /** One entry per subscription to the map store: whether it has ended */
+  let subscriptions: { ended: boolean }[];
+
+  beforeEach(() => {
+    useMapStore.setState({
+      metadata: null,
+      areaDataCache: new Map(),
+      currentAreaData: null,
+      markers: [],
+      markersYear: null,
+      isLoadingMarkers: false,
+      markerLimit: 5000,
+    });
+    resetDeepLinkMarkers();
+    useTimelineStore.setState({ selectedYear: 1000 });
+    useUIStore.setState({ rightDrawerOpen: false, rightDrawerContent: null });
+    openRightDrawer = vi.fn<(content: DrawerContent) => void>();
+    ref = { current: null };
+    subscriptions = [];
+    const subscribe = useMapStore.subscribe;
+    vi.spyOn(useMapStore, 'subscribe').mockImplementation((listener) => {
+      const entry = { ended: false };
+      subscriptions.push(entry);
+      const unsubscribe = subscribe(listener);
+      return () => {
+        entry.ended = true;
+        unsubscribe();
+      };
+    });
+    goTo('#/?year=1000&type=marker&value=Battle_of_Hastings');
+  });
+
+  afterEach(() => {
+    resetDeepLinkMarkers();
+    vi.restoreAllMocks();
+  });
+
+  it('opens when they load, without being checked again, and then stops following them', () => {
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(subscriptions).toHaveLength(1);
+
+    // Other changes of the map store are not marker loads
+    useMapStore.setState({ metadata });
+    useMapStore.setState({ isLoadingMarkers: true });
+    expect(openRightDrawer).not.toHaveBeenCalled();
+
+    useMapStore.setState({ markers: [marker], markersYear: 1000, isLoadingMarkers: false });
+    expect(openRightDrawer).toHaveBeenCalledWith({ type: 'marker', marker });
+    expect(ref.current).toBeNull();
+    expect(subscriptions[0]?.ended).toBe(true);
+
+    // Handled: the next marker load (the visitor may have closed it) opens nothing
+    useMapStore.setState({ markers: [marker, otherMarker] });
+    expect(openRightDrawer).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows them with one subscription however often it is checked', () => {
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    processDeepLink(ref, ref.current, openRightDrawer);
+    processDeepLink(ref, ref.current, openRightDrawer);
+    expect(subscriptions).toHaveLength(1);
+    expect(subscriptions[0]?.ended).toBe(false);
+  });
+
+  it('stops following them when the link is dropped, replaced or cancelled', () => {
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    useTimelineStore.setState({ selectedYear: 1200 });
+    processDeepLink(ref, ref.current, openRightDrawer);
+    expect(subscriptions[0]?.ended).toBe(true);
+
+    useTimelineStore.setState({ selectedYear: 1000 });
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    goTo('#/?year=1000&type=marker&value=Battle_of_Stamford_Bridge');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(subscriptions.map((entry) => entry.ended)).toEqual([true, true, false]);
+
+    cancelDeepLink(ref);
+    expect(subscriptions[2]?.ended).toBe(true);
+    useMapStore.setState({ markers: [marker, otherMarker], markersYear: 1000 });
+    expect(openRightDrawer).not.toHaveBeenCalled();
+    expect(ref.current).toBeNull();
+  });
+
+  it('is not needed for an area link, which App checks again itself', () => {
+    goTo('#/?year=1000&type=area&value=Athens');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(ref.current).not.toBeNull();
+    expect(subscriptions).toHaveLength(0);
   });
 });
 

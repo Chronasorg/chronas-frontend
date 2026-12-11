@@ -111,18 +111,61 @@ function loadFullMarkerList(year: number): Promise<Marker[] | null> {
   return fullMarkerList.request;
 }
 
-/** For tests: forgets the marker list loaded for a link. */
+/**
+ * The marker link that waits for its year's markers, and how to stop following
+ * them. App re-renders, and checks a waiting link again, when the metadata, the
+ * area data, the color or the year change, but not when markers load (they do
+ * with every year step), so the map store is followed here while such a link waits.
+ */
+let markerWatch: { pending: PendingDeepLink; unsubscribe: () => void } | null = null;
+
+function stopWatchingMarkers(): void {
+  markerWatch?.unsubscribe();
+  markerWatch = null;
+}
+
+/** Checks `pending` again whenever the markers change, until it is handled or replaced. */
+function watchMarkers(
+  ref: { current: PendingDeepLink | null },
+  pending: PendingDeepLink,
+  openRightDrawer: (content: DrawerContent) => void
+): void {
+  if (markerWatch?.pending === pending) return;
+  stopWatchingMarkers();
+  const unsubscribe = useMapStore.subscribe((state, previous) => {
+    if (
+      state.markers === previous.markers &&
+      state.markersYear === previous.markersYear &&
+      state.isLoadingMarkers === previous.isLoadingMarkers
+    ) {
+      return;
+    }
+    if (ref.current === pending) processDeepLink(ref, pending, openRightDrawer);
+    else stopWatchingMarkers();
+  });
+  markerWatch = { pending, unsubscribe };
+}
+
+/** For tests: forgets the marker list loaded for a link and stops following the markers. */
 export function resetDeepLinkMarkers(): void {
   fullMarkerList = null;
+  stopWatchingMarkers();
+}
+
+/** Drops the link that waits in `ref`, if any (App unmounts). */
+export function cancelDeepLink(ref: { current: PendingDeepLink | null }): void {
+  ref.current = null;
+  stopWatchingMarkers();
 }
 
 /**
  * Opens the drawer for `pending` if its data is there, else keeps it in `ref`
- * until it is (call again when the data changes). A link that no longer
- * applies is dropped; one that matches nothing opens nothing and is removed
- * from the URL. A marker beyond the visitor's marker limit is looked up in
- * the year's full marker list first; if that can't be loaded, the link stays
- * in the URL and opens nothing.
+ * until it is: call again when the metadata, the area data, the color or the
+ * year change (a marker link follows the markers itself, see watchMarkers). A
+ * link that no longer applies is dropped; one that matches nothing opens
+ * nothing and is removed from the URL. A marker beyond the visitor's marker
+ * limit is looked up in the year's full marker list first; if that can't be
+ * loaded, the link stays in the URL and opens nothing.
  */
 export function processDeepLink(
   ref: { current: PendingDeepLink | null },
@@ -130,8 +173,16 @@ export function processDeepLink(
   openRightDrawer: (content: DrawerContent) => void
 ): void {
   ref.current = null;
-  if (!pending || !isDeepLinkCurrent(pending)) return;
+  if (!pending || !isDeepLinkCurrent(pending)) {
+    stopWatchingMarkers();
+    return;
+  }
   const resolved = resolveDeepLink(pending);
+  if (resolved === undefined && pending.type === 'marker') {
+    watchMarkers(ref, pending, openRightDrawer);
+  } else {
+    stopWatchingMarkers();
+  }
   if (resolved === undefined) {
     ref.current = pending;
   } else if (resolved) {
