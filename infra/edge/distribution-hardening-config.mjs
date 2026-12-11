@@ -1,17 +1,32 @@
 /**
  * Error handling of chronas.org (CloudFront E2ZHTJ5XV3DHIV and its S3 origin
  * chronas-frontend-new), applied by distribution-hardening.mjs. Only pure
- * functions: the renderers, the diff and the checks of verify are unit tested
- * in distribution-hardening-config.test.mjs.
+ * functions: the renderers, the diff, the argument parsing and the checks of
+ * verify are unit tested in distribution-hardening-config.test.mjs.
  *
- * Added 2026-12 after the retest. Two parts:
+ * Added 2026-12 after the retest. Two modes:
  *
- * 1. Only a missing file gets the app. The distribution's principal may list
- *    the bucket (s3:ListBucket), so S3 answers a missing key with 404 instead
- *    of 403. The SPA rule 404 -> /index.html (200) stays; the rule
- *    403 -> /index.html goes. A request CloudFront refuses (any method but GET
- *    and HEAD, over HTTP or HTTPS) then gets CloudFront's own 403 instead of
- *    the app with 200, and unknown paths still get the app with 200.
+ * 1. Default (adds no cost): error caching only. Every status code CloudFront
+ *    accepts here gets ErrorCachingMinTTL 0 (its default is 10 s), so an error
+ *    response isn't kept for later requests longer than CloudFront's minimum:
+ *    it still keeps errors from an S3 origin for 1 s, never caches 416, and
+ *    caches 400, 403 and 405 only when the origin sends Cache-Control max-age
+ *    or s-maxage with them, which S3 error responses don't. 403 and 404 keep
+ *    serving the app (/index.html with 200): without a listing permission S3
+ *    answers a missing file with 403. This mode changes nothing about how
+ *    CloudFront caches successful responses (200, 206).
+ *
+ * 2. --with-list-bucket (opt-in, needs the owner's OK because of the cost):
+ *    the distribution's principal may also list the bucket (s3:ListBucket),
+ *    so S3 answers a missing key with 404 instead of 403, and the rule
+ *    403 -> /index.html goes; 404 -> /index.html (200) stays. A request
+ *    CloudFront refuses (any method but GET and HEAD, or a GET with a body,
+ *    over HTTP or HTTPS) then gets CloudFront's own 403 instead of the app
+ *    with 200, and unknown paths still get the app with 200. It can add a
+ *    little S3 request cost: S3 bills a GET answered with 404, but not one
+ *    answered with AccessDenied (403) when it comes from outside the bucket
+ *    owner's account (whether CloudFront's requests count as such isn't
+ *    documented).
  *
  *    Listing the bucket stays impossible through CloudFront: a listing is a
  *    request for the bucket root itself, and CloudFront sends the default root
@@ -22,23 +37,11 @@
  *    and S3 reads every other spelling of the root ("//", "/./", "/x/..") as
  *    an object key; the listing permissions for versions and uploads aren't
  *    granted; and only this distribution may use the permission
- *    (AWS:SourceArn). Every
- *    object is public through the site anyway. api/statistics.json (written by
- *    chronas-api) is unaffected: the API reaches it through its own role
- *    policy, and the site serves it as before.
+ *    (AWS:SourceArn). Every object is public through the site anyway.
  *
- * 2. No error response is shared longer than CloudFront's minimum. Every status
- *    code CloudFront accepts here gets ErrorCachingMinTTL 0 (its default is
- *    10 s), so an error that one request causes isn't served to other visitors
- *    under the same cache key. CloudFront still keeps errors from an S3 origin
- *    for 1 s, never caches 416, and caches 400, 403 and 405 only when the
- *    origin sends Cache-Control max-age or s-maxage with them.
- *
- * Part 2 alone (harden --without-list-bucket) leaves the bucket policy without
- * s3:ListBucket and keeps the 403 rule. Part 1 can add a little S3 request
- * cost: S3 bills a GET answered with 404, but not one answered with
- * AccessDenied (403) when it comes from outside the bucket owner's account
- * (whether CloudFront's requests count as such isn't documented).
+ * api/statistics.json (written by chronas-api) is unaffected in both modes:
+ * the API reaches it through its own role policy, the bucket policy keeps
+ * every statement it doesn't own, and the site serves it as before.
  */
 import { canonical } from './diff.mjs';
 import { DISTRIBUTION_ID } from './security-headers-config.mjs';
@@ -82,12 +85,11 @@ export const LISTING_PROBES = [
 ];
 
 /**
- * The target CustomErrorResponses: 404 serves the app, nothing is cached.
- * With listBucket false (part 2 only: the bucket policy stays without
- * s3:ListBucket, so S3 still answers a missing file with 403), 403 keeps
- * serving the app as well.
+ * The target CustomErrorResponses: no error response is cached. 403 and 404
+ * serve the app (S3 answers a missing file with 403 while the bucket policy
+ * grants no s3:ListBucket); with listBucket (S3 then answers 404), only 404.
  */
-export function customErrorResponses({ listBucket = true } = {}) {
+export function customErrorResponses({ listBucket = false } = {}) {
   const appCodes = listBucket ? [404] : [403, 404];
   const items = CONFIGURABLE_ERROR_CODES.map((code) =>
     appCodes.includes(code)
@@ -166,7 +168,7 @@ function onlyThisDistribution() {
 }
 
 /** The bucket policy statements of this distribution's principal (OAC), from code. */
-export function managedStatements({ listBucket = true } = {}) {
+export function managedStatements({ listBucket = false } = {}) {
   const statements = [
     {
       Sid: GET_OBJECT_SID,
@@ -218,9 +220,9 @@ function withStatements(current, wanted, remove = []) {
 
 /**
  * The target bucket policy: our statements from code, everything else as it
- * is. With listBucket false, our listing statement is dropped if present.
+ * is. Without listBucket, our listing statement is dropped if present.
  */
-export function renderBucketPolicy(current, { listBucket = true } = {}) {
+export function renderBucketPolicy(current, { listBucket = false } = {}) {
   return withStatements(
     current,
     managedStatements({ listBucket }),
@@ -257,6 +259,13 @@ export function grantsListBucket(policy) {
   });
 }
 
+/** Whether these error responses answer `code` with the app (/index.html with 200). */
+export function servesApp(errorResponses, code) {
+  return normalizeErrorResponses(errorResponses).Items.some(
+    (i) => i.ErrorCode === code && i.ResponsePagePath === SPA_PAGE && i.ResponseCode === '200'
+  );
+}
+
 /**
  * Why a missing file would not get the app with these error responses and
  * this bucket policy, or null if it would. S3 answers a missing key with 404
@@ -264,13 +273,8 @@ export function grantsListBucket(policy) {
  * needs the rule that sends /index.html with 200.
  */
 export function spaFallbackProblem(errorResponses, policy) {
-  const { Items } = normalizeErrorResponses(errorResponses);
-  const servesApp = (code) =>
-    Items.some(
-      (i) => i.ErrorCode === code && i.ResponsePagePath === SPA_PAGE && i.ResponseCode === '200'
-    );
   const code = grantsListBucket(policy) ? 404 : 403;
-  if (servesApp(code)) return null;
+  if (servesApp(errorResponses, code)) return null;
   return `S3 answers a missing file with ${code} ${
     code === 404 ? '(the policy grants s3:ListBucket)' : '(the policy grants no s3:ListBucket)'
   }, and ${code} has no rule that sends ${SPA_PAGE} with 200`;
@@ -332,7 +336,22 @@ export function appPageProblem(response) {
 }
 
 /**
- * verify: a method CloudFront doesn't allow must be refused (CloudFront sends
+ * Requests the behavior refuses, each over HTTPS and plain HTTP: it allows
+ * only GET and HEAD, and CloudFront refuses a GET that has a body. With
+ * --with-list-bucket none of them may get the app.
+ */
+export const REFUSED_REQUESTS = ['https', 'http'].flatMap((scheme) => [
+  ...['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'].map((method) => ({ scheme, method })),
+  { scheme, method: 'GET', body: 'edge-check' },
+]);
+
+/** A request of REFUSED_REQUESTS in words, e.g. "GET with a body over http". */
+export function describeRequest({ scheme = 'https', method = 'GET', body }) {
+  return `${method}${body === undefined ? '' : ' with a body'} over ${scheme}`;
+}
+
+/**
+ * verify: a request CloudFront refuses must stay refused (CloudFront sends
  * 403; a redirect to HTTPS would do as well), never answered with the app.
  */
 export function refusedMethodProblem(response) {
@@ -352,4 +371,57 @@ export function listingProblem(response) {
   return looksLikeListing(response.body)
     ? `returned a bucket listing: ${describe(response)}`
     : null;
+}
+
+export const COMMANDS = ['harden', 'verify', 'restore'];
+
+/**
+ * The --confirm phrase of each change. The listing permission has its own, so
+ * a run that leaves out --with-list-bucket can't apply it, and the other way
+ * round.
+ */
+export const CONFIRM_PHRASES = {
+  harden: 'apply chronas.org distribution hardening',
+  hardenWithListBucket: 'apply chronas.org distribution hardening with bucket listing',
+  restore: 'restore chronas.org distribution hardening',
+};
+
+export function confirmPhrase({ command, listBucket = false }) {
+  if (command === 'restore') return CONFIRM_PHRASES.restore;
+  return listBucket ? CONFIRM_PHRASES.hardenWithListBucket : CONFIRM_PHRASES.harden;
+}
+
+export const USAGE = [
+  'Usage:',
+  '  distribution-hardening.mjs harden [--with-list-bucket] [--apply --confirm "<phrase>"]',
+  '  distribution-hardening.mjs verify [--with-list-bucket]',
+  '  distribution-hardening.mjs restore <snapshot.json> [--apply --confirm "<phrase>"]',
+].join('\n');
+
+/**
+ * The command line. Anything it doesn't know is an error, so a mistyped flag
+ * stops the run instead of being ignored.
+ */
+export function parseArgs(argv) {
+  const [command, ...rest] = argv;
+  if (!COMMANDS.includes(command)) throw new Error(`unknown command: ${command ?? '(none)'}`);
+  const args = { command, file: undefined, apply: false, confirm: undefined, listBucket: false };
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i];
+    if (arg === '--apply') args.apply = true;
+    else if (arg === '--with-list-bucket') args.listBucket = true;
+    else if (arg === '--confirm') {
+      if (i + 1 >= rest.length) throw new Error('--confirm needs the phrase');
+      args.confirm = rest[++i];
+    } else if (command === 'restore' && args.file === undefined && !arg.startsWith('-'))
+      args.file = arg;
+    else throw new Error(`unknown argument: ${arg}`);
+  }
+  if (command === 'restore' && args.file === undefined)
+    throw new Error('restore needs a snapshot file');
+  if (command === 'restore' && args.listBucket)
+    throw new Error('restore takes no --with-list-bucket: it puts back what the snapshot had');
+  if (command === 'verify' && (args.apply || args.confirm !== undefined))
+    throw new Error('verify only reads: it takes no --apply or --confirm');
+  return args;
 }

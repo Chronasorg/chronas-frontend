@@ -3,24 +3,31 @@
  * Applies the error handling of distribution-hardening-config.mjs to
  * CloudFront E2ZHTJ5XV3DHIV (chronas.org) and the bucket policy of its S3
  * origin chronas-frontend-new. A dry run unless called with --apply and the
- * confirm phrase.
+ * confirm phrase of the mode.
  *
- *   node infra/edge/distribution-hardening.mjs harden [--without-list-bucket]
- *   node infra/edge/distribution-hardening.mjs harden [--without-list-bucket] --apply --confirm "apply chronas.org distribution hardening"
- *   node infra/edge/distribution-hardening.mjs verify [--without-list-bucket]
+ *   node infra/edge/distribution-hardening.mjs harden
+ *   node infra/edge/distribution-hardening.mjs harden --apply --confirm "apply chronas.org distribution hardening"
+ *   node infra/edge/distribution-hardening.mjs harden --with-list-bucket --apply --confirm "apply chronas.org distribution hardening with bucket listing"
+ *   node infra/edge/distribution-hardening.mjs verify [--with-list-bucket]
  *   node infra/edge/distribution-hardening.mjs restore <snapshot.json> --apply --confirm "restore chronas.org distribution hardening"
+ *
+ * harden (default, adds no cost) sets only the error caching: every error
+ * code gets ErrorCachingMinTTL 0, 403 and 404 keep serving the app, and the
+ * bucket policy stays without s3:ListBucket (it removes ours if present).
+ * --with-list-bucket (opt-in: S3 can bill the 404s it then answers, so it
+ * needs the owner's OK) also grants the listing permission and drops the 403
+ * rule, so requests CloudFront refuses get its 403 instead of the app.
+ * Unknown arguments are an error.
  *
  * Every harden or restore run first saves a snapshot to infra/backups/
  * (gitignored): the distribution config and the bucket policy. Both commands
  * show the diff of the custom error responses and of the bucket policy and,
  * with --apply, change them in an order that keeps every missing file on the
- * app (planSteps): harden writes the bucket policy first (S3 then answers 404),
- * checks for a minute that no request lists the bucket (if one does, it puts
- * the old policy back and invalidates the cache), then updates the
- * distribution, waits until CloudFront has deployed it and runs verify.
- * With --without-list-bucket it only sets the error caching: the bucket policy
- * stays without s3:ListBucket (it removes ours if present) and 403 keeps
- * serving the app.
+ * app (planSteps). With --with-list-bucket, harden writes the bucket policy
+ * first (S3 then answers 404), checks for a minute that no request lists the
+ * bucket (if one does, it puts the old policy back and invalidates the
+ * cache), then updates the distribution; every apply waits until CloudFront
+ * has deployed the change and runs verify.
  *
  * restore puts back the snapshot's custom error responses and our bucket
  * policy statements (MANAGED_SIDS); other statements and the rest of the
@@ -28,10 +35,10 @@
  * permission away, it restores the distribution first and waits for it.
  *
  * verify only reads, through https://chronas.org (EDGE_VERIFY_HOST overrides
- * the host): the home page and unknown paths get the app with 200, POST, PUT
- * and DELETE get CloudFront's 403 over HTTPS and HTTP (not checked with
- * --without-list-bucket, where 403 keeps serving the app), and no request for
- * the bucket root lists the bucket. It needs no AWS credentials.
+ * the host): the home page and unknown paths get the app with 200, and no
+ * request for the bucket root lists the bucket. With --with-list-bucket it
+ * also checks that the requests CloudFront refuses (REFUSED_REQUESTS) get its
+ * 403, not the app, over HTTPS and HTTP. It needs no AWS credentials.
  *
  * Uses the AWS CLI with the chronas-prod profile (CHRONAS_AWS_PROFILE overrides
  * it) and refuses any account but 937826731833.
@@ -50,16 +57,22 @@ import {
   BUCKET,
   DISTRIBUTION_ID,
   LISTING_PROBES,
+  REFUSED_REQUESTS,
+  USAGE,
   appPageProblem,
+  confirmPhrase,
   customErrorResponses,
+  describeRequest,
   errorResponseDiff,
   listingProblem,
   normalizeErrorResponses,
+  parseArgs,
   planSteps,
   policyLines,
   refusedMethodProblem,
   renderBucketPolicy,
   restoreBucketPolicy,
+  servesApp,
   spaFallbackProblem,
 } from './distribution-hardening-config.mjs';
 import { canonical, diffLines, hasChanges } from './diff.mjs';
@@ -69,8 +82,6 @@ const BACKUP_DIR = process.env.EDGE_BACKUP_DIR || path.join(HERE, '..', 'backups
 // Not AWS_PROFILE: a shell's default profile may point at another account.
 const PROFILE = process.env.CHRONAS_AWS_PROFILE || 'chronas-prod';
 const REGION = 'eu-west-1';
-const CONFIRM_APPLY = 'apply chronas.org distribution hardening';
-const CONFIRM_RESTORE = 'restore chronas.org distribution hardening';
 const VERIFY_HOST = process.env.EDGE_VERIFY_HOST || 'chronas.org';
 // S3 applies a new bucket policy within seconds; the listing check runs for a minute.
 const WATCH_ROUNDS = 6;
@@ -207,11 +218,17 @@ function writeErrorResponses(expected, errorResponses) {
   );
 }
 
-/** One request, sent as written (no path normalization); keeps the first 64 KB of the body. */
-function request({ scheme = 'https', method = 'GET', target }) {
+/**
+ * One request, sent as written (no path normalization), with an optional
+ * small body; keeps the first 64 KB of the response body.
+ */
+function request({ scheme = 'https', method = 'GET', target, body }) {
   const client = scheme === 'http' ? http : https;
   const headers = { 'user-agent': 'chronas-edge-verify' };
-  if (method !== 'GET' && method !== 'HEAD') headers['content-length'] = '0';
+  if (body !== undefined) {
+    headers['content-type'] = 'text/plain';
+    headers['content-length'] = String(Buffer.byteLength(body));
+  } else if (method !== 'GET' && method !== 'HEAD') headers['content-length'] = '0';
   return new Promise((resolve, reject) => {
     const req = client.request(
       { host: VERIFY_HOST, method, path: target, headers, timeout: 15_000 },
@@ -234,29 +251,22 @@ function request({ scheme = 'https', method = 'GET', target }) {
     );
     req.on('timeout', () => req.destroy(new Error(`${method} ${target}: no answer in 15 s`)));
     req.on('error', reject);
-    req.end();
+    req.end(body);
   });
 }
 
-async function verify({ methods }) {
+// Refused requests get CloudFront's 403 only once the 403 rule is gone
+// (--with-list-bucket); while it is there, it answers them with the app.
+async function verify({ refused }) {
   const id = randomUUID();
   const checks = [
     ['home page', { target: '/' }, appPageProblem],
     ['unknown path', { target: `/edge-check-${id}` }, appPageProblem],
     ['unknown nested path', { target: `/edge-check/${id}/page` }, appPageProblem],
   ];
-  if (methods) {
-    for (const [scheme, method] of [
-      ['https', 'POST'],
-      ['http', 'POST'],
-      ['https', 'PUT'],
-      ['https', 'DELETE'],
-    ])
-      checks.push([
-        `${method} over ${scheme}`,
-        { scheme, method, target: '/' },
-        refusedMethodProblem,
-      ]);
+  if (refused) {
+    for (const req of REFUSED_REQUESTS)
+      checks.push([describeRequest(req), { ...req, target: '/' }, refusedMethodProblem]);
   }
   for (const target of LISTING_PROBES)
     checks.push([`no listing for ${target}`, { target }, listingProblem]);
@@ -270,7 +280,9 @@ async function verify({ methods }) {
       results.push({ name, ok: false, detail: e.message });
     }
   }
-  console.log(`\nVerify through ${VERIFY_HOST}:`);
+  console.log(
+    `\nVerify through ${VERIFY_HOST}${refused ? ' (no 403 rule: refused requests included)' : ''}:`
+  );
   for (const { name, ok, detail } of results)
     console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : `: ${detail}`}`);
   return results.every((r) => r.ok);
@@ -303,7 +315,7 @@ function printDiff(title, lines) {
   for (const line of lines) console.log(`  ${line}`);
 }
 
-async function change({ saved, target, apply, confirm, phrase, methods }) {
+async function change({ saved, target, apply, confirm, phrase }) {
   const current = {
     errorResponses: saved.distribution.DistributionConfig.CustomErrorResponses,
     policy: saved.bucketPolicy,
@@ -368,10 +380,10 @@ async function change({ saved, target, apply, confirm, phrase, methods }) {
     }
   }
 
-  if (!(await verify({ methods }))) {
+  if (!(await verify({ refused: !servesApp(target.errorResponses, 403) }))) {
     process.exitCode = 1;
     console.error(
-      `\nVerify failed. To go back: node infra/edge/distribution-hardening.mjs restore ${rel(saved.file)} --apply --confirm "${CONFIRM_RESTORE}"`
+      `\nVerify failed. To go back: node infra/edge/distribution-hardening.mjs restore ${rel(saved.file)} --apply --confirm "${confirmPhrase({ command: 'restore' })}"`
     );
   }
 }
@@ -381,18 +393,25 @@ async function harden({ apply, confirm, listBucket }) {
   console.log(`Snapshot ${rel(saved.file)}`);
   if (!saved.bucketPolicy)
     throw new Error(`${BUCKET} has no bucket policy; expected the statement for CloudFront`);
-  if (!listBucket)
-    console.log('Without s3:ListBucket: only the error caching; 403 keeps its rule.');
+  console.log(
+    listBucket
+      ? "Mode --with-list-bucket: the error caching, s3:ListBucket for the distribution and no 403 rule. S3 can bill the 404s it then answers; apply only with the owner's OK."
+      : 'Mode default: only the error caching (adds no cost). 403 and 404 keep serving the app; no s3:ListBucket.'
+  );
   const target = {
     errorResponses: customErrorResponses({ listBucket }),
     policy: renderBucketPolicy(saved.bucketPolicy, { listBucket }),
   };
-  // Refused methods get CloudFront's 403 only once the 403 rule is gone.
-  await change({ saved, target, apply, confirm, phrase: CONFIRM_APPLY, methods: listBucket });
+  await change({
+    saved,
+    target,
+    apply,
+    confirm,
+    phrase: confirmPhrase({ command: 'harden', listBucket }),
+  });
 }
 
 async function restore(backupFile, { apply, confirm }) {
-  if (!backupFile) throw new Error('restore needs a snapshot file');
   const backup = JSON.parse(fs.readFileSync(backupFile, 'utf8'));
   if (!backup.distribution?.DistributionConfig?.CustomErrorResponses || !('bucketPolicy' in backup))
     throw new Error(`${backupFile} is not a distribution hardening snapshot`);
@@ -406,33 +425,24 @@ async function restore(backupFile, { apply, confirm }) {
     ),
     policy: restoreBucketPolicy(saved.bucketPolicy, backup.bucketPolicy),
   };
-  // The methods check describes the hardened state, not necessarily the snapshot's.
-  await change({ saved, target, apply, confirm, phrase: CONFIRM_RESTORE, methods: false });
+  await change({ saved, target, apply, confirm, phrase: confirmPhrase({ command: 'restore' }) });
 }
 
-function parseArgs(argv) {
-  const [command, arg] = argv;
-  const apply = argv.includes('--apply');
-  const confirmAt = argv.indexOf('--confirm');
-  const confirm = confirmAt >= 0 ? argv[confirmAt + 1] : undefined;
-  const listBucket = !argv.includes('--without-list-bucket');
-  return { command, arg, apply, confirm, listBucket };
-}
-
-const args = parseArgs(process.argv.slice(2));
+let args;
 try {
-  if (args.command === 'harden' || args.command === 'restore') checkAccount();
-  if (args.command === 'harden') await harden(args);
-  else if (args.command === 'restore') await restore(args.arg, args);
-  else if (args.command === 'verify') {
-    if (!(await verify({ methods: args.listBucket }))) process.exitCode = 1;
-  } else {
-    console.error(
-      'Usage: distribution-hardening.mjs harden|verify [--without-list-bucket] | restore <snapshot.json> [--apply --confirm "<phrase>"]'
-    );
-    process.exitCode = 2;
-  }
+  args = parseArgs(process.argv.slice(2));
 } catch (e) {
-  console.error(e.message);
-  process.exitCode = 1;
+  console.error(`${e.message}\n${USAGE}`);
+  process.exitCode = 2;
+}
+if (args) {
+  try {
+    if (args.command === 'harden' || args.command === 'restore') checkAccount();
+    if (args.command === 'harden') await harden(args);
+    else if (args.command === 'restore') await restore(args.file, args);
+    else if (!(await verify({ refused: args.listBucket }))) process.exitCode = 1;
+  } catch (e) {
+    console.error(e.message);
+    process.exitCode = 1;
+  }
 }
