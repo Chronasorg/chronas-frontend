@@ -17,7 +17,10 @@
  * - attribution reduced to text and links to the credited projects
  *   (sanitizeAttribution): the credits read and link as before;
  * - zoom levels within 0-24, tile sizes within 128-1024, transitions of at
- *   most 5 s, at most 32 sources, 8 tile URLs per source and 1000 layers.
+ *   most 5 s, at most 32 sources, 8 tile URLs per source and 1000 layers;
+ * - no id or property named like an Object.prototype member (`__proto__`,
+ *   `constructor`): MapLibre keeps sources, layers and images in objects
+ *   keyed by id.
  *
  * A stylesheet that fails a check is replaced with FALLBACK_STYLE (what the
  * `none` basemap shows: a plain background under Chronas's own layers). A
@@ -103,6 +106,25 @@ function isShortString(value: unknown, maxLength = 256): value is string {
 /** Own entries of a parsed JSON object (`__proto__` is an ordinary key there). */
 function ownEntries(record: JsonRecord): [string, unknown][] {
   return Object.keys(record).map((key) => [key, record[key]]);
+}
+
+/**
+ * Whether `key` names an Object.prototype member (`__proto__`, `constructor`,
+ * `toString`, …). In an object keyed by ids or property names, such a key
+ * reads or sets that member instead of an entry.
+ */
+function isPrototypeKey(key: string): boolean {
+  return key in Object.prototype;
+}
+
+/** An id of a source, layer, source layer or sprite: a short string not named like a prototype member. */
+function isId(value: unknown, maxLength = 256): value is string {
+  return isShortString(value, maxLength) && !isPrototypeKey(value);
+}
+
+/** An object none of whose own keys is named like a prototype member. */
+function isPlainRecord(value: unknown): value is JsonRecord {
+  return isRecord(value) && !Object.keys(value).some(isPrototypeKey);
 }
 
 // ---------------------------------------------------------------------------
@@ -306,7 +328,7 @@ export function sanitizeTileJSON(value: unknown): JsonRecord | null {
     result['vector_layers'] = vectorLayers
       .filter(isRecord)
       .map((layer) => layer['id'])
-      .filter((id) => isShortString(id))
+      .filter((id) => isId(id))
       .map((id) => ({ id }));
   }
   return result;
@@ -336,7 +358,10 @@ function sanitizeSource(value: unknown): JsonRecord | null {
   }
   if (typeof promoteId === 'string') {
     result['promoteId'] = promoteId;
-  } else if (isRecord(promoteId) && Object.values(promoteId).every((v) => typeof v === 'string')) {
+  } else if (
+    isPlainRecord(promoteId) &&
+    Object.values(promoteId).every((v) => typeof v === 'string')
+  ) {
     result['promoteId'] = { ...promoteId };
   }
   if (typeof volatile === 'boolean') result['volatile'] = volatile;
@@ -373,10 +398,14 @@ function sanitizeTransition(value: unknown): JsonRecord | undefined {
   return result;
 }
 
-/** Paint properties, with their `*-transition` values bounded like the style's own. */
-function sanitizePaint(paint: JsonRecord): JsonRecord {
+/**
+ * Paint properties, with their `*-transition` values bounded like the style's
+ * own; null if a property is named like a prototype member.
+ */
+function sanitizePaint(paint: JsonRecord): JsonRecord | null {
   const result: JsonRecord = {};
   for (const [key, value] of ownEntries(paint)) {
+    if (isPrototypeKey(key)) return null;
     if (key.endsWith('-transition')) {
       const transition = sanitizeTransition(value);
       if (transition) result[key] = transition;
@@ -391,7 +420,7 @@ function sanitizeLayer(value: unknown, sourceIds: ReadonlySet<string>): JsonReco
   if (!isRecord(value)) return null;
   const { id, type, source, minzoom, maxzoom, filter, layout, paint } = value;
   const sourceLayer = value['source-layer'];
-  if (!isShortString(id) || typeof type !== 'string' || !LAYER_TYPES.has(type)) return null;
+  if (!isId(id) || typeof type !== 'string' || !LAYER_TYPES.has(type)) return null;
 
   const layer: JsonRecord = { id, type };
   if (type !== 'background') {
@@ -399,7 +428,7 @@ function sanitizeLayer(value: unknown, sourceIds: ReadonlySet<string>): JsonReco
     layer['source'] = source;
   }
   if (sourceLayer !== undefined) {
-    if (!isShortString(sourceLayer)) return null;
+    if (!isId(sourceLayer)) return null;
     layer['source-layer'] = sourceLayer;
   }
   if (minzoom !== undefined) {
@@ -415,12 +444,13 @@ function sanitizeLayer(value: unknown, sourceIds: ReadonlySet<string>): JsonReco
     layer['filter'] = filter;
   }
   if (layout !== undefined) {
-    if (!isRecord(layout)) return null;
+    if (!isPlainRecord(layout)) return null;
     layer['layout'] = layout;
   }
   if (paint !== undefined) {
-    if (!isRecord(paint)) return null;
-    layer['paint'] = sanitizePaint(paint);
+    const cleanPaint = isRecord(paint) ? sanitizePaint(paint) : null;
+    if (!cleanPaint) return null;
+    layer['paint'] = cleanPaint;
   }
   return layer;
 }
@@ -431,7 +461,7 @@ function sanitizeSprite(value: unknown): unknown {
     return null;
   }
   const sprites = value.map((entry) =>
-    isRecord(entry) && isShortString(entry['id']) && isBasemapUrl(entry['url'])
+    isRecord(entry) && isId(entry['id']) && isBasemapUrl(entry['url'])
       ? { id: entry['id'], url: entry['url'] }
       : null
   );
@@ -448,9 +478,11 @@ function isLngLat(value: unknown): boolean {
  * A provider stylesheet with only what passes the checks above, or null if it
  * fails one: version 8, sources of type vector, raster or raster-dem on the
  * basemap hosts, sprite and glyphs there too, layers of the known types on
- * those sources, zoom levels within 0-24, counts within BASEMAP_LIMITS.
- * Out-of-range camera and transition values are dropped or bounded; terrain,
- * font faces and metadata are dropped.
+ * those sources, zoom levels within 0-24, counts within BASEMAP_LIMITS, ids
+ * and layer properties not named like Object.prototype members.
+ * Out-of-range camera and transition values are dropped or bounded, as are a
+ * light, sky or projection with such a property; terrain, font faces and
+ * metadata are dropped.
  */
 export function sanitizeStyle(value: unknown): JsonRecord | null {
   if (!isRecord(value) || value['version'] !== 8) return null;
@@ -462,7 +494,7 @@ export function sanitizeStyle(value: unknown): JsonRecord | null {
   const cleanSources: JsonRecord = {};
   for (const [id, source] of sourceEntries) {
     const clean = sanitizeSource(source);
-    if (!isShortString(id, 128) || !clean) return null;
+    if (!isId(id, 128) || !clean) return null;
     cleanSources[id] = clean;
   }
 
@@ -500,9 +532,9 @@ export function sanitizeStyle(value: unknown): JsonRecord | null {
   if (isFiniteNumber(pitch) && pitch >= 0 && pitch <= 85) style['pitch'] = pitch;
   const cleanTransition = sanitizeTransition(transition);
   if (cleanTransition) style['transition'] = cleanTransition;
-  if (isRecord(light)) style['light'] = light;
-  if (isRecord(sky)) style['sky'] = sky;
-  if (isRecord(projection)) style['projection'] = projection;
+  if (isPlainRecord(light)) style['light'] = light;
+  if (isPlainRecord(sky)) style['sky'] = sky;
+  if (isPlainRecord(projection)) style['projection'] = projection;
   return style;
 }
 

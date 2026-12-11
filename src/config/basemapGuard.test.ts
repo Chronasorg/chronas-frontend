@@ -233,7 +233,26 @@ describe('sanitizeTileJSON', () => {
     expect(sanitizeTileJSON(null)).toBeNull();
     expect(sanitizeTileJSON([PLANET_TILEJSON])).toBeNull();
   });
+
+  it('drops vector layer ids named like Object.prototype members', () => {
+    const vectorLayers = JSON.parse(
+      '[{"id":"water"},{"id":"__proto__"},{"id":"constructor"},{"id":"toString"}]'
+    ) as unknown;
+    expect(
+      sanitizeTileJSON({ ...PLANET_TILEJSON, vector_layers: vectorLayers })?.['vector_layers']
+    ).toEqual([{ id: 'water' }]);
+  });
 });
+
+/** Gives `record` an own property `key`, also for `__proto__`, as JSON.parse does. */
+function setOwn(record: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(record, key, {
+    value,
+    enumerable: true,
+    configurable: true,
+    writable: true,
+  });
+}
 
 describe('sanitizeStyle', () => {
   it('passes the provider stylesheets and our own unchanged (but for notes)', () => {
@@ -422,6 +441,101 @@ describe('sanitizeStyle', () => {
       'background-color': '#fff',
       'background-color-transition': { duration: BASEMAP_LIMITS.maxTransitionMs },
     });
+  });
+
+  it('refuses ids and layer properties named like Object.prototype members', () => {
+    const planet = { type: 'vector', url: 'https://tiles.openfreemap.org/planet' };
+    const layers = (s: Record<string, unknown>): unknown[] => s['layers'] as unknown[];
+    const cases: [string, (style: Record<string, unknown>) => void][] = [
+      [
+        'source __proto__',
+        (s) => {
+          setOwn(s['sources'] as Record<string, unknown>, '__proto__', planet);
+        },
+      ],
+      [
+        'source constructor',
+        (s) => {
+          setOwn(s['sources'] as Record<string, unknown>, 'constructor', planet);
+        },
+      ],
+      [
+        'layer constructor',
+        (s) => {
+          layers(s).push({ id: 'constructor', type: 'background' });
+        },
+      ],
+      [
+        'layer __proto__',
+        (s) => {
+          layers(s).push({ id: '__proto__', type: 'background' });
+        },
+      ],
+      [
+        'source layer toString',
+        (s) => {
+          layers(s).push({
+            id: 'x',
+            type: 'fill',
+            source: 'openmaptiles',
+            'source-layer': 'toString',
+          });
+        },
+      ],
+      [
+        'paint property __proto__',
+        (s) => {
+          layers(s).push({
+            id: 'x',
+            type: 'background',
+            paint: JSON.parse('{"__proto__":{"background-color":"#000"}}') as unknown,
+          });
+        },
+      ],
+      [
+        'layout property __proto__',
+        (s) => {
+          layers(s).push({
+            id: 'x',
+            type: 'background',
+            layout: JSON.parse('{"__proto__":{"visibility":"none"}}') as unknown,
+          });
+        },
+      ],
+      [
+        'sprite constructor',
+        (s) => {
+          s['sprite'] = [
+            { id: 'constructor', url: 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm' },
+          ];
+        },
+      ],
+    ];
+    for (const [name, change] of cases) {
+      const style = positron();
+      change(style);
+      expect(sanitizeStyle(style), name).toBeNull();
+    }
+  });
+
+  it('drops a promoteId, light, sky or projection with a property named like an Object.prototype member', () => {
+    const style = positron();
+    const sources = style['sources'] as Record<string, Record<string, unknown>>;
+    sources['openmaptiles']!['promoteId'] = JSON.parse('{"__proto__":"id"}') as unknown;
+    style['light'] = JSON.parse('{"__proto__":{"intensity":1}}') as unknown;
+    style['sky'] = { constructor: 1 };
+    style['projection'] = { type: 'globe', toString: 'x' };
+    const clean = sanitizeStyle(style);
+    const source = (clean?.['sources'] as Record<string, Record<string, unknown>>)['openmaptiles'];
+    expect(source).toBeDefined();
+    expect(source).not.toHaveProperty('promoteId');
+    for (const key of ['light', 'sky', 'projection']) {
+      expect(clean, key).not.toHaveProperty(key);
+    }
+
+    const plain = positron();
+    plain['projection'] = { type: 'globe' };
+    expect(sanitizeStyle(plain)?.['projection']).toEqual({ type: 'globe' });
   });
 
   it('reduces source attribution to text and credit links', () => {
