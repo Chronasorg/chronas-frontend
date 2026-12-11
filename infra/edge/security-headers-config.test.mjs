@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { POLICY_NAMES, cspString, policyConfig } from './security-headers-config.mjs';
+import {
+  POLICY_NAMES,
+  cspString,
+  policyConfig,
+  withResponseHeadersPolicy,
+} from './security-headers-config.mjs';
 
 const MODES = ['report-only', 'enforce'];
 const header = (config, name) =>
@@ -65,5 +70,38 @@ describe('policyConfig', () => {
 
   it('refuses an unknown mode', () => {
     expect(() => policyConfig('off')).toThrow(/report-only or enforce/);
+  });
+});
+
+describe('withResponseHeadersPolicy (restore)', () => {
+  // A distribution config as get-distribution-config returns it, trimmed.
+  const config = (policyId, errorResponses) => ({
+    Comment: 'chronas.org',
+    DefaultCacheBehavior: {
+      TargetOriginId: 'S3-chronas-frontend-new',
+      CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6',
+      ...(policyId ? { ResponseHeadersPolicyId: policyId } : {}),
+    },
+    CustomErrorResponses: errorResponses,
+  });
+  const before = { Quantity: 1, Items: [{ ErrorCode: 403, ErrorCachingMinTTL: 0 }] };
+  const now = { Quantity: 2, Items: [{ ErrorCode: 400, ErrorCachingMinTTL: 0 }, ...before.Items] };
+
+  it('puts back only the attached policy and keeps the rest of the config as it is now', () => {
+    const out = withResponseHeadersPolicy(config('enforce-id', now), config('report-id', before));
+    expect(out).toEqual(config('report-id', now));
+  });
+
+  it('removes the attachment when the snapshot had none', () => {
+    const out = withResponseHeadersPolicy(config('enforce-id', now), config(undefined, before));
+    expect(out.DefaultCacheBehavior).not.toHaveProperty('ResponseHeadersPolicyId');
+    expect(out.CustomErrorResponses).toEqual(now);
+  });
+
+  it('does not change its inputs', () => {
+    const current = config('enforce-id', now);
+    const copy = structuredClone(current);
+    withResponseHeadersPolicy(current, config('report-id', before));
+    expect(current).toEqual(copy);
   });
 });

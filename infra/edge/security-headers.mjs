@@ -15,9 +15,11 @@
  *
  * Before any change the script saves a snapshot to infra/backups/
  * (gitignored): the distribution config and the full config of every
- * chronas.org security headers policy. `restore` puts a snapshot back: first
- * the policies' contents, then the distribution (and with it the attached
- * policy). Uses the AWS CLI with the chronas-prod profile (CHRONAS_AWS_PROFILE
+ * chronas.org security headers policy. `restore` puts back what this script
+ * manages: first the policies' contents, then the policy attached to the
+ * default behavior. The rest of the distribution config (origins, cache
+ * policy, the error responses of distribution-hardening.mjs) stays as it is
+ * now. Uses the AWS CLI with the chronas-prod profile (CHRONAS_AWS_PROFILE
  * overrides it) and refuses any account but 937826731833.
  */
 import { execFileSync } from 'node:child_process';
@@ -31,6 +33,7 @@ import {
   LEGACY_POLICY_NAME,
   POLICY_NAMES,
   policyConfig,
+  withResponseHeadersPolicy,
 } from './security-headers-config.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -130,11 +133,18 @@ function updatePolicy(id, config) {
   );
 }
 
-// Reads the ETag just before writing: updating a policy that is attached to
-// the distribution changes the distribution's ETag too.
-function updateDistribution(distributionConfig) {
-  const { ETag } = aws(['cloudfront', 'get-distribution-config', '--id', DISTRIBUTION_ID]);
-  withTempJson(distributionConfig, (input) =>
+// Reads the config and its ETag just before writing (updating a policy that is
+// attached to the distribution changes the distribution's ETag too) and
+// changes only the attached response headers policy, so a change elsewhere in
+// the distribution since the snapshot stays.
+function attachPolicy(savedDistributionConfig) {
+  const { ETag, DistributionConfig: config } = aws([
+    'cloudfront',
+    'get-distribution-config',
+    '--id',
+    DISTRIBUTION_ID,
+  ]);
+  withTempJson(withResponseHeadersPolicy(config, savedDistributionConfig), (input) =>
     aws([
       'cloudfront',
       'update-distribution',
@@ -212,7 +222,7 @@ function applyMode(mode, { apply, confirm }) {
 
   if (behavior.ResponseHeadersPolicyId !== id) {
     behavior.ResponseHeadersPolicyId = id;
-    updateDistribution(saved.distribution.DistributionConfig);
+    attachPolicy(saved.distribution.DistributionConfig);
     console.log(`Attached policy ${id} to the default behavior of ${DISTRIBUTION_ID}`);
   }
   console.log('CloudFront deploys the change to its edge locations within a few minutes.');
@@ -241,6 +251,7 @@ function restore(backupFile, { apply, confirm }) {
     );
   }
   console.log(`Attached policy: ${attached(current) || 'none'} -> ${attached(target) || 'none'}`);
+  console.log('The rest of the distribution config stays as it is now.');
 
   if (!apply) {
     console.log(`\nDry run. To restore: --apply --confirm "${CONFIRM_RESTORE}"`);
@@ -253,8 +264,12 @@ function restore(backupFile, { apply, confirm }) {
     updatePolicy(id, writableConfig(config));
     console.log(`Restored policy ${id}`);
   }
-  updateDistribution(target.distribution.DistributionConfig);
-  console.log(`Restored the distribution config of ${DISTRIBUTION_ID}.`);
+  if (attached(current) !== attached(target)) {
+    attachPolicy(target.distribution.DistributionConfig);
+    console.log(
+      `Attached ${attached(target) || 'no policy'} to the default behavior of ${DISTRIBUTION_ID}.`
+    );
+  }
 }
 
 const args = parseArgs(process.argv.slice(2));

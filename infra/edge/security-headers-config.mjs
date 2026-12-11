@@ -126,3 +126,18 @@ export function policyConfig(mode) {
     CustomHeadersConfig: { Quantity: customHeaders.length, Items: customHeaders },
   };
 }
+
+/**
+ * The distribution config `current` with the response headers policy of the
+ * default behavior as it is in `saved` (removed if `saved` had none); all else
+ * stays as it is in `current`. restore uses it, so it puts back only what this
+ * script manages and leaves the rest of the distribution (the error responses
+ * of distribution-hardening.mjs, say) as it is now.
+ */
+export function withResponseHeadersPolicy(current, saved) {
+  const out = structuredClone(current);
+  const id = saved?.DefaultCacheBehavior?.ResponseHeadersPolicyId;
+  if (id) out.DefaultCacheBehavior.ResponseHeadersPolicyId = id;
+  else delete out.DefaultCacheBehavior.ResponseHeadersPolicyId;
+  return out;
+}
