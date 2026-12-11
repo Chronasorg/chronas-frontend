@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { diffLines, hasChanges, sortedJsonLines } from './diff.mjs';
 import {
   DISTRIBUTION_ID,
   LEGACY_POLICY_NAME,
@@ -170,6 +171,15 @@ function applyMode(mode, { apply, confirm }) {
     `Policy ${config.Name}: ${existing ? `update ${existing.id}` : 'create'} (CSP ${mode})`
   );
   console.log(JSON.stringify(config, null, 2));
+  if (existing) {
+    const lines = diffLines(sortedJsonLines(existing.config), sortedJsonLines(config));
+    console.log(
+      hasChanges(lines)
+        ? 'Changes to the live policy (keys sorted):'
+        : 'The live policy already has this config.'
+    );
+    if (hasChanges(lines)) for (const line of lines) console.log(`  ${line}`);
+  }
   console.log(
     `Default behavior of ${DISTRIBUTION_ID}: ${behavior.ResponseHeadersPolicyId || 'none'}` +
       (existing && behavior.ResponseHeadersPolicyId === existing.id

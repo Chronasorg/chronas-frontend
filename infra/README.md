@@ -11,7 +11,8 @@ these (`chronas-cdk` is retired).
 
 CloudFront `E2ZHTJ5XV3DHIV` (chronas.org, `*.chronas.org`) sends these headers
 through a response headers policy on the default behavior. Added 2026-11
-after the pentest (C2, C6).
+after the pentest (C2, C6); `Cross-Origin-Opener-Policy` 2026-12 after the
+retest.
 
 | Header                                        | Value                                                          |
 | --------------------------------------------- | -------------------------------------------------------------- |
@@ -21,6 +22,16 @@ after the pentest (C2, C6).
 | `X-Content-Type-Options`                      | `nosniff`                                                      |
 | `Referrer-Policy`                             | `strict-origin-when-cross-origin`                              |
 | `Permissions-Policy`                          | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` |
+| `Cross-Origin-Opener-Policy`                  | `same-origin`                                                  |
+
+`Cross-Origin-Opener-Policy: same-origin` gives a chronas.org page its own
+browsing context group: a page of another origin that opens it, or that it
+opens, gets no usable window reference to it. Nothing on the site needs one:
+links to other sites carry `rel="noopener"` (or `noreferrer`), sharing copies
+the link, and the app calls neither `window.open` nor `postMessage`. Links that
+the Wikipedia and YouTube frames open in a new tab still open, without an
+opener. A feature that needs a popup to talk back to chronas.org (a login or
+payment popup, say) needs `same-origin-allow-popups` first.
 
 There is one policy per mode: `chronas-frontend-security-headers-report-only`
 (the CSP is sent as `Content-Security-Policy-Report-Only`: the browser reports
@@ -30,7 +41,7 @@ updates that mode's policy and attaches it, so going back from enforce is
 `report-only --apply`.
 
 ```bash
-node infra/edge/security-headers.mjs enforce        # dry run: shows the policy
+node infra/edge/security-headers.mjs enforce        # dry run: the policy and its diff to the live one
 node infra/edge/security-headers.mjs enforce --apply --confirm "apply chronas.org security headers"
 node infra/edge/security-headers.mjs report-only --apply --confirm "apply chronas.org security headers"
 node infra/edge/security-headers.mjs restore infra/backups/<snapshot>.json --apply --confirm "restore chronas.org security headers"

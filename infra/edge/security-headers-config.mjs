@@ -11,6 +11,14 @@
  * attacker-controlled input reflected in the same compressed response. The
  * site is static files from S3 with no cookies, tokens or reflected input
  * (login was removed in 2026-11), so the risk is accepted.
+ *
+ * Cross-Origin-Opener-Policy: same-origin (2026-12 retest): a chronas.org page
+ * gets its own browsing context group, so a page of another origin that opens
+ * it, or that it opens, holds no usable window reference to it. Nothing on the
+ * site needs one: links to other sites carry rel="noopener" (or "noreferrer"),
+ * sharing copies the link to the clipboard, and the app calls neither
+ * window.open nor postMessage. Popups from the Wikipedia and YouTube frames
+ * still open, without an opener.
  */
 
 export const DISTRIBUTION_ID = 'E2ZHTJ5XV3DHIV';
@@ -85,6 +93,8 @@ export function policyConfig(mode) {
       Value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
       Override: true,
     },
+    // Not part of CloudFront's SecurityHeadersConfig, so a custom header.
+    { Header: 'Cross-Origin-Opener-Policy', Value: 'same-origin', Override: true },
   ];
   if (mode === 'report-only') {
     customHeaders.push({
