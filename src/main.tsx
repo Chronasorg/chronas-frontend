@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { AppErrorBoundary } from './components/global/ErrorBoundary';
 import './styles/global.css';
 // MapLibre GL CSS for map rendering (required by react-map-gl)
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -45,8 +46,11 @@ if (!rootElement) {
   );
 }
 
+// AppErrorBoundary: an error no other boundary catches shows a reload page, not a blank one
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>
 );
