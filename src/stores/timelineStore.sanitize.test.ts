@@ -40,7 +40,16 @@ describe('getEpicItemClassName', () => {
   });
 
   it('gives every other value the neutral class, never the value itself', () => {
-    for (const subtype of ['ew vis-selected', 'ew"><b', 'xx', '', '__proto__', 5, null, undefined]) {
+    for (const subtype of [
+      'ew vis-selected',
+      'ew"><b',
+      'xx',
+      '',
+      '__proto__',
+      5,
+      null,
+      undefined,
+    ]) {
       expect(getEpicItemClassName(subtype), String(subtype)).toBe(NEUTRAL_EPIC_ITEM_CLASS);
     }
   });
@@ -115,7 +124,18 @@ describe('fetchEpicCoordinates with malformed responses', () => {
         { geometry: { type: 'Point', coordinates: [10, 20] } },
         { geometry: { type: 'Point', coordinates: [10, 95] } },
         { geometry: { type: 'Point', coordinates: ['a', 'b'] } },
-        { geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 1], [0, 0]]] } },
+        {
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [0, 0],
+                [1, 1],
+                [0, 0],
+              ],
+            ],
+          },
+        },
         { geometry: null },
         null,
         { geometry: { type: 'Point', coordinates: [30, 40, 5] } },

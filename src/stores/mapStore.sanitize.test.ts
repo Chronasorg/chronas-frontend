@@ -75,7 +75,10 @@ describe('mapStore with malformed API data', () => {
         metadataResponse({
           provinces: {
             type: 'FeatureCollection',
-            features: [province('Athens'), { type: 'Feature', properties: { name: 'Bad' }, geometry: null }],
+            features: [
+              province('Athens'),
+              { type: 'Feature', properties: { name: 'Bad' }, geometry: null },
+            ],
           },
         })
       );
@@ -133,7 +136,9 @@ describe('mapStore with malformed API data', () => {
         { ...good, _id: 'p2', type: 'toString' },
       ]);
       await useMapStore.getState().loadMarkers(1066);
-      useMapStore.setState((state) => ({ markerFilters: { ...state.markerFilters, other: false } }));
+      useMapStore.setState((state) => ({
+        markerFilters: { ...state.markerFilters, other: false },
+      }));
       expect(useMapStore.getState().getFilteredMarkers()).toEqual([]);
     });
 
