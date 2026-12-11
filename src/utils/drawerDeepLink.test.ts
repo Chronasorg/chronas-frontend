@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { apiClient } from '../api/client';
 import { useMapStore, type AreaData, type EntityMetadata } from '../stores/mapStore';
 import { useTimelineStore } from '../stores/timelineStore';
 import { useUIStore, type DrawerContent } from '../stores/uiStore';
@@ -6,6 +7,7 @@ import type { Marker } from '../api/types';
 import {
   createPendingDeepLink,
   processDeepLink,
+  resetDeepLinkMarkers,
   resolveDeepLink,
   type PendingDeepLink,
 } from './drawerDeepLink';
@@ -25,6 +27,19 @@ const marker: Marker = {
   year: 1066,
   coo: [0.5, 50.9],
 };
+
+const otherMarker: Marker = {
+  _id: 'Battle_of_Stamford_Bridge',
+  name: 'Battle of Stamford Bridge',
+  type: 'b',
+  year: 1066,
+  coo: [-0.9, 54],
+};
+
+/** Lets the promises of a lookup settle. */
+function settle(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 function goTo(hash: string): void {
   window.history.replaceState({}, '', `${window.location.origin}/${hash}`);
@@ -57,7 +72,9 @@ describe('drawer deep links', () => {
       markersYear: null,
       isLoadingMarkers: false,
       provincesGeoJSON: null,
+      markerLimit: 5000,
     });
+    resetDeepLinkMarkers();
     useTimelineStore.setState({ selectedYear: 1000 });
     useUIStore.setState({ rightDrawerOpen: false, rightDrawerContent: null });
     openRightDrawer = vi.fn<(content: DrawerContent) => void>();
@@ -158,5 +175,98 @@ describe('drawer deep links', () => {
     loadAreaData();
     processDeepLink(ref, ref.current, openRightDrawer);
     expect(openRightDrawer).not.toHaveBeenCalled();
+  });
+});
+
+describe('marker links beyond the marker limit', () => {
+  let openRightDrawer: ReturnType<typeof vi.fn<(content: DrawerContent) => void>>;
+  let ref: { current: PendingDeepLink | null };
+  let get: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    // The visitor's markers: as many as their limit allows, without the linked one
+    useMapStore.setState({
+      markers: [otherMarker],
+      markersYear: 1000,
+      isLoadingMarkers: false,
+      markerLimit: 1,
+    });
+    resetDeepLinkMarkers();
+    useTimelineStore.setState({ selectedYear: 1000 });
+    useUIStore.setState({ rightDrawerOpen: false, rightDrawerContent: null });
+    openRightDrawer = vi.fn<(content: DrawerContent) => void>();
+    ref = { current: null };
+    get = vi.spyOn(apiClient, 'get');
+    goTo('#/?year=1000&type=marker&value=Battle_of_Hastings');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('are looked up in the year as the high detail level loads it', async () => {
+    get.mockResolvedValue([otherMarker, marker]);
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(openRightDrawer).not.toHaveBeenCalled();
+    expect(get).toHaveBeenCalledWith('/markers?year=1000&limit=10000');
+
+    await settle();
+    expect(openRightDrawer).toHaveBeenCalledWith({ type: 'marker', marker });
+    expect(ref.current).toBeNull();
+    expect(parseURLState()).toMatchObject({ type: 'marker', value: 'Battle_of_Hastings' });
+  });
+
+  it('open nothing if the year does not have the marker either', async () => {
+    get.mockResolvedValue([otherMarker]);
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    await settle();
+    expect(openRightDrawer).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#/?year=1000');
+  });
+
+  it('stay in the URL when the markers of the year can not be loaded', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    get.mockRejectedValue(new Error('offline'));
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    await settle();
+    expect(openRightDrawer).not.toHaveBeenCalled();
+    expect(ref.current).toBeNull();
+    expect(parseURLState()).toMatchObject({ type: 'marker', value: 'Battle_of_Hastings' });
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('load nothing when the loaded markers are all the year has', () => {
+    useMapStore.setState({ markerLimit: 5000 });
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(get).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#/?year=1000');
+  });
+
+  it('load nothing at the high detail level, which has loaded them all', () => {
+    useMapStore.setState({
+      markers: Array.from({ length: 3 }, () => otherMarker),
+      markerLimit: 10000,
+    });
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('do not open when another link replaced them meanwhile', async () => {
+    get.mockResolvedValue([otherMarker, marker]);
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    // Back or forward to another link before the markers arrive
+    goTo('#/?year=1000&type=area&value=Athens');
+    ref.current = pendingFor();
+    await settle();
+    expect(openRightDrawer).not.toHaveBeenCalled();
+  });
+
+  it('load the markers of a year once for repeated attempts', async () => {
+    get.mockResolvedValue([otherMarker, marker]);
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    processDeepLink(ref, ref.current, openRightDrawer);
+    await settle();
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(openRightDrawer).toHaveBeenCalledTimes(1);
   });
 });

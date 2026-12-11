@@ -231,6 +231,37 @@ test.describe('Drawer links', () => {
     await expectNoErrorPage(page, watch);
     expect(watch.outside).toEqual([]);
   });
+
+  test("a marker link beyond the visitor's marker limit opens the marker", async ({ page }) => {
+    // The low detail level (a phone) loads 2000 markers; the link was shared from
+    // the high level, which loads them all
+    const watch = await watchPage(page);
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'chs_ui_preferences',
+        JSON.stringify({ state: { detailLevel: 'low' }, version: 2 })
+      );
+    });
+    await mutateJson(page, /\/v1\/markers\?year=1789&limit=10000$/, (data: unknown[]) => {
+      data.push({
+        _id: 'Linked_marker',
+        name: 'Linked marker',
+        type: 'b',
+        year: 1789,
+        coo: [2.35, 48.85],
+      });
+      return data;
+    });
+    const lowResponse = page.waitForResponse((response) =>
+      response.url().endsWith('/v1/markers?year=1789&limit=2000')
+    );
+    await openMap(page, `${BASE_URL}/#/?year=1789&type=marker&value=Linked_marker`);
+    expect(((await (await lowResponse).json()) as unknown[]).length).toBe(2000);
+
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Linked marker');
+    expect(page.url()).toContain('type=marker&value=Linked_marker');
+    await expectNoErrorPage(page, watch);
+  });
 });
 
 // ---------------------------------------------------------------------------
