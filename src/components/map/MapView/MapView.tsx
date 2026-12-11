@@ -29,6 +29,7 @@ import { ProvinceTooltip } from '../ProvinceTooltip/ProvinceTooltip';
 import type { ProvinceFeatureProperties } from '../ProvinceTooltip/ProvinceTooltip.utils';
 import styles from './MapView.module.css';
 import { isSafeColor } from '../../../api/sanitize';
+import { guardBasemapRequest } from '../../../config/basemapGuard';
 import { createDictionary, getOwn } from '../../../utils/ownProperty';
 import {
   type MapExpression,
@@ -1401,6 +1402,10 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
    * Intercept glyph requests to serve locally-hosted fonts (Cinzel Regular,
    * Cairo, Noto Sans SC) that the basemap's glyph endpoint doesn't publish.
    * The PBF files live in public/fonts/{fontstack}/{range}.pbf.
+   *
+   * A provider's stylesheet or TileJSON goes through the checks in
+   * config/basemapGuard.ts (a protocol registered in mapWorker.ts) before
+   * MapLibre uses it.
    */
   const transformRequest = useCallback((url: string, resourceType?: string) => {
     if (resourceType === 'Glyphs') {
@@ -1417,7 +1422,9 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         return { url: local.url };
       }
     }
-    return { url };
+    // Provider stylesheets and TileJSON are loaded through checks (basemapGuard.ts)
+    const guarded = guardBasemapRequest(url, resourceType);
+    return { url: guarded ?? url };
   }, []);
 
   // Render WebGL not supported fallback
