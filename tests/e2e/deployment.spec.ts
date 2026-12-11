@@ -489,3 +489,43 @@ test.describe('Static asset deployment', () => {
     );
   });
 });
+
+// ---------------------------------------------------------------------------
+// Edge configuration (infra/edge/): response headers and error responses of
+// the CloudFront distribution. Only reads, plus requests CloudFront refuses.
+// ---------------------------------------------------------------------------
+
+test.describe('Edge configuration', () => {
+  const APP_MARKER = '<div id="root">';
+
+  test('sends Cross-Origin-Opener-Policy: same-origin', async ({ request }) => {
+    const response = await request.get(`${BASE_URL}/`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['cross-origin-opener-policy']).toBe('same-origin');
+  });
+
+  test('serves the app for an unknown path (the 404 rule)', async ({ request }) => {
+    const response = await request.get(`${BASE_URL}/edge-check-${crypto.randomUUID()}`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('text/html');
+    expect(await response.text()).toContain(APP_MARKER);
+  });
+
+  test('refuses other methods with 403 instead of serving the app', async ({ request }) => {
+    const origins = [...new Set([BASE_URL, BASE_URL.replace(/^https:/, 'http:')])];
+    for (const origin of origins) {
+      for (const method of ['POST', 'PUT', 'DELETE']) {
+        const response = await request.fetch(`${origin}/`, { method, maxRedirects: 0 });
+        expect(response.status(), `${method} ${origin}/`).toBe(403);
+        expect(await response.text(), `${method} ${origin}/`).not.toContain(APP_MARKER);
+      }
+    }
+  });
+
+  test('never lists the bucket', async ({ request }) => {
+    for (const target of ['/', '//', '/%2F', '/?list-type=2', '/?prefix=&delimiter=%2F']) {
+      const response = await request.get(`${BASE_URL}${target}`, { maxRedirects: 0 });
+      expect(await response.text(), target).not.toContain('ListBucketResult');
+    }
+  });
+});
