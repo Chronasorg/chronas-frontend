@@ -275,7 +275,8 @@ export function grantsListBucket(policy) {
     const actions = listOf(statement.Action).map((a) => String(a).toLowerCase());
     if (!actions.some((a) => a === 's3:listbucket' || a === 's3:*' || a === '*')) return false;
     if (!listOf(statement.Resource).some((r) => r === BUCKET_ARN || r === '*')) return false;
-    if (!listOf(statement.Principal?.Service).includes('cloudfront.amazonaws.com')) return false;
+    const services = listOf(statement.Principal?.Service);
+    if (!services.some((service) => service === 'cloudfront.amazonaws.com')) return false;
     const sourceArns = sourceArnsOf(statement);
     return sourceArns === undefined || sourceArns.includes(SOURCE_ARN);
   });
