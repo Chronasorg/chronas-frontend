@@ -55,10 +55,12 @@ function inRange(text: string | undefined, max: number): boolean {
 }
 
 /**
- * Whether `value` is a color MapLibre accepts in a paint property: hex,
- * `rgb()`/`rgba()` or `hsl()`/`hsla()` with values in range. A single color
- * MapLibre can't parse makes it refuse the whole `fill-color` expression,
- * which left every province of that layer without color.
+ * Whether `value` is a color of one of these forms, which MapLibre accepts in
+ * a paint property: hex, `rgb()`/`rgba()` or `hsl()`/`hsla()` with
+ * comma-separated values in range. MapLibre accepts more (named colors,
+ * space-separated values), which this refuses. A single color MapLibre can't
+ * parse makes it refuse the whole `fill-color` expression, which left every
+ * province of that layer without color.
  */
 export function isSafeColor(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 64) return false;
@@ -131,7 +133,7 @@ export interface MetadataDimensionOptions {
   hasParent?: boolean;
   /** Names in the UI language, by entity id (see sanitizeLocalizedNames) */
   localizedNames?: Readonly<Record<string, string>> | undefined;
-  /** Color for an entry whose color MapLibre could not draw */
+  /** Color for an entry whose color isSafeColor refuses */
   fallbackColor: string;
 }
 
