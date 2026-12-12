@@ -136,10 +136,12 @@ Why each part:
   path without a file extension to `/index.html`, CloudFront forwards no query
   strings to S3 (cache policy `CachingOptimized`, no origin request policy),
   S3 reads the other spellings of the root (`/.`, `/x/..`) as object keys, and
-  the bucket policy grants no `s3:ListBucket`. If the bucket policy still has
-  the listing statement an earlier version of this script could add
-  (`AllowCloudFrontServicePrincipalListBucket`), `harden` removes it. `verify`
-  checks the spellings of the root.
+  the bucket policy grants no `s3:ListBucket`. `harden` never writes the
+  bucket policy (the bucket is shared with chronas-api). It stops with an
+  error that names the statement `AllowCloudFrontServicePrincipalListBucket`,
+  which an earlier version of this script could add, or any other statement
+  that lets the distribution list the bucket. `verify` checks the spellings
+  of the root.
 - **Cost.** CloudFront Functions are free for the first 2,000,000 invocations
   a month (CloudFront's always-free tier), then $0.10 per million. The
   function runs once per viewer request, cached or not: chronas.org had
@@ -156,7 +158,10 @@ node infra/edge/distribution-hardening.mjs restore infra/backups/<snapshot>.json
 
 Unknown arguments are an error. `harden` first saves a snapshot to
 `infra/backups/`: the distribution config, the bucket policy and, if it
-exists, the function (both stages, with their code). With `--apply` it then:
+exists, the function (both stages, with their code). It reads the bucket
+policy only to save and check it: while the policy has a listing statement
+(above), `harden` stops with an error after the diff, also in a dry run.
+With `--apply` it then:
 
 1. creates the function, or updates its `DEVELOPMENT` stage (with the ETag of
    the snapshot), from `edge/viewer-request.js`;
@@ -172,8 +177,7 @@ exists, the function (both stages, with their code). With `--apply` it then:
    ETag. It stops if these settings changed since the snapshot; the rest of
    the config stays as it is (the response headers policy of
    `security-headers.mjs`, say);
-5. waits until CloudFront has deployed the change, removes the listing
-   statement from the bucket policy if it is there, and runs `verify`.
+5. waits until CloudFront has deployed the change and runs `verify`.
 
 Each step runs only when something differs, so a second `harden --apply`
 changes nothing. When only `viewer-request.js` has changed, it updates, tests

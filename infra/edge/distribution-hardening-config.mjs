@@ -27,11 +27,13 @@
  *   the origin sends Cache-Control max-age or s-maxage with them, which S3
  *   error responses don't.
  *
- * The bucket policy stays as it is: it grants no s3:ListBucket, so S3 answers
- * a missing file with 403. The listing statement an earlier version of this
- * script could add (LIST_BUCKET_SID) is removed if present.
- * api/statistics.json (written by chronas-api into the same bucket) has a
- * file extension and is served as before.
+ * The bucket policy stays as it is: harden reads it and saves it in the
+ * snapshot, but never writes it (the bucket is shared with chronas-api). It
+ * grants no s3:ListBucket, so S3 answers a missing file with 403, and harden
+ * refuses to run while a statement lets the distribution list the bucket
+ * (bucketPolicyProblems), such as LIST_BUCKET_SID of an earlier version of
+ * this script. api/statistics.json (written by chronas-api into the same
+ * bucket) has a file extension and is served as before.
  */
 import { canonical } from './diff.mjs';
 import { DISTRIBUTION_ID } from './security-headers-config.mjs';
@@ -72,7 +74,10 @@ export const CONFIGURABLE_ERROR_CODES = [400, 403, 404, 405, 414, 416, 500, 501,
 /** ErrorCachingMinTTL of a code without an entry. */
 export const DEFAULT_ERROR_CACHING_MIN_TTL = 10;
 
-/** The listing statement of an earlier version of this script; the target policy has none. */
+/**
+ * The listing statement an earlier version of this script could add; harden
+ * refuses to run while the bucket policy has it.
+ */
 export const LIST_BUCKET_SID = 'AllowCloudFrontServicePrincipalListBucket';
 
 /**
@@ -277,6 +282,28 @@ export function grantsListBucket(policy) {
 }
 
 /**
+ * Why harden must not run with this bucket policy, or []. harden never writes
+ * the bucket policy (the bucket is shared with chronas-api), and its target
+ * lets the distribution only read objects. So each statement that lets the
+ * distribution list the bucket, or that has the Sid of the listing statement
+ * an earlier version of this script could add (LIST_BUCKET_SID), is a
+ * problem, named by its Sid.
+ */
+export function bucketPolicyProblems(policy) {
+  return statementsOf(policy)
+    .filter(
+      (statement) =>
+        statement.Sid === LIST_BUCKET_SID || grantsListBucket({ Statement: [statement] })
+    )
+    .map((statement) => {
+      const name = statement.Sid
+        ? `the listing statement ${statement.Sid}`
+        : 'a listing statement without a Sid';
+      return `the bucket policy of ${BUCKET} has ${name}; harden doesn't write the bucket policy, so it runs only once that statement is gone`;
+    });
+}
+
+/**
  * Why these settings must not be applied with this bucket policy, or []:
  *
  * - More methods than GET and HEAD need the function on the viewer request:
@@ -304,28 +331,14 @@ export function targetProblems(settings, policy, functionArn = FUNCTION_ARN) {
   return problems;
 }
 
-// ---------------------------------------------------------------------------
-// The bucket policy
-// ---------------------------------------------------------------------------
-
 /**
- * The target bucket policy: the policy as it is, without the listing
- * statement of an earlier version of this script.
+ * The target check of harden: why it must not apply these settings with this
+ * bucket policy, or []. The problems of bucketPolicyProblems, then those of
+ * targetProblems. restore checks only targetProblems: a rollback doesn't
+ * depend on a listing statement and shouldn't wait for it.
  */
-export function renderBucketPolicy(current) {
-  if (!statementsOf(current).some((s) => s.Sid === LIST_BUCKET_SID))
-    return structuredClone(current ?? null);
-  return {
-    ...structuredClone(current),
-    Statement: statementsOf(current)
-      .filter((s) => s.Sid !== LIST_BUCKET_SID)
-      .map((s) => structuredClone(s)),
-  };
-}
-
-/** A bucket policy as diffable lines. */
-export function policyLines(policy) {
-  return policy ? JSON.stringify(policy, null, 2).split('\n') : ['(no bucket policy)'];
+export function hardenProblems(settings, policy, functionArn = FUNCTION_ARN) {
+  return [...bucketPolicyProblems(policy), ...targetProblems(settings, policy, functionArn)];
 }
 
 // ---------------------------------------------------------------------------
@@ -365,19 +378,11 @@ export function functionState(saved, code) {
  * 2. The settings of the distribution, in one update, then wait until
  *    CloudFront has deployed them. When only the function changes (it is
  *    already on the viewer request, so publishing deploys it), just the wait.
- * 3. The bucket policy (only a leftover listing statement goes), after the
- *    distribution: once every edge runs the function, the app no longer
- *    depends on how S3 answers a missing key.
  *
- * restore passes no functionState: it leaves the function alone.
+ * No step writes the bucket policy. restore passes no functionState: it
+ * leaves the function alone.
  */
-export function planSteps({
-  functionState: fn,
-  currentSettings,
-  targetSettings,
-  currentPolicy,
-  targetPolicy,
-}) {
+export function planSteps({ functionState: fn, currentSettings, targetSettings }) {
   const steps = [];
   if (fn && !fn.liveCurrent) {
     if (!fn.exists) steps.push('create-function');
@@ -386,7 +391,6 @@ export function planSteps({
   }
   if (!sameSettings(currentSettings, targetSettings)) steps.push('distribution', 'wait');
   else if (steps.includes('publish-function')) steps.push('wait');
-  if (canonical(currentPolicy) !== canonical(targetPolicy)) steps.push('policy');
   return steps;
 }
 

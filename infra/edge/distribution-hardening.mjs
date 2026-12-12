@@ -15,9 +15,10 @@
  * harden first saves a snapshot to infra/backups/ (gitignored): the
  * distribution config, the bucket policy and, if it exists, the function
  * (both stages, with their code). It shows what would change: the function,
- * the allowed methods, the function association, the error responses and the
- * bucket policy (from which only the listing statement of an earlier version
- * of this script goes). With --apply it creates the function or updates its
+ * the allowed methods, the function association and the error responses. It
+ * never writes the bucket policy (the bucket is shared with chronas-api) and
+ * refuses to run while the policy lets the distribution list the bucket
+ * (hardenProblems). With --apply it creates the function or updates its
  * DEVELOPMENT stage, runs FUNCTION_TESTS through CloudFront (test-function)
  * and stops if a result differs, publishes it to LIVE, changes the three
  * settings in one update-distribution (with the ETag read right before; it
@@ -72,6 +73,7 @@ import {
   functionNotLiveProblems,
   functionPlanLines,
   functionState,
+  hardenProblems,
   httpsRedirectProblem,
   listingProblem,
   managedSettings,
@@ -80,9 +82,7 @@ import {
   missingFiles,
   parseArgs,
   planSteps,
-  policyLines,
   rangeIgnoredProblem,
-  renderBucketPolicy,
   renderSettings,
   runsFunction,
   sameSettings,
@@ -92,7 +92,7 @@ import {
   testResultProblem,
   withSettings,
 } from './distribution-hardening-config.mjs';
-import { canonical, diffLines, hasChanges } from './diff.mjs';
+import { diffLines, hasChanges } from './diff.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BACKUP_DIR = process.env.EDGE_BACKUP_DIR || path.join(HERE, '..', 'backups');
@@ -219,27 +219,6 @@ function snapshot() {
   };
   fs.writeFileSync(file, JSON.stringify(saved, null, 2));
   return { ...saved, file };
-}
-
-// Reads the policy again right before writing and stops if it changed since
-// the snapshot: the bucket is shared with chronas-api.
-function writeBucketPolicy(expected, policy) {
-  if (canonical(readBucketPolicy()) !== canonical(expected))
-    throw new Error(`the bucket policy of ${BUCKET} changed since the snapshot; run again`);
-  jsonParam(policy, (input) =>
-    aws([
-      's3api',
-      'put-bucket-policy',
-      '--bucket',
-      BUCKET,
-      '--expected-bucket-owner',
-      ACCOUNT,
-      '--region',
-      REGION,
-      '--policy',
-      input,
-    ])
-  );
 }
 
 // Changes only the allowed methods, the function associations and the error
@@ -547,31 +526,20 @@ async function harden({ apply, confirm }) {
       diffLines(fn.live.code.split('\n'), CODE.split('\n'))
     );
 
-  const current = {
-    settings: managedSettings(saved.distribution.DistributionConfig),
-    policy: saved.bucketPolicy,
-  };
-  const target = {
-    settings: renderSettings(current.settings),
-    policy: renderBucketPolicy(saved.bucketPolicy),
-  };
+  const currentSettings = managedSettings(saved.distribution.DistributionConfig);
+  const targetSettings = renderSettings(currentSettings);
   printDiff(
     `Default behavior and error responses of ${DISTRIBUTION_ID}`,
-    settingsDiff(current.settings, target.settings)
+    settingsDiff(currentSettings, targetSettings)
   );
-  printDiff(
-    `Bucket policy of ${BUCKET}`,
-    diffLines(policyLines(current.policy), policyLines(target.policy))
-  );
+  console.log(`\nBucket policy of ${BUCKET}: saved in the snapshot; harden doesn't change it.`);
 
-  const problems = targetProblems(target.settings, target.policy);
+  const problems = hardenProblems(targetSettings, saved.bucketPolicy);
   if (problems.length > 0) throw new Error(`refusing this target: ${problems.join('; ')}`);
   const steps = planSteps({
     functionState: functionState(fn, CODE),
-    currentSettings: current.settings,
-    targetSettings: target.settings,
-    currentPolicy: current.policy,
-    targetPolicy: target.policy,
+    currentSettings,
+    targetSettings,
   });
   if (steps.length === 0) {
     console.log('\nNothing to change.');
@@ -604,15 +572,12 @@ async function harden({ apply, confirm }) {
       publishFunction(etag);
       console.log(`Published ${FUNCTION_NAME} to LIVE`);
     } else if (step === 'distribution') {
-      writeSettings(current.settings, target.settings);
+      writeSettings(currentSettings, targetSettings);
       console.log(
         `Updated the allowed methods, the function association and the error responses of ${DISTRIBUTION_ID}`
       );
     } else if (step === 'wait') {
       waitForDeployment();
-    } else if (step === 'policy') {
-      writeBucketPolicy(current.policy, target.policy);
-      console.log(`Removed the listing statement from the bucket policy of ${BUCKET}`);
     }
   }
 

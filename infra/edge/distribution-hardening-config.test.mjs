@@ -22,6 +22,7 @@ import {
   appPaths,
   assetPaths,
   bodyRefusedProblem,
+  bucketPolicyProblems,
   compressedProblem,
   confirmPhrase,
   coopProblem,
@@ -33,6 +34,7 @@ import {
   functionPlanLines,
   functionState,
   grantsListBucket,
+  hardenProblems,
   httpsRedirectProblem,
   listingProblem,
   looksLikeListing,
@@ -44,9 +46,7 @@ import {
   normalizeMethods,
   parseArgs,
   planSteps,
-  policyLines,
   rangeIgnoredProblem,
-  renderBucketPolicy,
   renderSettings,
   runsFunction,
   sameSettings,
@@ -54,12 +54,11 @@ import {
   settingsDiff,
   settingsDriftProblems,
   stageIsCurrent,
-  statementsOf,
   targetProblems,
   testResultProblem,
   withSettings,
 } from './distribution-hardening-config.mjs';
-import { diffLines, hasChanges } from './diff.mjs';
+import { hasChanges } from './diff.mjs';
 
 // The state of E2ZHTJ5XV3DHIV and chronas-frontend-new before the change
 // (read 2026-12-12), as the CLI returns it.
@@ -371,44 +370,89 @@ describe('targetProblems', () => {
   });
 });
 
-describe('renderBucketPolicy', () => {
-  it('leaves the live bucket policy as it is', () => {
-    expect(renderBucketPolicy(LIVE_POLICY)).toEqual(LIVE_POLICY);
-    expect(
-      hasChanges(diffLines(policyLines(LIVE_POLICY), policyLines(renderBucketPolicy(LIVE_POLICY))))
-    ).toBe(false);
+describe('bucketPolicyProblems (harden reads the bucket policy, never writes it)', () => {
+  const LISTING_PROBLEM =
+    "the bucket policy of chronas-frontend-new has the listing statement AllowCloudFrontServicePrincipalListBucket; harden doesn't write the bucket policy, so it runs only once that statement is gone";
+
+  it('accepts the production policy: one s3:GetObject statement for this distribution', () => {
+    expect(bucketPolicyProblems(LIVE_POLICY)).toEqual([]);
     expect(grantsListBucket(LIVE_POLICY)).toBe(false);
+    // The same statement as a single object, and next to a statement for another service.
+    const single = { ...LIVE_POLICY, Statement: LIVE_POLICY.Statement[0] };
+    expect(bucketPolicyProblems(single)).toEqual([]);
+    const shared = { ...LIVE_POLICY, Statement: [FOREIGN_STATEMENT, ...LIVE_POLICY.Statement] };
+    expect(bucketPolicyProblems(shared)).toEqual([]);
+    expect(bucketPolicyProblems(null)).toEqual([]);
   });
 
-  it('removes the listing statement of the earlier listing mode and keeps all others in place', () => {
-    const shared = {
-      ...LISTING_POLICY,
-      Statement: [FOREIGN_STATEMENT, ...LISTING_POLICY.Statement],
+  it('names the listing statement of the earlier listing mode, wherever it is', () => {
+    expect(bucketPolicyProblems(LISTING_POLICY)).toEqual([LISTING_PROBLEM]);
+    const first = {
+      ...LIVE_POLICY,
+      Statement: [LISTING_STATEMENT, FOREIGN_STATEMENT, ...LIVE_POLICY.Statement],
     };
-    const out = renderBucketPolicy(shared);
-    expect(statementsOf(out).map((s) => s.Sid)).toEqual([
-      'SomethingElse',
-      'AllowCloudFrontServicePrincipal',
+    expect(bucketPolicyProblems(first)).toEqual([LISTING_PROBLEM]);
+    expect(bucketPolicyProblems({ ...LIVE_POLICY, Statement: LISTING_STATEMENT })).toEqual([
+      LISTING_PROBLEM,
     ]);
-    expect(statementsOf(out)[0]).toEqual(FOREIGN_STATEMENT);
-    expect(grantsListBucket(out)).toBe(false);
-    expect(out.Version).toBe('2012-10-17');
-    const lines = diffLines(
-      policyLines(LISTING_POLICY),
-      policyLines(renderBucketPolicy(LISTING_POLICY))
-    );
-    expect(lines.filter((l) => l.startsWith('+ '))).toEqual([]);
-    expect(lines.some((l) => l.startsWith('- ') && l.includes('s3:ListBucket'))).toBe(true);
+    // By its Sid, also once it no longer grants s3:ListBucket.
+    const edited = { ...LISTING_STATEMENT, Action: 's3:GetObject', Resource: `${BUCKET_ARN}/*` };
+    expect(bucketPolicyProblems({ Statement: [edited] })).toEqual([LISTING_PROBLEM]);
   });
 
-  it('does not change its input, and handles a single statement object or no policy', () => {
-    const before = structuredClone(LISTING_POLICY);
-    renderBucketPolicy(LISTING_POLICY);
-    expect(LISTING_POLICY).toEqual(before);
-    const single = { Version: '2012-10-17', Statement: LIVE_POLICY.Statement[0] };
-    expect(renderBucketPolicy(single)).toEqual(single);
-    expect(renderBucketPolicy(null)).toBeNull();
-    expect(policyLines(null)).toEqual(['(no bucket policy)']);
+  it('names any other statement that lets the distribution list the bucket', () => {
+    const other = { ...LISTING_STATEMENT, Sid: 'Other', Action: ['s3:GetObject', 's3:ListBucket'] };
+    expect(bucketPolicyProblems({ Statement: [...LIVE_POLICY.Statement, other] })).toEqual([
+      expect.stringContaining('has the listing statement Other;'),
+    ]);
+    const unnamed = structuredClone(LISTING_STATEMENT);
+    delete unnamed.Sid;
+    expect(bucketPolicyProblems({ Statement: [unnamed] })).toEqual([
+      expect.stringContaining('has a listing statement without a Sid;'),
+    ]);
+    // Not a Deny, nor a listing for another distribution or another service.
+    for (const change of [
+      { Effect: 'Deny' },
+      {
+        Condition: {
+          StringEquals: {
+            'AWS:SourceArn': 'arn:aws:cloudfront::937826731833:distribution/EOTHER',
+          },
+        },
+      },
+      { Principal: { Service: 'logging.s3.amazonaws.com' } },
+    ])
+      expect(
+        bucketPolicyProblems({ Statement: [{ ...LISTING_STATEMENT, Sid: 'Other', ...change }] })
+      ).toEqual([]);
+  });
+});
+
+describe('hardenProblems (the target check of harden)', () => {
+  it('accepts the target with the production bucket policy', () => {
+    expect(hardenProblems(TARGET, LIVE_POLICY)).toEqual([]);
+  });
+
+  it('refuses the target while the bucket policy has the listing statement, and names it', () => {
+    expect(hardenProblems(TARGET, LISTING_POLICY)).toEqual([
+      expect.stringContaining('the listing statement AllowCloudFrontServicePrincipalListBucket'),
+    ]);
+    // The check of restore (targetProblems) doesn't depend on the statement.
+    expect(targetProblems(TARGET, LISTING_POLICY)).toEqual([]);
+  });
+
+  it('refuses what targetProblems refuses, after the bucket policy problems', () => {
+    const noFunction = { ...TARGET, FunctionAssociations: { Quantity: 0 } };
+    expect(hardenProblems(noFunction, LIVE_POLICY)).toEqual(
+      targetProblems(noFunction, LIVE_POLICY)
+    );
+    expect(hardenProblems(noFunction, LIVE_POLICY).join()).toMatch(
+      /without the viewer-request function/
+    );
+    expect(hardenProblems(noFunction, LISTING_POLICY)).toEqual([
+      ...bucketPolicyProblems(LISTING_POLICY),
+      ...targetProblems(noFunction, LISTING_POLICY),
+    ]);
   });
 });
 
@@ -466,8 +510,6 @@ describe('the function and the plan', () => {
       functionState: functionState(none, CODE),
       currentSettings: LIVE_SETTINGS,
       targetSettings: TARGET,
-      currentPolicy: LIVE_POLICY,
-      targetPolicy: renderBucketPolicy(LIVE_POLICY),
     });
     expect(steps).toEqual([
       'create-function',
@@ -488,8 +530,6 @@ describe('the function and the plan', () => {
         functionState: functionState(current, CODE),
         currentSettings: TARGET_AS_READ,
         targetSettings: renderSettings(TARGET_AS_READ),
-        currentPolicy: JSON.parse(JSON.stringify(LIVE_POLICY)),
-        targetPolicy: renderBucketPolicy(LIVE_POLICY),
       })
     ).toEqual([]);
     expect(functionPlanLines(current, CODE)).toEqual([
@@ -505,8 +545,6 @@ describe('the function and the plan', () => {
         functionState: functionState(changed, CODE),
         currentSettings: TARGET,
         targetSettings: TARGET,
-        currentPolicy: LIVE_POLICY,
-        targetPolicy: LIVE_POLICY,
       })
     ).toEqual(['update-function', 'test-function', 'publish-function', 'wait']);
     expect(functionPlanLines(changed, CODE)[0]).toMatch(/differs .* -> update/);
@@ -519,8 +557,6 @@ describe('the function and the plan', () => {
         functionState: functionState(unpublished, CODE),
         currentSettings: LIVE_SETTINGS,
         targetSettings: TARGET,
-        currentPolicy: LIVE_POLICY,
-        targetPolicy: LIVE_POLICY,
       })
     ).toEqual(['test-function', 'publish-function', 'distribution', 'wait']);
   });
@@ -537,23 +573,23 @@ describe('the function and the plan', () => {
         functionState: functionState(edited, CODE),
         currentSettings: TARGET,
         targetSettings: TARGET,
-        currentPolicy: LIVE_POLICY,
-        targetPolicy: LIVE_POLICY,
       })
     ).toEqual([]);
     expect(functionPlanLines(edited, CODE)[0]).toMatch(/left as it is/);
   });
 
-  it('removes a leftover listing statement last, after the distribution', () => {
+  it('never plans a bucket policy step, whatever the policy', () => {
+    // currentPolicy and targetPolicy are what an earlier version planned its
+    // bucket policy step from; planSteps takes neither.
     expect(
       planSteps({
         functionState: functionState(current, CODE),
         currentSettings: LIVE_SETTINGS,
         targetSettings: TARGET,
         currentPolicy: LISTING_POLICY,
-        targetPolicy: renderBucketPolicy(LISTING_POLICY),
+        targetPolicy: LIVE_POLICY,
       })
-    ).toEqual(['distribution', 'wait', 'policy']);
+    ).toEqual(['distribution', 'wait']);
   });
 
   it('restore (no functionState): only the distribution, then wait', () => {
@@ -561,8 +597,6 @@ describe('the function and the plan', () => {
       planSteps({
         currentSettings: TARGET,
         targetSettings: LIVE_SETTINGS,
-        currentPolicy: null,
-        targetPolicy: null,
       })
     ).toEqual(['distribution', 'wait']);
   });
