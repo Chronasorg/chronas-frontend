@@ -85,8 +85,8 @@ Added 2026-12 after the retest. A CloudFront Function,
 of `E2ZHTJ5XV3DHIV`, together with three settings of the distribution that
 only work with it: the allowed methods, the function association and the
 error responses. The target is rendered from
-`edge/distribution-hardening-config.mjs`; until `harden --apply` has run,
-`verify` reports the parts below that aren't live yet.
+`edge/distribution-hardening-config.mjs`. Live since 2026-12-12 (`harden
+--apply`); `verify` checks every row below.
 
 | Request                                                              | Answer                                                  |
 | -------------------------------------------------------------------- | ------------------------------------------------------- |
