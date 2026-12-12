@@ -7,6 +7,7 @@
  */
 
 import type { ViewportState } from '../stores/mapStore';
+import { getForeignSearch } from './urlStateUtils';
 
 /**
  * Precision for coordinate formatting (6 decimal places = ~0.1m accuracy)
@@ -149,8 +150,13 @@ export function updateQueryStringParameter(key: string, value: string | null): v
     const paramsString = params.toString();
     const newHash = paramsString ? `#${path}?${paramsString}` : `#${path}`;
     
-    // Update URL without reload using History API
-    window.history.replaceState({}, '', `${window.location.pathname}${newHash}`);
+    // Update URL without reload using History API. Parameters of others in front
+    // of the hash (utm_source, gclid) stay where they are, see getForeignSearch.
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${getForeignSearch()}${newHash}`
+    );
   } else {
     // Regular URL handling
     const url = new URL(window.location.href);

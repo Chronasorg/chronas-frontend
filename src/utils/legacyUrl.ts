@@ -9,7 +9,13 @@
  * This app keeps its state behind the hash (`/#/?year=1789&…`), calls the
  * parameters `pos` and `color`, and has no language parameter. Such links are
  * still on other sites, so they are translated once on startup (issue #83).
+ *
+ * Only the parameters of the two apps are translated. Others in front of the
+ * hash (`utm_source`, `gclid`) stay there: Google Analytics reads them from the
+ * query string, and it starts after this translation.
  */
+
+import { getForeignSearch, isAppParam } from './urlStateUtils';
 
 /** Legacy parameter name → the name this app reads. The values have the same format. */
 const RENAMED_PARAMS: Record<string, string> = {
@@ -70,9 +76,9 @@ function renameLegacyParams(params: URLSearchParams): boolean {
  *
  * - `position` becomes `pos`, `fill` becomes `color`, and `locale` is removed
  *   (see `getLegacyLocaleParam`).
- * - With a hash route, a query string in front of the hash moves behind it:
- *   the app writes its state there and would otherwise drop those parameters
- *   with its first URL update. The route itself is left to the router.
+ * - With a hash route, the app's parameters in front of the hash move behind
+ *   it: the app reads and writes its state there. Parameters of others stay in
+ *   front of the hash. The route itself is left to the router.
  * - Without a hash the parameters stay where they are (`/?year=1000`).
  *
  * @returns the new path, query and hash, or null if the URL needs no change
@@ -87,12 +93,11 @@ export function translateLegacyUrl({ pathname, search, hash }: UrlParts): string
   }
 
   const { route, params } = splitHash(hash);
-  // Not `searchParams.size`: Safari before 17 does not have it
-  const hasSearchParams = searchParams.toString() !== '';
+  const appKeys = [...new Set(searchParams.keys())].filter(isAppParam);
 
   // The initial year is read from the query in front of the hash first
   // (timelineStore), so those parameters win over the ones behind it.
-  for (const key of new Set(searchParams.keys())) {
+  for (const key of appKeys) {
     params.delete(key);
     for (const value of searchParams.getAll(key)) {
       params.append(key, value);
@@ -100,10 +105,10 @@ export function translateLegacyUrl({ pathname, search, hash }: UrlParts): string
   }
 
   const renamed = renameLegacyParams(params);
-  if (!hasSearchParams && !renamed) return null;
+  if (appKeys.length === 0 && !renamed) return null;
 
   const query = params.toString();
-  return `${pathname}${route}${query ? `?${query}` : ''}`;
+  return `${pathname}${getForeignSearch(search)}${route}${query ? `?${query}` : ''}`;
 }
 
 /**
