@@ -91,7 +91,7 @@ test.describe('Deployment Verification', () => {
       waitUntil: 'networkidle',
     });
     
-    // Should still return 200 (CloudFront serves index.html for 404s)
+    // 200 with the app: the hash isn't sent to the server, so this requests /
     expect(response?.status()).toBe(200);
     
     // Wait for React to hydrate and show the app (redirects to home)
