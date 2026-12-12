@@ -57,6 +57,7 @@ import {
   targetProblems,
   testResultProblem,
   withSettings,
+  writableErrorResponses,
 } from './distribution-hardening-config.mjs';
 import { hasChanges } from './diff.mjs';
 
@@ -304,6 +305,30 @@ describe('withSettings', () => {
     expect(out.DefaultCacheBehavior.ResponseHeadersPolicyId).toBe(
       'e6dcb973-2d94-445a-bd03-3add35a7248c'
     );
+  });
+
+  it('writes "" for the page fields of an entry without a page, as update-distribution needs', () => {
+    const { CustomErrorResponses: written } = withSettings(LIVE_CONFIG, TARGET);
+    expect(written.Quantity).toBe(CONFIGURABLE_ERROR_CODES.length);
+    expect(written.Items).toEqual(
+      CONFIGURABLE_ERROR_CODES.map((code) => ({
+        ErrorCode: code,
+        ResponsePagePath: '',
+        ResponseCode: '',
+        ErrorCachingMinTTL: 0,
+      }))
+    );
+    expect(writableErrorResponses(TARGET_AS_READ.CustomErrorResponses)).toEqual(written);
+  });
+
+  it('writes an entry with a page as it is', () => {
+    const out = withSettings(withSettings(LIVE_CONFIG, TARGET), LIVE_SETTINGS);
+    expect(out.CustomErrorResponses).toEqual(LIVE_CONFIG.CustomErrorResponses);
+    const noTtl = {
+      Quantity: 1,
+      Items: [{ ErrorCode: 404, ResponsePagePath: '/index.html', ResponseCode: '200' }],
+    };
+    expect(writableErrorResponses(noTtl)).toEqual(noTtl);
   });
 
   it('writes an empty list without Items, as CloudFront returns it', () => {

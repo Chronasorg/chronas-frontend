@@ -155,8 +155,8 @@ export function normalizeAssociations(value) {
 
 /**
  * CustomErrorResponses in one shape, sorted by code: CloudFront returns the
- * fields an entry doesn't use as "" (ResponsePagePath, ResponseCode), and the
- * API doesn't need them, so they are dropped. The result can be written back.
+ * fields an entry doesn't use as "" (ResponsePagePath, ResponseCode), so they
+ * are dropped for comparing. Writing needs them back: see writableErrorResponses.
  */
 export function normalizeErrorResponses(value) {
   const items = (value?.Items ?? [])
@@ -219,6 +219,25 @@ function writableList({ Quantity, Items }) {
 }
 
 /**
+ * CustomErrorResponses as update-distribution takes them: an entry without a
+ * page has ResponsePagePath and ResponseCode as "", as CloudFront returns it.
+ * Without the two fields, update-distribution refuses the list (IllegalUpdate:
+ * "The specified list of custom error responses does not exist or is not
+ * valid"), though create-distribution takes it (tried on 2026-12-12).
+ */
+export function writableErrorResponses(errorResponses) {
+  const { Quantity, Items } = normalizeErrorResponses(errorResponses);
+  return writableList({
+    Quantity,
+    Items: Items.map((item) => ({
+      ...item,
+      ResponsePagePath: item.ResponsePagePath ?? '',
+      ResponseCode: item.ResponseCode ?? '',
+    })),
+  });
+}
+
+/**
  * The distribution config `config` with these settings; everything else stays
  * as it is. The result can be sent to update-distribution.
  */
@@ -227,7 +246,7 @@ export function withSettings(config, settings) {
   const s = normalizeSettings(settings);
   out.DefaultCacheBehavior.AllowedMethods = s.AllowedMethods;
   out.DefaultCacheBehavior.FunctionAssociations = writableList(s.FunctionAssociations);
-  out.CustomErrorResponses = writableList(s.CustomErrorResponses);
+  out.CustomErrorResponses = writableErrorResponses(s.CustomErrorResponses);
   return out;
 }
 
