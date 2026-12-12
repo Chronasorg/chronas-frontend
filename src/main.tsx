@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { AppErrorBoundary } from './components/global/ErrorBoundary';
+import { collapseLeadingSlashes } from './utils/historyUrl';
 import './styles/global.css';
 // MapLibre GL CSS for map rendering (required by react-map-gl)
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -11,6 +13,10 @@ import { useMapStore } from './stores/mapStore';
 import { DETAIL_LEVEL_PRESETS, detectDetailLevel } from './utils/detailLevelUtils';
 import { registerMapWorker } from './config/mapWorker';
 import { initGoogleAnalytics } from './analytics/googleAnalytics';
+
+// A path that starts with `//` names another host when the address is written
+// relative to it: give it a single slash before anything writes the address.
+collapseLeadingSlashes();
 
 // Must run before any Map is constructed: MapLibre caches its worker pool globally.
 // No RTL text plugin is registered — MapLibre >= 6.9 shapes Arabic and Hebrew
@@ -45,8 +51,11 @@ if (!rootElement) {
   );
 }
 
+// AppErrorBoundary: an error no other boundary catches shows a reload page, not a blank one
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>
 );

@@ -12,6 +12,7 @@ import { LoadingBar } from '../global/LoadingBar';
 import { AnnouncementBanner } from '../global/AnnouncementBanner/AnnouncementBanner';
 import { InfoDialog } from '../global/InfoDialog/InfoDialog';
 import { SupportDialog } from '../global/SupportDialog/SupportDialog';
+import { SectionErrorBoundary } from '../global/ErrorBoundary';
 import { useUIStore } from '../../stores/uiStore';
 import { useNavigationStore } from '../../stores/navigationStore';
 import { clearURLParams } from '../../utils/urlStateUtils';
@@ -83,9 +84,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children, className }) => {
         />
       </div>
       
-      <Suspense fallback={null}>
-        <Timeline />
-      </Suspense>
+      {/* A timeline that fails to render leaves the map and the drawers working */}
+      <SectionErrorBoundary name="timeline">
+        <Suspense fallback={null}>
+          <Timeline />
+        </Suspense>
+      </SectionErrorBoundary>
 
       <InfoDialog isOpen={infoDialogOpen} onClose={closeInfoDialog} initialTab={infoDialogTab} />
       <SupportDialog

@@ -117,6 +117,11 @@ export interface MarkerFilterState {
 export interface MetadataEntry {
   /** Display name */
   name: string;
+  /**
+   * The API's own (English) name, when `name` is the one of the UI language.
+   * Links of the legacy app name entities by it (see areaDeepLink.ts).
+   */
+  baseName?: string;
   /** Color value (rgba string) */
   color: string;
   /** Optional: Wikipedia URL for the entity */

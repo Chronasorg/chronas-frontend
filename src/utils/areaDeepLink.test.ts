@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { buildWikiUrl, resolveAreaDeepLink } from './areaDeepLink';
+import type { Feature, MultiPolygon, Polygon } from 'geojson';
+import { buildWikiUrl, resolveAreaDeepLink, resolveMarkerDeepLink } from './areaDeepLink';
 import type { AreaData, EntityMetadata } from '../stores/mapStore';
+import type { Marker } from '../api/types';
 
 const areaData: AreaData = { Athens: ['BYZ', 'greek', 'orthodox', 'Athens', 1000] };
 
@@ -102,5 +104,121 @@ describe('resolveAreaDeepLink', () => {
       ruler: { broken: { name: 42, color: 'rgba(1,2,3,1)' } },
     } as unknown as EntityMetadata;
     expect(resolveAreaDeepLink('broken', 'ruler', areaData, malformed, getEntityWiki)).toBeNull();
+  });
+});
+
+describe('resolveAreaDeepLink: links that are not a province of the year', () => {
+  const province = (name: string): Feature<Polygon | MultiPolygon> => ({
+    type: 'Feature',
+    properties: { name },
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+        ],
+      ],
+    },
+  });
+
+  it('opens a province the map has a shape for, by name only (as a click on it does)', () => {
+    expect(
+      resolveAreaDeepLink('Thule', 'ruler', areaData, metadata, getEntityWiki, [province('Thule')])
+    ).toEqual({ type: 'area', provinceId: 'Thule', provinceName: 'Thule' });
+  });
+
+  it('opens an entity by its name, for links of the legacy app (value=France)', () => {
+    const withFrance: EntityMetadata = {
+      ...metadata,
+      ruler: {
+        ...metadata.ruler,
+        FRA: { name: 'France', color: 'rgb(20,50,210)', wiki: 'France' },
+      },
+    };
+    const parisData: AreaData = { 'Île-de-France': ['FRA', 'french', 'catholic', 'Paris', 1] };
+    expect(resolveAreaDeepLink('France', 'ruler', parisData, withFrance, getEntityWiki)).toEqual({
+      type: 'epic',
+      epicId: 'FRA',
+      epicName: 'France',
+      wikiUrl: 'https://en.wikipedia.org/wiki/France',
+    });
+  });
+
+  it("opens an entity by its English name or by its name in the visitor's language", () => {
+    // Metadata loaded for German: the API's name is kept as baseName (see sanitize.ts)
+    const german: EntityMetadata = {
+      ...metadata,
+      ruler: {
+        FRA: { name: 'Frankreich', baseName: 'France', color: 'rgb(20,50,210)', wiki: 'France' },
+      },
+    };
+    const parisData: AreaData = { 'Île-de-France': ['FRA', 'french', 'catholic', 'Paris', 1] };
+    const expected = {
+      type: 'epic',
+      epicId: 'FRA',
+      epicName: 'Frankreich',
+      wikiUrl: 'https://en.wikipedia.org/wiki/France',
+    };
+    expect(resolveAreaDeepLink('France', 'ruler', parisData, german, getEntityWiki)).toEqual(
+      expected
+    );
+    expect(resolveAreaDeepLink('Frankreich', 'ruler', parisData, german, getEntityWiki)).toEqual(
+      expected
+    );
+    expect(resolveAreaDeepLink('Francia', 'ruler', parisData, german, getEntityWiki)).toBeNull();
+  });
+
+  it('prefers the entity of that name that has a province in the year', () => {
+    const twoNamed: EntityMetadata = {
+      ...metadata,
+      ruler: {
+        OLD: { name: 'Twin', color: 'rgb(1,1,1)', wiki: 'Old_Twin' },
+        NEW: { name: 'Twin', color: 'rgb(2,2,2)', wiki: 'New_Twin' },
+      },
+    };
+    const data: AreaData = { Somewhere: ['NEW', '', '', null, 0] };
+    expect(resolveAreaDeepLink('Twin', 'ruler', data, twoNamed, getEntityWiki)).toMatchObject({
+      epicId: 'NEW',
+      wikiUrl: 'https://en.wikipedia.org/wiki/New_Twin',
+    });
+  });
+
+  it('never takes the heading or the article from the URL', () => {
+    for (const value of ['Unknown Heading', 'https://example.org/', '<b>x</b>', '__proto__']) {
+      expect(
+        resolveAreaDeepLink(value, 'ruler', areaData, metadata, getEntityWiki, [province('Thule')]),
+        value
+      ).toBeNull();
+    }
+  });
+});
+
+describe('resolveMarkerDeepLink', () => {
+  const markers: Marker[] = [
+    { _id: 'Abd_al-Malik', name: "'Abd al-Malik", type: 'p', year: 975, coo: [-4.7, 37.8] },
+    {
+      _id: 'Battle_of_Hastings',
+      name: 'Battle of Hastings',
+      type: 'b',
+      year: 1066,
+      coo: [0.5, 50.9],
+    },
+  ];
+
+  it('opens the loaded marker with that id, as a click on it does', () => {
+    expect(resolveMarkerDeepLink('Battle_of_Hastings', markers)).toEqual({
+      type: 'marker',
+      marker: markers[1],
+    });
+  });
+
+  it('opens nothing for an id the loaded markers do not have', () => {
+    for (const value of ['Atlantis', 'https://en.wikipedia.org/wiki/Special:Random', '__proto__']) {
+      expect(resolveMarkerDeepLink(value, markers), value).toBeNull();
+    }
+    expect(resolveMarkerDeepLink('Battle_of_Hastings', [])).toBeNull();
   });
 });

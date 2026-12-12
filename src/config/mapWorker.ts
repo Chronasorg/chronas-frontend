@@ -35,16 +35,21 @@
  * `tests/e2e/deployment.spec.ts` guards the build path, because it is the only
  * suite that runs against a real bundle — a dev-server test cannot see this.
  */
-import { setWorkerUrl } from 'maplibre-gl';
+import { addProtocol, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { registerBasemapProtocols } from './basemapGuard';
 
 /**
- * Points MapLibre at the bundled worker asset, in built output only.
+ * Points MapLibre at the bundled worker asset, in built output only, and
+ * registers the protocols that check provider stylesheets and TileJSON (see
+ * basemapGuard.ts), in every build.
  *
  * Must run before the first `Map` is constructed: MapLibre reads the URL when it
- * spins up its worker pool and caches the resulting workers globally.
+ * spins up its worker pool and caches the resulting workers globally, and the
+ * map's first requests already go through the protocols.
  */
 export function registerMapWorker(): void {
+  registerBasemapProtocols(addProtocol);
   if (!import.meta.env.PROD) return;
   setWorkerUrl(workerUrl);
 }
