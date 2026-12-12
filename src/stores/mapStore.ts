@@ -219,6 +219,12 @@ export interface MapState {
   isLoadingMarkers: boolean;
   /** Year whose markers are in `markers` (null until the first load finishes) */
   markersYear: number | null;
+  /**
+   * Records of the API response that sanitizeMarkers left out of `markers`
+   * (malformed, or an `_id` seen before); with `markers.length`, the number of
+   * records the API sent
+   */
+  markersDropped: number;
   /** Every city marker, for the historical city labels (loaded once) */
   cities: Marker[];
   /** Load state of `cities` */
@@ -872,6 +878,7 @@ export const initialState: MapState = {
   markers: [],
   isLoadingMarkers: false,
   markersYear: null,
+  markersDropped: 0,
   cities: [],
   citiesStatus: 'idle',
   markerLimit: 5000,
@@ -2090,7 +2097,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
     // Handle limit=0 case - skip API call and return empty array
     // Requirement 4.4: WHEN markerLimit is 0, THE MapView SHALL not display any markers
     if (markerLimit === 0) {
-      set({ markers: [], isLoadingMarkers: false, markersYear: year });
+      set({ markers: [], markersDropped: 0, isLoadingMarkers: false, markersYear: year });
       return [];
     }
 
@@ -2109,8 +2116,9 @@ export const useMapStore = create<MapStore>((set, get) => ({
       // Requirement 4.2: WHEN markers are fetched from the API, THE MapStore SHALL include the markerLimit as a query parameter
       // Requirement 4.3: THE API request SHALL use the format `/markers?year={year}&limit={markerLimit}`
       const endpoint = MARKERS.GET_BY_YEAR_WITH_LIMIT(year, markerLimit);
+      const response = await apiClient.get<unknown>(endpoint, { signal: abortController.signal });
       // Keep only well-formed markers (see sanitizeMarkers)
-      const data = sanitizeMarkers(await apiClient.get<unknown>(endpoint, { signal: abortController.signal }));
+      const data = sanitizeMarkers(response);
 
       // Validate response is an array
       if (!data) {
@@ -2119,9 +2127,11 @@ export const useMapStore = create<MapStore>((set, get) => ({
         return [];
       }
 
-      // Store markers in state
+      // Store markers in state, and how many records sanitizeMarkers left out
+      // (data is an array only if the response was one)
       set({
         markers: data,
+        markersDropped: (response as unknown[]).length - data.length,
         isLoadingMarkers: false,
         markersYear: year,
         markersAbortController: null,

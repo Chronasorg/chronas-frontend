@@ -105,11 +105,12 @@ function clearLinkLeftForAnotherYear(pending: PendingDeepLink): void {
 
 /**
  * Whether the loaded markers may lack some of the year's: the API sent as many
- * as the visitor's marker limit allows, and that limit is below the `high` one.
+ * records as the visitor's marker limit allows (the markers kept and those
+ * sanitizeMarkers left out), and that limit is below the `high` one.
  */
 function markersMayBeTruncated(): boolean {
-  const { markers, markerLimit } = useMapStore.getState();
-  return markerLimit < FULL_MARKER_LIMIT && markers.length >= markerLimit;
+  const { markers, markersDropped, markerLimit } = useMapStore.getState();
+  return markerLimit < FULL_MARKER_LIMIT && markers.length + markersDropped >= markerLimit;
 }
 
 /** The markers of one year as the `high` detail level loads them (the last year asked for). */

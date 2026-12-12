@@ -378,3 +378,52 @@ describe('marker links beyond the marker limit', () => {
     expect(openRightDrawer).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a marker link when records of the API response were dropped', () => {
+  let openRightDrawer: ReturnType<typeof vi.fn<(content: DrawerContent) => void>>;
+  let ref: { current: PendingDeepLink | null };
+  let get: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    useMapStore.setState({
+      markers: [],
+      markersYear: null,
+      markersDropped: 0,
+      isLoadingMarkers: false,
+      markerLimit: 3,
+    });
+    resetDeepLinkMarkers();
+    useTimelineStore.setState({ selectedYear: 1000 });
+    useUIStore.setState({ rightDrawerOpen: false, rightDrawerContent: null });
+    openRightDrawer = vi.fn<(content: DrawerContent) => void>();
+    ref = { current: null };
+    get = vi.spyOn(apiClient, 'get');
+    goTo('#/?year=1000&type=marker&value=Battle_of_Hastings');
+  });
+
+  afterEach(() => {
+    resetDeepLinkMarkers();
+    vi.restoreAllMocks();
+    useMapStore.setState({ markers: [], markersYear: null, markersDropped: 0, markerLimit: 5000 });
+  });
+
+  it('is looked up in the full list when the API sent as many records as the limit', async () => {
+    const fulford: Marker = { ...otherMarker, _id: 'Battle_of_Fulford', name: 'Battle of Fulford' };
+    get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/markers?year=1000&limit=3'
+          ? // As many records as the limit, one of them a repeated id
+            [otherMarker, fulford, otherMarker]
+          : [otherMarker, fulford, marker]
+      )
+    );
+    await useMapStore.getState().loadMarkers(1000);
+    expect(useMapStore.getState().markers).toEqual([otherMarker, fulford]);
+
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    await settle();
+    expect(get).toHaveBeenCalledWith('/markers?year=1000&limit=10000');
+    expect(openRightDrawer).toHaveBeenCalledWith({ type: 'marker', marker });
+    expect(parseURLState()).toMatchObject({ type: 'marker', value: 'Battle_of_Hastings' });
+  });
+});
