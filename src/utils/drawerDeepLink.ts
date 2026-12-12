@@ -85,6 +85,25 @@ function isDeepLinkCurrent(pending: PendingDeepLink): boolean {
 }
 
 /**
+ * Removes a link that no longer applies from the URL if the visitor only moved
+ * to another year: the drawer and the URL are as they were when it was read,
+ * so the URL (and a copied link) would name a drawer that is not open. A
+ * selection writes its own link and closing the drawer removes it, so then the
+ * URL stays as it is.
+ */
+function clearLinkLeftForAnotherYear(pending: PendingDeepLink): void {
+  const urlState = parseURLState();
+  if (
+    pending.year !== useTimelineStore.getState().selectedYear &&
+    pending.drawerContent === useUIStore.getState().rightDrawerContent &&
+    urlState.type === pending.type &&
+    urlState.value === pending.value
+  ) {
+    clearURLParams(['type', 'value']);
+  }
+}
+
+/**
  * Whether the loaded markers may lack some of the year's: the API sent as many
  * as the visitor's marker limit allows, and that limit is below the `high` one.
  */
@@ -162,10 +181,11 @@ export function cancelDeepLink(ref: { current: PendingDeepLink | null }): void {
  * Opens the drawer for `pending` if its data is there, else keeps it in `ref`
  * until it is: call again when the metadata, the area data, the color or the
  * year change (a marker link follows the markers itself, see watchMarkers). A
- * link that no longer applies is dropped; one that matches nothing opens
- * nothing and is removed from the URL. A marker beyond the visitor's marker
- * limit is looked up in the year's full marker list first; if that can't be
- * loaded, the link stays in the URL and opens nothing.
+ * link that no longer applies is dropped, and removed from the URL if the
+ * visitor only moved to another year; one that matches nothing opens nothing
+ * and is removed from the URL. A marker beyond the visitor's marker limit is
+ * looked up in the year's full marker list first; if that can't be loaded,
+ * the link stays in the URL and opens nothing.
  */
 export function processDeepLink(
   ref: { current: PendingDeepLink | null },
@@ -175,6 +195,7 @@ export function processDeepLink(
   ref.current = null;
   if (!pending || !isDeepLinkCurrent(pending)) {
     stopWatchingMarkers();
+    if (pending) clearLinkLeftForAnotherYear(pending);
     return;
   }
   const resolved = resolveDeepLink(pending);
@@ -193,7 +214,10 @@ export function processDeepLink(
       // Handled meanwhile, or replaced by another link
       if (ref.current !== pending) return;
       ref.current = null;
-      if (!markers || !isDeepLinkCurrent(pending)) return;
+      if (!markers || !isDeepLinkCurrent(pending)) {
+        clearLinkLeftForAnotherYear(pending);
+        return;
+      }
       const content = resolveMarkerDeepLink(pending.value, markers);
       if (content) openRightDrawer(content);
       else clearURLParams(['type', 'value']);

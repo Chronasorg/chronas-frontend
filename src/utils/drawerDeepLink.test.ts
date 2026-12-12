@@ -157,6 +157,17 @@ describe('drawer deep links', () => {
     expect(ref.current).toBeNull();
   });
 
+  it('removes a waiting link from the URL when the user moves to another year before its data loads', () => {
+    goTo('#/?year=1000&type=area&value=Athens');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    useTimelineStore.setState({ selectedYear: 1200 });
+    processDeepLink(ref, ref.current, openRightDrawer);
+    expect(openRightDrawer).not.toHaveBeenCalled();
+    const urlState = parseURLState();
+    expect(urlState).not.toHaveProperty('type');
+    expect(urlState).not.toHaveProperty('value');
+  });
+
   it('drops a waiting link when the user selects something else', () => {
     goTo('#/?year=1000&type=area&value=Athens');
     processDeepLink(ref, pendingFor(), openRightDrawer);
@@ -253,6 +264,8 @@ describe('a marker link that waits for the markers of its year', () => {
     expect(subscriptions[0]?.ended).toBe(true);
 
     useTimelineStore.setState({ selectedYear: 1000 });
+    // Dropped for another year, the link has left the URL: open it again
+    goTo('#/?year=1000&type=marker&value=Battle_of_Hastings');
     processDeepLink(ref, pendingFor(), openRightDrawer);
     goTo('#/?year=1000&type=marker&value=Battle_of_Stamford_Bridge');
     processDeepLink(ref, pendingFor(), openRightDrawer);
