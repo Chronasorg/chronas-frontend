@@ -205,7 +205,7 @@ const SAFE_REL =
 const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 
 function serializeLink(link: Element): string {
-  const text = escapeHtml(link.textContent);
+  const text = serializeCredits(link, false);
   const href = link.getAttribute('href');
   if (href === null || !isCreditLink(href)) return text;
   let attributes = ` href="${escapeHtml(href)}"`;
@@ -215,15 +215,20 @@ function serializeLink(link: Element): string {
   return `<a${attributes}>${text}</a>`;
 }
 
-function serializeCredits(parent: Node): string {
+/**
+ * The credits in `parent` as HTML: its text, escaped, and its links
+ * (serializeLink). With `links` false, for the text of a link, a link inside
+ * gives its text only.
+ */
+function serializeCredits(parent: Node, links = true): string {
   let html = '';
   for (const node of Array.from(parent.childNodes)) {
     if (node.nodeType === Node.TEXT_NODE) {
       html += escapeHtml(node.textContent);
     } else if (node instanceof Element && node.namespaceURI === HTML_NAMESPACE) {
       const tag = node.localName;
-      if (tag === 'a') html += serializeLink(node);
-      else if (TEXT_ELEMENTS.has(tag)) html += serializeCredits(node);
+      if (tag === 'a' && links) html += serializeLink(node);
+      else if (tag === 'a' || TEXT_ELEMENTS.has(tag)) html += serializeCredits(node, links);
       // Anything else (images, media, forms, scripts, styles) is dropped with its content
     }
   }

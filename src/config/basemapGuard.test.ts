@@ -160,6 +160,15 @@ describe('sanitizeAttribution', () => {
     expect(clean).toBe('<a href="https://openfreemap.org">OpenFreeMap</a>bold text');
   });
 
+  it('drops the text of styles and scripts inside a link too', () => {
+    expect(
+      sanitizeAttribution('<a href="https://openfreemap.org/"><style>.x{}</style>OpenFreeMap</a>')
+    ).toBe('<a href="https://openfreemap.org/">OpenFreeMap</a>');
+    expect(
+      sanitizeAttribution('<a href="https://example.org/"><script>void 0</script>Other site</a>')
+    ).toBe('Other site');
+  });
+
   it('keeps target="_blank" and plain rel values only', () => {
     expect(
       sanitizeAttribution(
