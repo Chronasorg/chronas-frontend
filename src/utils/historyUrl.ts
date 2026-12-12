@@ -21,8 +21,8 @@ export interface UrlParts {
 export function replaceUrl(parts: UrlParts): void {
   if (typeof window === 'undefined') return;
   try {
-    // `href` is absolute in a browser; the base only matters where it is not
-    const url = new URL(window.location.href, window.location.origin);
+    // `href` is absolute; a base of `origin` throws where that is "null" (data:, srcdoc pages)
+    const url = new URL(window.location.href);
     if (parts.search !== undefined) url.search = parts.search;
     if (parts.hash !== undefined) url.hash = parts.hash;
     window.history.replaceState({}, '', url.href);

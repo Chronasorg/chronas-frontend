@@ -34,7 +34,8 @@ describe('URL State Utilities - Property Tests', () => {
         mockHash = value;
       },
       pathname: '/',
-      href: '/',
+      // Absolute, as in a browser: replaceUrl parses it without a base
+      href: 'http://localhost/',
       origin: 'http://localhost',
       protocol: 'http:',
       host: 'localhost',
