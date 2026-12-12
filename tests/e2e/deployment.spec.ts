@@ -498,10 +498,8 @@ test.describe('Static asset deployment', () => {
 // every gap at once: this file runs in serial mode, so separate tests would
 // stop at the first one.
 //
-// No range requests here: until the function runs on every edge, a range
-// request for a file that isn't cached yet can leave an uncompressed copy in
-// the edge cache for later visitors. `verify` sends them only after it has
-// read from the live config that the function is attached.
+// No range requests here: `verify` sends them only once it has read from the
+// live config that the function runs on every edge.
 // ---------------------------------------------------------------------------
 
 test.describe('Edge configuration', () => {
@@ -578,8 +576,8 @@ test.describe('Edge configuration', () => {
       }
     }
 
-    // CloudFront refuses a GET with a body itself (before the function and the
-    // redirect): its own 403 page, not the app.
+    // CloudFront answers a GET with a body itself: its own 403 page (or the
+    // redirect to HTTPS), not the app.
     for (const origin of httpOrigin === undefined ? [BASE_URL] : [BASE_URL, httpOrigin]) {
       const response = await request.fetch(`${origin}/`, {
         method: 'GET',

@@ -683,7 +683,7 @@ describe('verify judges', () => {
 
   it("methodNotAllowedProblem wants the function's 405, not the app", () => {
     expect(methodNotAllowedProblem(page(405, { allow: 'GET, HEAD' }))).toBeNull();
-    // What a refused method got before: the 403 rule turned it into the app.
+    // The app with 200 is not the function's 405.
     expect(methodNotAllowedProblem(page(200, html, INDEX_HTML))).toMatch(/expected 405/);
     expect(methodNotAllowedProblem(page(403, html, '<H1>403 ERROR</H1>'))).toMatch(/expected 405/);
     expect(methodNotAllowedProblem(page(405, {}))).toMatch(/Allow: GET, HEAD/);
@@ -705,7 +705,7 @@ describe('verify judges', () => {
         'chronas.org'
       )
     ).toMatch(/expected a redirect/);
-    // What POST over http got before: the app over plain HTTP.
+    // The app with 200 is not a redirect.
     expect(httpsRedirectProblem(page(200, html, INDEX_HTML), 'chronas.org')).toMatch(
       /expected a redirect/
     );

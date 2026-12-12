@@ -11,9 +11,7 @@
  *    CloudFront redirects plain HTTP to HTTPS before anything else and a
  *    refused method gets this answer instead of CloudFront's own 403.)
  * 2. No range requests. Range and If-Range are dropped, so CloudFront always
- *    fetches and caches the whole file and compresses it: it doesn't
- *    compress a partial answer (206), and the uncompressed copy it cached for
- *    one was served to later visitors too. The site sends no range requests.
+ *    caches and compresses whole files. The site sends no range requests.
  * 3. The app for every path without a file extension (/, /de/, /a/b): when
  *    the last path segment has no dot, the request gets /index.html. Files
  *    keep their path, so a missing file gets the error from S3, not the app.

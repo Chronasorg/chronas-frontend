@@ -9,26 +9,23 @@
  * Function of viewer-request.js on the viewer request and gets three settings
  * that only work together with it:
  *
- * - AllowedMethods: all seven, CachedMethods GET and HEAD. With only GET and
- *   HEAD allowed, CloudFront refuses any other method with its own 403 before
- *   it redirects plain HTTP to HTTPS (and a 403 -> /index.html rule then
- *   served the app, over HTTP too). With all of them allowed, plain HTTP gets
- *   the redirect first and HTTPS reaches the function, which answers 405.
- *   Never without the function: CloudFront would then sign those requests
- *   (OAC) and pass them on to S3. The bucket policy lets the distribution
- *   only read objects, so S3 would refuse them, but targetProblems refuses
- *   such a config anyway.
+ * - AllowedMethods: all seven, CachedMethods GET and HEAD, so CloudFront
+ *   redirects plain HTTP to HTTPS first, for every method, and over HTTPS
+ *   the function answers all but GET and HEAD with 405. Never without the
+ *   function: CloudFront would then sign those requests (OAC) and pass them
+ *   on to S3. The bucket policy lets the distribution only read objects, so
+ *   S3 would refuse them, but targetProblems refuses such a config anyway.
  * - FunctionAssociations: viewer-request -> the function (CloudFront runs its
  *   LIVE stage). Associations for other event types stay as they are.
  * - CustomErrorResponses: no error page for any code, ErrorCachingMinTTL 0
  *   for every code (CloudFront's default is 10 s). The function sends the
  *   app for every path without a file extension, so no 403/404 ->
- *   /index.html rule is needed. Without one, a missing file gets S3's error
- *   and a request CloudFront refuses itself (a GET with a body) its own 403
- *   page, instead of the app with 200. With 0, CloudFront keeps an error from
- *   S3 for 1 s (its floor for S3 origins), never caches 416, and caches 400,
- *   403 and 405 only when the origin sends Cache-Control max-age or s-maxage
- *   with them, which S3 error responses don't.
+ *   /index.html rule is needed: a missing file gets S3's error, and a
+ *   request CloudFront refuses itself (a GET with a body) gets CloudFront's
+ *   403 page. With 0, CloudFront keeps an error from S3 for 1 s (its floor
+ *   for S3 origins), never caches 416, and caches 400, 403 and 405 only when
+ *   the origin sends Cache-Control max-age or s-maxage with them, which S3
+ *   error responses don't.
  *
  * The bucket policy stays as it is: it grants no s3:ListBucket, so S3 answers
  * a missing file with 403. The listing statement an earlier version of this
@@ -659,9 +656,8 @@ export function httpsRedirectProblem(response, host) {
 }
 
 /**
- * verify: CloudFront refuses a GET with a body itself, before the function
- * and before the redirect to HTTPS. It must get CloudFront's 403 (a redirect
- * to HTTPS would do as well), never the app.
+ * verify: CloudFront answers a GET with a body itself. It must get
+ * CloudFront's 403 (a redirect to HTTPS would do as well), never the app.
  */
 export function bodyRefusedProblem(response, host) {
   if (!isApp(response) && (response.status === 403 || !httpsRedirectProblem(response, host)))
@@ -726,9 +722,7 @@ export function assetPaths(indexHtml) {
  * Why the function doesn't run on every edge yet, from the live state, or []:
  * the distribution (get-distribution) must be Deployed and run the function
  * on the viewer request, and the function's LIVE stage must have the code of
- * the file. verify sends range requests only when this is empty: without the
- * function, a range request for a file that isn't cached yet can leave an
- * uncompressed copy in the cache for later visitors.
+ * the file. verify sends range requests only when this is empty.
  */
 export function functionNotLiveProblems({ distribution, liveCode, code }) {
   const problems = [];

@@ -35,9 +35,7 @@
  * http://chronas.org (EDGE_VERIFY_HOST overrides the host) and, with AWS
  * credentials, the live config. It sends range requests only when the live
  * config shows the function on the viewer request of the deployed
- * distribution, with the code of the file: without the function, a range
- * request for a file that isn't cached yet could leave an uncompressed copy in
- * the cache for later visitors.
+ * distribution, with the code of the file.
  *
  * Uses the AWS CLI with the chronas-prod profile (CHRONAS_AWS_PROFILE overrides
  * it) and refuses any account but 937826731833.
@@ -430,7 +428,7 @@ async function verify({ appOnly = false } = {}) {
         ? readLive()
         : { error: `it is read for ${LIVE_CONFIG_HOST} only, and EDGE_VERIFY_HOST is ${host}` };
     if (live.error) {
-      rangeBlocked = `the live config was not read (${live.error})`;
+      rangeBlocked = `the live config was not read (${live.error}); they need it to show ${FUNCTION_NAME} on every edge`;
       skip('live config', `not read: ${live.error}`);
     } else {
       const notLive = functionNotLiveProblems({
@@ -489,11 +487,7 @@ async function verify({ appOnly = false } = {}) {
     const accept = { 'accept-encoding': 'br, gzip' };
     for (const asset of assets)
       await check(`${asset}: compressed`, { target: asset, headers: accept }, compressedProblem);
-    if (rangeBlocked)
-      skip(
-        'range requests',
-        `not sent: ${rangeBlocked}. Without the function, a range request for a file that isn't cached yet can leave an uncompressed copy for later visitors.`
-      );
+    if (rangeBlocked) skip('range requests', `not sent: ${rangeBlocked}`);
     else
       for (const asset of assets) {
         await check(

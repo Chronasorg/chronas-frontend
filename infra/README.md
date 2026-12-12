@@ -99,41 +99,32 @@ error responses. The target is rendered from
 
 Why each part:
 
-- **Methods.** With only `GET` and `HEAD` allowed, CloudFront refused every
-  other method with its own 403 before it redirected plain HTTP to HTTPS, and
-  the SPA rule 403 → `/index.html` turned that 403 into the app with 200, over
-  plain HTTP too. The behavior now allows all seven methods (cached: `GET` and
-  `HEAD`): plain HTTP gets the redirect first, and over HTTPS the function
-  answers everything but `GET` and `HEAD` with 405 (CloudFront applies no
-  error page to a function's answer). The function has to stay attached while
-  the behavior allows them: without it CloudFront would pass those requests on
-  to S3, signed for the distribution. The bucket policy lets the distribution
-  only read objects, so S3 would refuse them, but the script refuses to apply
-  or restore a config that allows more than `GET` and `HEAD` without the
-  function. CloudFront still refuses a `GET` with a body itself, before the
-  function and before the redirect, so it gets CloudFront's 403 page over
-  HTTPS and plain HTTP; the page carries no app.
-- **Range requests.** CloudFront compresses only 200, 403 and 404 responses.
-  A range request for a file that wasn't cached yet got 206, uncompressed, and
-  the copy CloudFront cached for it could then go uncompressed to later
-  visitors of that edge location too (same content, larger and slower) until
-  it expired (a year for `/assets/`), was evicted or was invalidated. Adding
-  `Range` to the cache key doesn't separate these copies (tried 2026-12-12 on
-  a test distribution). The function drops `Range` and `If-Range`, so
-  CloudFront always fetches, caches and compresses the whole file. The site
-  sends no range requests (no media, no partial reads); a client that asks for
-  a range gets the whole file with 200, which HTTP allows.
+- **Methods.** The behavior allows all seven methods (cached: `GET` and
+  `HEAD`), so CloudFront redirects plain HTTP to HTTPS first, for every
+  method, and over HTTPS the function answers everything but `GET` and `HEAD`
+  with 405 (CloudFront applies no error page to a function's answer). The
+  function has to stay attached while the behavior allows them: without it
+  CloudFront would pass those requests on to S3, signed for the distribution.
+  The bucket policy lets the distribution only read objects, so S3 would
+  refuse them, but the script refuses to apply or restore a config that
+  allows more than `GET` and `HEAD` without the function. CloudFront answers
+  a `GET` with a body itself, with its own 403 page, which carries no app.
+- **Range requests.** The function drops `Range` and `If-Range`, so
+  CloudFront always fetches, caches and compresses whole files. A cache
+  policy with `Range` in the cache key doesn't do that (tried 2026-12-12 on a
+  test distribution). The site sends no range requests (no media, no partial
+  reads); a client that asks for a range gets the whole file with 200, which
+  HTTP allows.
 - **Paths.** The app routes in the URL fragment and the query string
-  (`/#/…`, `/?year=1000`), so every path without a file extension can get
-  `/index.html`, and links to such paths keep working. Before, the app came
-  through the error page rules 403/404 → `/index.html`, which also sent it,
-  with 200, for files that aren't in the bucket and for requests CloudFront
-  refused. Files keep their path: `api/statistics.json` (written by chronas-api
-  into the same bucket) is served as before, and a missing file gets S3's 403
-  (the bucket policy grants no `s3:ListBucket`, so S3 answers 403 rather than
-  404). The query string is passed on as it is (the cache policy forwards none
-  to S3). Every object in the bucket has a file extension (checked
-  2026-12-12); a file without one would get `/index.html` instead.
+  (`/#/…`, `/?year=1000`), so the function can send `/index.html` for every
+  path without a file extension, links to such paths keep working, and the
+  distribution needs no error page rule 403/404 → `/index.html`. Files keep
+  their path: `api/statistics.json` (written by chronas-api into the same
+  bucket) is served as before, and a missing file gets S3's 403 (the bucket
+  policy grants no `s3:ListBucket`, so S3 answers 403 rather than 404). The
+  query string is passed on as it is (the cache policy forwards none to S3).
+  Every object in the bucket has a file extension (checked 2026-12-12); a
+  file without one would get `/index.html` instead.
 - **Error responses.** No error page rule for any status code, and
   `ErrorCachingMinTTL` 0 for every code CloudFront accepts there (400, 403,
   404, 405, 414, 416, 500, 501, 502, 503, 504; without an entry it is 10 s).
@@ -189,10 +180,9 @@ changes nothing. When only `viewer-request.js` has changed, it updates, tests
 and publishes the function (publishing deploys it, as the distribution
 already runs it) and waits.
 
-Copies that CloudFront cached uncompressed before the function was attached
-stay until they expire or the next deploy invalidates `/*`. To clear them at
-once: `aws cloudfront create-invalidation --profile chronas-prod
---distribution-id E2ZHTJ5XV3DHIV --paths "/*"`.
+`harden` doesn't invalidate the edge cache; the next deploy does (`/*`). To
+invalidate right after the apply: `aws cloudfront create-invalidation
+--profile chronas-prod --distribution-id E2ZHTJ5XV3DHIV --paths "/*"`.
 
 `verify` only reads (`EDGE_VERIFY_HOST` overrides the host). Through the
 site: the app for `/` and the other paths without a file extension (also with
@@ -203,13 +193,13 @@ stylesheet of `index.html` compressed, `Cross-Origin-Opener-Policy` (from
 `security-headers.mjs`), and no listing for any spelling of the bucket root.
 With AWS credentials it also reads the live config: the function on the
 viewer request of the deployed distribution, with the code of the file, and
-the settings as in code. Only then does it send range requests (for the
-script and the stylesheet of `index.html`: the whole file, compressed, also
-afterwards). Before the function runs on every edge, a range request for a
-file that isn't cached yet could leave an uncompressed copy for later
-visitors, so without credentials, or with another `EDGE_VERIFY_HOST`, it
-skips them and says so. `npm run test:deploy` checks the same against the live
-site, without the live config and the range requests.
+the settings as in code. It sends range requests only once the live config
+shows the function on every edge (for the script and the stylesheet of
+`index.html`, each followed by a request without `Range`: the whole file,
+compressed, both times); without credentials, or with another
+`EDGE_VERIFY_HOST`, it skips them and says so. `npm run test:deploy` checks
+the same against the live site, without the live config and the range
+requests.
 
 `restore` puts back the allowed methods, the function associations and the
 error responses of a snapshot, in one `update-distribution`, waits until
