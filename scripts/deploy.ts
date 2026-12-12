@@ -254,9 +254,11 @@ function createCloudFrontDistribution(bucket: string, profile: string, region: s
       CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6', // CachingOptimized
       Compress: true,
     },
-    // The default of infra/edge/distribution-hardening.mjs: a missing file
-    // (403 from S3, which may not list the bucket; 404 if it could) gets
-    // index.html, and no error response is cached.
+    // A distribution made here has no viewer-request function (production
+    // gets one from infra/edge/distribution-hardening.mjs), so the app's paths
+    // come through the error responses: a missing key (403 from S3, which may
+    // not list the bucket; 404 if it could) gets index.html, and no error
+    // response is cached.
     CustomErrorResponses: {
       Quantity: ERROR_CODES.length,
       Items: ERROR_CODES.map((code) =>
