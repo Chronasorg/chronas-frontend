@@ -29,9 +29,6 @@ interface DeployConfig {
 // Config file to persist CloudFront distribution IDs
 const CONFIG_FILE = join(import.meta.dirname, '../.deploy-config.json');
 
-// The status codes CloudFront accepts in CustomErrorResponses.
-const ERROR_CODES = [400, 403, 404, 405, 414, 416, 500, 501, 502, 503, 504];
-
 function loadPersistedConfig(): Record<string, { distributionId: string; url: string }> {
   if (existsSync(CONFIG_FILE)) {
     return JSON.parse(readFileSync(CONFIG_FILE, 'utf-8')) as Record<string, { distributionId: string; url: string }>;
@@ -254,23 +251,12 @@ function createCloudFrontDistribution(bucket: string, profile: string, region: s
       CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6', // CachingOptimized
       Compress: true,
     },
-    // A distribution made here has no viewer-request function (production
-    // gets one from infra/edge/distribution-hardening.mjs), so the app's paths
-    // come through the error responses: a missing key (403 from S3, which may
-    // not list the bucket; 404 if it could) gets index.html, and no error
-    // response is cached.
     CustomErrorResponses: {
-      Quantity: ERROR_CODES.length,
-      Items: ERROR_CODES.map((code) =>
-        code === 403 || code === 404
-          ? {
-              ErrorCode: code,
-              ResponsePagePath: '/index.html',
-              ResponseCode: '200',
-              ErrorCachingMinTTL: 0,
-            }
-          : { ErrorCode: code, ErrorCachingMinTTL: 0 }
-      ),
+      Quantity: 2,
+      Items: [
+        { ErrorCode: 404, ResponsePagePath: '/index.html', ResponseCode: '200', ErrorCachingMinTTL: 0 },
+        { ErrorCode: 403, ResponsePagePath: '/index.html', ResponseCode: '200', ErrorCachingMinTTL: 0 },
+      ],
     },
     Enabled: true,
     PriceClass: 'PriceClass_100',
