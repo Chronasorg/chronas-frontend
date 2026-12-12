@@ -168,6 +168,22 @@ describe('drawer deep links', () => {
     expect(urlState).not.toHaveProperty('value');
   });
 
+  it('keeps the link in the URL when the user has selected the same province, then moves to another year', () => {
+    goTo('#/?year=1000&type=area&value=Athens');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    // The user opens the province before its data loads: the drawer shows it,
+    // and the URL names it, as the map click writes it
+    useUIStore.setState({
+      rightDrawerOpen: true,
+      rightDrawerContent: { type: 'area', provinceId: 'Athens', provinceName: 'Athens' },
+    });
+    useTimelineStore.setState({ selectedYear: 1200 });
+    processDeepLink(ref, ref.current, openRightDrawer);
+    expect(openRightDrawer).not.toHaveBeenCalled();
+    expect(ref.current).toBeNull();
+    expect(parseURLState()).toMatchObject({ type: 'area', value: 'Athens' });
+  });
+
   it('drops a waiting link when the user selects something else', () => {
     goTo('#/?year=1000&type=area&value=Athens');
     processDeepLink(ref, pendingFor(), openRightDrawer);
@@ -367,6 +383,30 @@ describe('marker links beyond the marker limit', () => {
     ref.current = pendingFor();
     await settle();
     expect(openRightDrawer).not.toHaveBeenCalled();
+  });
+
+  it('do not open, and are removed from the URL, when the user moves to another year before the markers arrive', async () => {
+    // The year's full marker list, answered by hand below
+    let answer: (markers: Marker[]) => void = () => undefined;
+    get.mockReturnValue(
+      new Promise<Marker[]>((resolve) => {
+        answer = resolve;
+      })
+    );
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(get).toHaveBeenCalledWith('/markers?year=1000&limit=10000');
+
+    // Another year before the markers arrive, and before App checks the link again
+    useTimelineStore.setState({ selectedYear: 1200 });
+    expect(parseURLState()).toMatchObject({ type: 'marker', value: 'Battle_of_Hastings' });
+
+    answer([otherMarker, marker]);
+    await settle();
+    expect(openRightDrawer).not.toHaveBeenCalled();
+    expect(ref.current).toBeNull();
+    const urlState = parseURLState();
+    expect(urlState).not.toHaveProperty('type');
+    expect(urlState).not.toHaveProperty('value');
   });
 
   it('load the markers of a year once for repeated attempts', async () => {
