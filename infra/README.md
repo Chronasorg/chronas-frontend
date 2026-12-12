@@ -51,9 +51,10 @@ Every run first saves a snapshot to `infra/backups/`: the distribution config
 and the full config of every chronas.org security headers policy. `restore`
 puts back what this script manages: first the policies' contents, then the
 policy attached to the default behavior. The rest of the distribution config
-stays as it is now, so a headers rollback doesn't undo the error responses of
-`distribution-hardening.mjs` (and that script's `restore` touches only the
-error responses and the bucket policy).
+stays as it is now, so a headers rollback doesn't undo the function and the
+error responses of `distribution-hardening.mjs` (and that script's `restore`
+touches only the allowed methods, the function associations and the error
+responses).
 
 **When the site loads something new** (a basemap, an embed, an API host, an
 analytics endpoint), add its origin to `CSP_DIRECTIVES`, try it with
@@ -62,10 +63,7 @@ enforced the browser blocks anything not listed. Inline `<script>` is not
 allowed: put scripts in the bundle (Google Analytics is loaded by
 `src/analytics/googleAnalytics.ts`).
 
-### Accepted risks and open gaps
-
-The last two items are open until the owner decides on the fix (the
-listing permission's cost, a trial of the cache policy).
+### Accepted risks
 
 - **Google Analytics runs Google's code.** gtag.js is loaded at runtime from
   `www.googletagmanager.com` (allowed in `script-src`) and can't be pinned or
@@ -75,127 +73,161 @@ listing permission's cost, a trial of the cache policy).
 - **Compression stays on (C7, BREACH).** BREACH needs a secret and
   attacker-controlled input in the same compressed response. The site is
   static files with no cookies, tokens or reflected input.
-- **Refused requests get the app until the listing permission is applied.**
-  The behavior allows only `GET` and `HEAD`, and CloudFront refuses a `GET`
-  with a body, so `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS` and such a `GET`
-  get CloudFront's 403, over HTTPS and plain HTTP. In the default mode of
-  `distribution-hardening.mjs` the SPA rule 403 → `/index.html` turns that 403
-  into the app with 200. Only `harden --with-list-bucket` (next section; it
-  can add S3 request cost, so it needs the owner's OK) removes the rule; they
-  then get CloudFront's own 403 page. Over plain HTTP that is a 403, not a 301
-  to HTTPS (CloudFront refuses the method before it redirects), so a scan may
-  still report a missing redirect for those methods, though the response
-  carries no app and sets no cookies. Answering 405, or redirecting every
-  method, would need a CloudFront Function, which costs per request.
-- **Range requests and compression share cache entries.** CloudFront
-  compresses only 200, 403 and 404 responses, so a range request gets the file
-  uncompressed (206), and the copy CloudFront caches for it can stay in that
-  edge location's cache uncompressed, also for later requests that accept
-  compression, until it expires, is evicted or is invalidated (CloudFront
-  developer guide, "Serve compressed files"; a revalidation that S3 answers
-  with 304 doesn't compress it either). The content is the same; the transfer
-  is larger and slower. Every deploy invalidates `/*`, which clears it. The
-  error caching below doesn't change this. A fix that adds no cost would be a
-  cache policy like `Managed-CachingOptimized` with the `Range` header in the
-  cache key, so range requests get cache entries of their own (the site itself
-  sends none: no media, no range reads). It is not applied: CloudFront lists
-  `Range` among the headers caching can be based on, but doesn't document how
-  that interacts with compression, so it needs a trial on a distribution that
-  isn't production first.
 
 Every subdomain must keep serving HTTPS: HSTS covers subdomains, so browsers
 refuse plain HTTP on any of them for a year.
 
-## Error responses and the bucket policy: `edge/distribution-hardening.mjs`
+## The viewer-request function: `edge/distribution-hardening.mjs`
 
-Added 2026-12 after the retest. What the distribution `E2ZHTJ5XV3DHIV` sends
-for an error, and what its principal (OAC `E2JQAMJMCGV5PY`) may do in the
-bucket `chronas-frontend-new`. The target is rendered from
-`edge/distribution-hardening-config.mjs`. There are two modes; the default
-adds no cost.
+Added 2026-12 after the retest. A CloudFront Function,
+`chronas-frontend-viewer-request` (runtime `cloudfront-js-2.0`, source
+`edge/viewer-request.js`), runs on the viewer request of the default behavior
+of `E2ZHTJ5XV3DHIV`, together with three settings of the distribution that
+only work with it: the allowed methods, the function association and the
+error responses. The target is rendered from
+`edge/distribution-hardening-config.mjs`; until `harden --apply` has run,
+`verify` reports the parts below that aren't live yet.
 
-| Status code                                 | Default                               | `--with-list-bucket`                  | `ErrorCachingMinTTL` |
-| ------------------------------------------- | ------------------------------------- | ------------------------------------- | -------------------- |
-| 404                                         | `/index.html` with 200 (SPA fallback) | `/index.html` with 200 (SPA fallback) | 0                    |
-| 403                                         | `/index.html` with 200 (SPA fallback) | the error as it is                    | 0                    |
-| 400, 405, 414, 416, 500, 501, 502, 503, 504 | the error as it is                    | the error as it is                    | 0                    |
+| Request                                                              | Answer                                                  |
+| -------------------------------------------------------------------- | ------------------------------------------------------- |
+| `GET`, `HEAD` of a path without a file extension (`/`, `/de/`, `/a`) | the app (`/index.html`) with 200, any query string      |
+| `GET`, `HEAD` of a file (`/assets/…`, `/api/statistics.json`)        | the file; a file that isn't in the bucket gets S3's 403 |
+| with `Range` or `If-Range`                                           | the header is ignored: the whole file, compressed       |
+| `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS` over HTTPS               | 405 with `Allow: GET, HEAD`, from the function          |
+| any method over plain HTTP                                           | redirect to HTTPS (301 for `GET`, `HEAD`; 307 others)   |
+| `GET` with a body                                                    | CloudFront's own 403 page                               |
 
-- **Default: only the error caching.** CloudFront keeps an error response for
-  10 s by default and serves it to every request with the same cache key.
-  With 0 it keeps errors from S3 for 1 s (CloudFront's floor for S3 origins),
-  never caches 416, and caches 400, 403 and 405 only if the origin sends
-  `Cache-Control: max-age` with them, which S3 error responses don't. This is
-  about error responses only: it changes nothing about how CloudFront caches
-  successful ones (see "Range requests and compression" above). The bucket
-  policy stays without a listing permission, so S3 answers a missing file
-  with 403, and 403 keeps serving the app.
-- **`--with-list-bucket`: only a missing file gets the app.** The bucket
-  policy also lets the distribution's principal `s3:ListBucket` on the bucket
-  (statement `AllowCloudFrontServicePrincipalListBucket`, same
-  `AWS:SourceArn` condition as the `s3:GetObject` statement), so S3 answers a
-  missing key with 404 and the 404 rule serves the app. The 403 rule goes: a
-  request CloudFront refuses gets its 403 page instead of the app with 200.
-  Unknown paths (and `/#/...` routes, which are `/`) still get the app with
-  status 200. Opt-in because of the cost (below): apply it only with the
-  owner's OK.
+Why each part:
+
+- **Methods.** With only `GET` and `HEAD` allowed, CloudFront refused every
+  other method with its own 403 before it redirected plain HTTP to HTTPS, and
+  the SPA rule 403 → `/index.html` turned that 403 into the app with 200, over
+  plain HTTP too. The behavior now allows all seven methods (cached: `GET` and
+  `HEAD`): plain HTTP gets the redirect first, and over HTTPS the function
+  answers everything but `GET` and `HEAD` with 405 (CloudFront applies no
+  error page to a function's answer). The function has to stay attached while
+  the behavior allows them: without it CloudFront would pass those requests on
+  to S3, signed for the distribution. The bucket policy lets the distribution
+  only read objects, so S3 would refuse them, but the script refuses to apply
+  or restore a config that allows more than `GET` and `HEAD` without the
+  function. CloudFront still refuses a `GET` with a body itself, before the
+  function and before the redirect, so it gets CloudFront's 403 page over
+  HTTPS and plain HTTP; the page carries no app.
+- **Range requests.** CloudFront compresses only 200, 403 and 404 responses.
+  A range request for a file that wasn't cached yet got 206, uncompressed, and
+  the copy CloudFront cached for it could then go uncompressed to later
+  visitors of that edge location too (same content, larger and slower) until
+  it expired (a year for `/assets/`), was evicted or was invalidated. Adding
+  `Range` to the cache key doesn't separate these copies (tried 2026-12-12 on
+  a test distribution). The function drops `Range` and `If-Range`, so
+  CloudFront always fetches, caches and compresses the whole file. The site
+  sends no range requests (no media, no partial reads); a client that asks for
+  a range gets the whole file with 200, which HTTP allows.
+- **Paths.** The app routes in the URL fragment and the query string
+  (`/#/…`, `/?year=1000`), so every path without a file extension can get
+  `/index.html`, and links to such paths keep working. Before, the app came
+  through the error page rules 403/404 → `/index.html`, which also sent it,
+  with 200, for files that aren't in the bucket and for requests CloudFront
+  refused. Files keep their path: `api/statistics.json` (written by chronas-api
+  into the same bucket) is served as before, and a missing file gets S3's 403
+  (the bucket policy grants no `s3:ListBucket`, so S3 answers 403 rather than
+  404). The query string is passed on as it is (the cache policy forwards none
+  to S3). Every object in the bucket has a file extension (checked
+  2026-12-12); a file without one would get `/index.html` instead.
+- **Error responses.** No error page rule for any status code, and
+  `ErrorCachingMinTTL` 0 for every code CloudFront accepts there (400, 403,
+  404, 405, 414, 416, 500, 501, 502, 503, 504; without an entry it is 10 s).
+  With 0, CloudFront keeps an error from S3 for 1 s (its floor for S3
+  origins), never caches 416, and caches 400, 403 and 405 only when the origin
+  sends `Cache-Control: max-age` with them, which S3 error responses don't.
 - **Listing the bucket stays impossible through CloudFront.** A listing is a
-  request for the bucket root itself. CloudFront sends the default root object
-  `index.html` for `/`, with or without a query string, and forwards no query
-  strings to S3 (cache policy `CachingOptimized`, no origin request policy), so
-  no list parameter reaches it. CloudFront passes the path on as the viewer
-  sent it (it normalizes it only to pick the cache behavior), and S3 reads
-  every other spelling of the root (`//`, `/./`, `/x/..`, `/%2F`) as an object
-  key (checked 2026-12-11: `NoSuchKey`). Only `GET` and `HEAD` are accepted,
-  listing versions or uploads needs permissions that aren't granted, and no
-  other distribution or account can use the statement. Every object is public
-  through the site anyway. `verify` (below) checks these spellings in both
-  modes.
-- **`api/statistics.json`** (written by chronas-api into the same bucket) is
-  unaffected in both modes: the API reaches it through its role's own policy,
-  and the bucket policy keeps every statement it doesn't own (by `Sid`).
-- **Cost.** The default adds none. The listing permission can add a little S3
-  request cost: S3 bills a `GET` answered with 404 ($0.0004 per 1,000 in
-  eu-west-1), but not one answered with `AccessDenied` (403) when it comes
-  from outside the bucket owner's account, and whether CloudFront's requests
-  count as such isn't documented.
+  request for the bucket root itself. The function sends `/` and every other
+  path without a file extension to `/index.html`, CloudFront forwards no query
+  strings to S3 (cache policy `CachingOptimized`, no origin request policy),
+  S3 reads the other spellings of the root (`/.`, `/x/..`) as object keys, and
+  the bucket policy grants no `s3:ListBucket`. If the bucket policy still has
+  the listing statement an earlier version of this script could add
+  (`AllowCloudFrontServicePrincipalListBucket`), `harden` removes it. `verify`
+  checks the spellings of the root.
+- **Cost.** CloudFront Functions are free for the first 2,000,000 invocations
+  a month (CloudFront's always-free tier), then $0.10 per million. The
+  function runs once per viewer request, cached or not: chronas.org had
+  1,140,173 requests in the 30 days to 2026-12-11, and the account has no
+  other CloudFront Functions, so it costs $0 at that traffic.
 
 ```bash
-node infra/edge/distribution-hardening.mjs harden   # dry run: diff of the error responses and the bucket policy
+node infra/edge/distribution-hardening.mjs harden   # dry run: the function, the settings and their diff to the live config
 node infra/edge/distribution-hardening.mjs harden --apply --confirm "apply chronas.org distribution hardening"
-node infra/edge/distribution-hardening.mjs verify   # read-only checks through https://chronas.org
-# Only with the owner's OK (S3 request cost):
-node infra/edge/distribution-hardening.mjs harden --with-list-bucket   # dry run
-node infra/edge/distribution-hardening.mjs harden --with-list-bucket --apply --confirm "apply chronas.org distribution hardening with bucket listing"
-node infra/edge/distribution-hardening.mjs verify --with-list-bucket
-# Rollback:
+node infra/edge/distribution-hardening.mjs verify   # read-only checks through https://chronas.org and http://chronas.org
+# Rollback (the function stays; see below to delete it):
 node infra/edge/distribution-hardening.mjs restore infra/backups/<snapshot>.json --apply --confirm "restore chronas.org distribution hardening"
 ```
 
-Unknown arguments are an error, and each mode has its own confirm phrase, so
-a mistyped `--with-list-bucket` can't apply the other mode. Every `harden` and
-`restore` run first saves a snapshot to `infra/backups/`: the distribution
-config and the bucket policy. The order keeps every missing file on the app
-at every step. With `--with-list-bucket`, `harden` writes the bucket policy
-first (S3 then answers 404, which the existing 404 rule already serves),
-checks for a minute that no request for the bucket root lists the bucket (if
-one does, it puts the old policy back and invalidates `/*`), then changes the
-error responses; every apply waits until CloudFront has deployed them and
-runs `verify`. `restore` puts back the snapshot's error responses and the
-bucket policy statements the script owns, leaving other statements and the
-rest of the distribution as they are now. A run that takes the listing
-permission away (a `restore`, or the default `harden` after
-`--with-list-bucket`) puts the 403 rule back first and waits for it. Both
-commands stop if the error responses or the bucket policy changed since
-their snapshot.
+Unknown arguments are an error. `harden` first saves a snapshot to
+`infra/backups/`: the distribution config, the bucket policy and, if it
+exists, the function (both stages, with their code). With `--apply` it then:
 
-`verify` needs no AWS credentials (`EDGE_VERIFY_HOST` overrides the host):
-the home page and unknown paths get the app with 200, and no spelling of the
-bucket root lists the bucket. With `--with-list-bucket` it also checks that
-`POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS` and a `GET` with a body get
-CloudFront's 403 (not the app) over HTTPS and HTTP. `npm run test:deploy`
-checks these against the live site, along with `Cross-Origin-Opener-Policy`;
-it checks the refused requests only with `EDGE_WITH_LIST_BUCKET=1`, once the
-listing mode is applied.
+1. creates the function, or updates its `DEVELOPMENT` stage (with the ETag of
+   the snapshot), from `edge/viewer-request.js`;
+2. runs three events through CloudFront (`aws cloudfront test-function`): a
+   `GET` of an app path with a query string, a `POST`, and a `GET` of a file
+   with `Range` and `If-Range`. If a result differs from the expected one, or
+   the compute utilization is above 50, it stops before publishing, and the
+   distribution is unchanged;
+3. publishes the function to `LIVE` and checks that `LIVE` has the code of the
+   file;
+4. sets the allowed methods, the function association and the error responses
+   in one `update-distribution`, on the config read right before, with its
+   ETag. It stops if these settings changed since the snapshot; the rest of
+   the config stays as it is (the response headers policy of
+   `security-headers.mjs`, say);
+5. waits until CloudFront has deployed the change, removes the listing
+   statement from the bucket policy if it is there, and runs `verify`.
+
+Each step runs only when something differs, so a second `harden --apply`
+changes nothing. When only `viewer-request.js` has changed, it updates, tests
+and publishes the function (publishing deploys it, as the distribution
+already runs it) and waits.
+
+Copies that CloudFront cached uncompressed before the function was attached
+stay until they expire or the next deploy invalidates `/*`. To clear them at
+once: `aws cloudfront create-invalidation --profile chronas-prod
+--distribution-id E2ZHTJ5XV3DHIV --paths "/*"`.
+
+`verify` only reads (`EDGE_VERIFY_HOST` overrides the host). Through the
+site: the app for `/` and the other paths without a file extension (also with
+`HEAD`), a redirect to HTTPS for every method over plain HTTP, the function's
+405 for the other methods over HTTPS, CloudFront's 403 for a `GET` with a
+body, S3's error for files that aren't in the bucket, the script and the
+stylesheet of `index.html` compressed, `Cross-Origin-Opener-Policy` (from
+`security-headers.mjs`), and no listing for any spelling of the bucket root.
+With AWS credentials it also reads the live config: the function on the
+viewer request of the deployed distribution, with the code of the file, and
+the settings as in code. Only then does it send range requests (for the
+script and the stylesheet of `index.html`: the whole file, compressed, also
+afterwards). Before the function runs on every edge, a range request for a
+file that isn't cached yet could leave an uncompressed copy for later
+visitors, so without credentials, or with another `EDGE_VERIFY_HOST`, it
+skips them and says so. `npm run test:deploy` checks the same against the live
+site, without the live config and the range requests.
+
+`restore` puts back the allowed methods, the function associations and the
+error responses of a snapshot, in one `update-distribution`, waits until
+CloudFront has deployed them and checks that the app's paths still get the
+app. The function, the bucket policy and the rest of the distribution config
+stay as they are. A snapshot taken before the first `harden --apply` restores
+the state before it: `GET` and `HEAD` only, the 403/404 → `/index.html`
+rules, no function. `restore` refuses a snapshot that would allow more than
+`GET` and `HEAD` without the function, or that has neither the function nor
+the error page rule that S3's answer to a missing file needs.
+
+To delete the function after a `restore` has taken it off the distribution
+(CloudFront refuses to delete a function that a distribution still uses):
+
+```bash
+aws cloudfront describe-function --profile chronas-prod --name chronas-frontend-viewer-request --query ETag
+aws cloudfront delete-function --profile chronas-prod --name chronas-frontend-viewer-request --if-match <ETag>
+```
 
 ## Mail and CAA records: `dns/`
 
