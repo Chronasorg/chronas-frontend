@@ -15,7 +15,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/setup.ts'],
-    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // infra/: the pure parts of the CloudFront and Route 53 scripts.
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'infra/**/*.test.mjs'],
     exclude: ['tests/e2e/**/*'],
     coverage: {
       provider: 'v8',

@@ -16,8 +16,17 @@ import { AREA_LABEL_CONFIG } from '../config/mapTheme';
 import { computeAdjacencyGraph, findConnectedComponents } from '../utils/geoLabelUtils';
 import type { AdjacencyGraph } from '../utils/geoLabelUtils';
 import { AREAS, METADATA, MARKERS } from '../api/endpoints';
-import type { MapAreaData, Marker, MarkerFilterState, MarkerType } from '../api/types';
+import type { Marker, MarkerFilterState, MarkerType } from '../api/types';
+import {
+  isRecord,
+  sanitizeAreaData,
+  sanitizeLocalizedNames,
+  sanitizeMarkers,
+  sanitizeMetadataDimension,
+  sanitizeProvincesGeoJSON,
+} from '../api/sanitize';
 import { updateQueryStringParameter } from '../utils/mapUtils';
+import { getOwn, hasOwnKey } from '../utils/ownProperty';
 
 /**
  * Area data for a single province
@@ -49,8 +58,8 @@ export function getOwnProvinceData(
   areaData: AreaData | null | undefined,
   provinceId: string
 ): ProvinceData | undefined {
-  if (!areaData || !Object.prototype.hasOwnProperty.call(areaData, provinceId)) return undefined;
-  const value = areaData[provinceId];
+  if (!hasOwnKey(areaData, provinceId)) return undefined;
+  const value = areaData?.[provinceId];
   return Array.isArray(value) ? value : undefined;
 }
 
@@ -208,6 +217,14 @@ export interface MapState {
   markers: Marker[];
   /** Whether markers are currently being loaded - Requirement 5.1 */
   isLoadingMarkers: boolean;
+  /** Year whose markers are in `markers` (null until the first load finishes) */
+  markersYear: number | null;
+  /**
+   * Records of the API response that sanitizeMarkers left out of `markers`
+   * (malformed, or an `_id` seen before); with `markers.length`, the number of
+   * records the API sent
+   */
+  markersDropped: number;
   /** Every city marker, for the historical city labels (loaded once) */
   cities: Marker[];
   /** Load state of `cities` */
@@ -249,6 +266,11 @@ export interface EntityMetadata {
 export interface MetadataEntry {
   /** Display name */
   name: string;
+  /**
+   * The API's own (English) name, when `name` is the one of the UI language.
+   * Links of the legacy app name entities by it (see areaDeepLink.ts).
+   */
+  baseName?: string;
   /** Color value (rgba string) */
   color: string;
   /** Optional: Wikipedia URL for the entity */
@@ -767,8 +789,9 @@ export const MARKER_TYPE_TO_FILTER_CATEGORY: Record<string, keyof MarkerFilterSt
  * @returns The filter category name (e.g., 'person', 'battle', 'other')
  */
 export function getMarkerFilterCategory(type: string): keyof MarkerFilterState {
-  const normalizedType = type.toLowerCase();
-  return MARKER_TYPE_TO_FILTER_CATEGORY[normalizedType] ?? 'other';
+  if (typeof type !== 'string') return 'other';
+  // Own keys only: a type named like an Object.prototype member is 'other'
+  return getOwn(MARKER_TYPE_TO_FILTER_CATEGORY, type.toLowerCase()) ?? 'other';
 }
 
 /**
@@ -854,6 +877,8 @@ export const initialState: MapState = {
   isLoadingMetadata: false,
   markers: [],
   isLoadingMarkers: false,
+  markersYear: null,
+  markersDropped: 0,
   cities: [],
   citiesStatus: 'idle',
   markerLimit: 5000,
@@ -1339,17 +1364,15 @@ export const useMapStore = create<MapStore>((set, get) => ({
     try {
       // Fetch from /areas/{year} endpoint - Requirement 3.2
       const endpoint = AREAS.GET_BY_YEAR(year);
-      const data = await apiClient.get<MapAreaData>(endpoint, { signal: abortController.signal });
+      const data = await apiClient.get<unknown>(endpoint, { signal: abortController.signal });
 
-      // Validate response is an object (dictionary of province data)
-      if (typeof data !== 'object') {
+      // Keep only provinces with the expected shape (see sanitizeAreaData)
+      const areaData = sanitizeAreaData(data);
+      if (!areaData) {
         console.warn(`loadAreaData: Invalid response format for year ${String(year)}`);
         set({ isLoadingAreaData: false, areaDataAbortController: null });
         return null;
       }
-
-      // Cast to AreaData (same structure as MapAreaData)
-      const areaData = data;
 
       // Cache the response - Requirement 12.2
       const duration = performance.now() - startTime;
@@ -1481,15 +1504,8 @@ export const useMapStore = create<MapStore>((set, get) => ({
     const state = get();
     const trimmedId = provinceId.trim();
 
-    // Get province data from currentAreaData if available
-    let provinceData: ProvinceData | null = null;
-    const data = state.currentAreaData?.[trimmedId];
-    if (data) {
-      // Validate the data is a proper ProvinceData array
-      if (Array.isArray(data)) {
-        provinceData = data;
-      }
-    }
+    // Get province data from currentAreaData if available (own keys only)
+    const provinceData: ProvinceData | null = getOwnProvinceData(state.currentAreaData, trimmedId) ?? null;
 
     set({
       selectedProvince: trimmedId,
@@ -1565,8 +1581,8 @@ export const useMapStore = create<MapStore>((set, get) => ({
                          (feature.properties?.['name'] as string | undefined);
       if (!provinceId) continue;
 
-      const provinceData = state.currentAreaData[provinceId];
-      if (!provinceData || !Array.isArray(provinceData)) continue;
+      const provinceData = getOwnProvinceData(state.currentAreaData, provinceId);
+      if (!provinceData) continue;
 
       const provinceValue = provinceData[dimensionIndex];
       if (provinceValue === value) {
@@ -1754,30 +1770,31 @@ export const useMapStore = create<MapStore>((set, get) => ({
     set({ isLoadingMetadata: true });
 
     try {
-      // Fetch combined metadata including provinces GeoJSON and entity colors
-      const data = await apiClient.get<Record<string, unknown>>(METADATA.GET_INIT);
+      // Fetch combined metadata including provinces GeoJSON and entity colors.
+      // Every part is checked before use (see api/sanitize.ts): a malformed
+      // entry or province costs that entry, not the metadata or the map.
+      const response = await apiClient.get<unknown>(METADATA.GET_INIT);
+      if (!isRecord(response)) {
+        throw new Error('metadata: not an object');
+      }
+      const data = response;
 
-      // Extract provinces GeoJSON if available
-      const provincesData = data['provinces'] as FeatureCollection<Polygon | MultiPolygon> | undefined;
-
-      // Extract entity metadata
-      const rulerData = data['ruler'] as Record<string, [string, string, string?, string?]> | undefined;
-      const cultureData = data['culture'] as Record<string, [string, string, string?, string?]> | undefined;
-      const religionData = data['religion'] as Record<string, [string, string, string?, string?, string?]> | undefined;
-      const religionGeneralData = data['religionGeneral'] as Record<string, [string, string, string?, string?]> | undefined;
+      // Province shapes, without features that have no usable geometry
+      const provincesData = sanitizeProvincesGeoJSON(data['provinces']);
 
       // If non-English locale, fetch localized names (API returns plain strings, not arrays)
       let localizedNames: Record<string, Record<string, string>> | undefined;
       if (locale && locale !== 'en') {
         try {
-          const locData = await apiClient.get<Record<string, unknown>>(
+          const locData = await apiClient.get<unknown>(
             METADATA.GET_INIT_LOCALIZED(locale)
           );
+          const loc = isRecord(locData) ? locData : {};
           localizedNames = {
-            ruler: (locData['ruler'] ?? {}) as Record<string, string>,
-            culture: (locData['culture'] ?? {}) as Record<string, string>,
-            religion: (locData['religion'] ?? {}) as Record<string, string>,
-            religionGeneral: (locData['religionGeneral'] ?? {}) as Record<string, string>,
+            ruler: sanitizeLocalizedNames(loc['ruler']),
+            culture: sanitizeLocalizedNames(loc['culture']),
+            religion: sanitizeLocalizedNames(loc['religion']),
+            religionGeneral: sanitizeLocalizedNames(loc['religionGeneral']),
           };
         } catch {
           // Localized names are optional — fall back to English
@@ -1787,35 +1804,26 @@ export const useMapStore = create<MapStore>((set, get) => ({
       // Convert array format to MetadataEntry format
       // Original format: [name, color, wiki?, icon?, parent?]
       const convertToMetadataEntry = (
-        record: Record<string, [string, string, string?, string?, string?]> | undefined,
+        record: unknown,
         hasParent = false,
         locNames?: Record<string, string>
-      ): Record<string, MetadataEntry> => {
-        if (!record) return {};
-        const result: Record<string, MetadataEntry> = {};
-        for (const [key, value] of Object.entries(record)) {
-          if (Array.isArray(value) && value.length >= 2) {
-            result[key] = {
-              name: locNames?.[key] ?? (value[0] ? value[0] : key),
-              color: value[1] || FALLBACK_COLOR,
-              ...(value[2] ? { wiki: value[2] } : {}),
-              ...(hasParent && value[3] ? { parent: value[3] } : {}),
-            };
-          }
-        }
-        return result;
-      };
+      ): Record<string, MetadataEntry> =>
+        sanitizeMetadataDimension(record, {
+          hasParent,
+          localizedNames: locNames,
+          fallbackColor: FALLBACK_COLOR,
+        });
 
       // Build EntityMetadata from the response
       const metadata: EntityMetadata = {
-        ruler: convertToMetadataEntry(rulerData, false, localizedNames?.['ruler']),
-        culture: convertToMetadataEntry(cultureData, false, localizedNames?.['culture']),
-        religion: convertToMetadataEntry(religionData, true, localizedNames?.['religion']),
-        religionGeneral: convertToMetadataEntry(religionGeneralData, false, localizedNames?.['religionGeneral']),
+        ruler: convertToMetadataEntry(data['ruler'], false, localizedNames?.['ruler']),
+        culture: convertToMetadataEntry(data['culture'], false, localizedNames?.['culture']),
+        religion: convertToMetadataEntry(data['religion'], true, localizedNames?.['religion']),
+        religionGeneral: convertToMetadataEntry(data['religionGeneral'], false, localizedNames?.['religionGeneral']),
       };
 
       // Set provinces GeoJSON and compute adjacency graph if available
-      if (provincesData?.features) {
+      if (provincesData) {
         const adjacencyGraph = computeAdjacencyGraph(provincesData);
         set({ provincesGeoJSON: provincesData, adjacencyGraph });
       }
@@ -1892,8 +1900,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
         return FALLBACK_COLOR;
     }
 
-    const dimensionMetadata = state.metadata[metadataKey];
-    const entry = dimensionMetadata[value];
+    const entry = getOwn(state.metadata[metadataKey], value);
     return entry?.color ?? FALLBACK_COLOR;
   },
 
@@ -1922,7 +1929,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
     // Production code: metadata[activeAreaDim][(metadata.religion[activeprovinceValue] || [])[3]][2]
     if (dimension === 'religionGeneral') {
       // First, look up the religion to get its parent (religionGeneral ID)
-      const religionEntry = state.metadata.religion[value];
+      const religionEntry = getOwn(state.metadata.religion, value);
       const religionGeneralId = religionEntry?.parent;
       
       if (!religionGeneralId) {
@@ -1930,7 +1937,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
       }
       
       // Then look up the wiki from religionGeneral metadata
-      const religionGeneralEntry = state.metadata.religionGeneral[religionGeneralId];
+      const religionGeneralEntry = getOwn(state.metadata.religionGeneral, religionGeneralId);
       return religionGeneralEntry?.wiki;
     }
 
@@ -1950,8 +1957,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
         return undefined;
     }
 
-    const dimensionMetadata = state.metadata[metadataKey];
-    const entry = dimensionMetadata[value];
+    const entry = getOwn(state.metadata[metadataKey], value);
     return entry?.wiki;
   },
 
@@ -1970,13 +1976,13 @@ export const useMapStore = create<MapStore>((set, get) => ({
     }
 
     // Look up the religion in metadata to find its parent (religionGeneral)
-    const religionEntry = state.metadata.religion[religionId];
+    const religionEntry = getOwn(state.metadata.religion, religionId);
     if (religionEntry?.parent) {
       return religionEntry.parent;
     }
 
     // If no parent found, check if the religionId itself is a religionGeneral
-    if (state.metadata.religionGeneral[religionId]) {
+    if (getOwn(state.metadata.religionGeneral, religionId)) {
       return religionId;
     }
 
@@ -2007,9 +2013,9 @@ export const useMapStore = create<MapStore>((set, get) => ({
         return feature;
       }
 
-      const data = areaData[provinceId];
+      const data = getOwnProvinceData(areaData, provinceId);
 
-      if (!data || !Array.isArray(data)) {
+      if (!data) {
         return feature;
       }
 
@@ -2060,8 +2066,8 @@ export const useMapStore = create<MapStore>((set, get) => ({
     if (citiesStatus === 'loading' || citiesStatus === 'loaded') return;
     set({ citiesStatus: 'loading' });
     try {
-      const data = await apiClient.get<Marker[]>(MARKERS.ALL_CITIES);
-      if (!Array.isArray(data)) throw new Error('cities: not an array');
+      const data = sanitizeMarkers(await apiClient.get<unknown>(MARKERS.ALL_CITIES));
+      if (!data) throw new Error('cities: not an array');
       set({ cities: data, citiesStatus: 'loaded' });
     } catch (error) {
       console.error('API ERROR: Failed to load cities:', error);
@@ -2091,7 +2097,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
     // Handle limit=0 case - skip API call and return empty array
     // Requirement 4.4: WHEN markerLimit is 0, THE MapView SHALL not display any markers
     if (markerLimit === 0) {
-      set({ markers: [], isLoadingMarkers: false });
+      set({ markers: [], markersDropped: 0, isLoadingMarkers: false, markersYear: year });
       return [];
     }
 
@@ -2110,19 +2116,24 @@ export const useMapStore = create<MapStore>((set, get) => ({
       // Requirement 4.2: WHEN markers are fetched from the API, THE MapStore SHALL include the markerLimit as a query parameter
       // Requirement 4.3: THE API request SHALL use the format `/markers?year={year}&limit={markerLimit}`
       const endpoint = MARKERS.GET_BY_YEAR_WITH_LIMIT(year, markerLimit);
-      const data = await apiClient.get<Marker[]>(endpoint, { signal: abortController.signal });
+      const response = await apiClient.get<unknown>(endpoint, { signal: abortController.signal });
+      // Keep only well-formed markers (see sanitizeMarkers)
+      const data = sanitizeMarkers(response);
 
       // Validate response is an array
-      if (!Array.isArray(data)) {
+      if (!data) {
         console.warn(`loadMarkers: Invalid response format for year ${String(year)}`);
         set({ isLoadingMarkers: false, markersAbortController: null });
         return [];
       }
 
-      // Store markers in state
+      // Store markers in state, and how many records sanitizeMarkers left out
+      // (data is an array only if the response was one)
       set({
         markers: data,
+        markersDropped: (response as unknown[]).length - data.length,
         isLoadingMarkers: false,
+        markersYear: year,
         markersAbortController: null,
       });
 
@@ -2199,16 +2210,19 @@ export const useMapStore = create<MapStore>((set, get) => ({
     // Filter markers based on current filter state
     // First check if the individual type is filtered, then fall back to category
     return markers.filter((marker) => {
+      if (typeof marker.type !== 'string') return false;
       const markerType = marker.type.toLowerCase();
       
-      // Check individual type filter first (e.g., 'p', 'b', 'ca')
-      if (markerFilters[markerType] !== undefined) {
-        return markerFilters[markerType];
+      // Check individual type filter first (e.g., 'p', 'b', 'ca').
+      // Own keys only: the type comes from the API.
+      const typeFilter = getOwn(markerFilters, markerType);
+      if (typeFilter !== undefined) {
+        return typeFilter;
       }
       
       // Fall back to category filter (e.g., 'person', 'battle')
       const filterCategory = getMarkerFilterCategory(markerType);
-      return markerFilters[filterCategory];
+      return markerFilters[filterCategory] === true;
     });
   },
 
@@ -2251,8 +2265,8 @@ export const useMapStore = create<MapStore>((set, get) => ({
                          (feature.properties?.['name'] as string | undefined);
       if (!provinceId) continue;
 
-      const data = state.currentAreaData[provinceId];
-      if (!data || !Array.isArray(data)) continue;
+      const data = getOwnProvinceData(state.currentAreaData, provinceId);
+      if (!data) continue;
 
       let entityValue = data[dimensionIndex] as string | undefined;
       if (!entityValue) continue;
@@ -2301,8 +2315,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
     for (const [entityId, provinces] of entityProvinces) {
       try {
         const metadataKey = dimension === 'religionGeneral' ? 'religionGeneral' : dimension;
-        const dimensionMetadata = state.metadata[metadataKey];
-        const entityName = dimensionMetadata[entityId]?.name ?? entityId;
+        const entityName = getOwn(state.metadata[metadataKey], entityId)?.name ?? entityId;
 
         // Split into connected components using adjacency graph
         let clusters: ProvinceInfo[][];

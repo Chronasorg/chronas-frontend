@@ -7,6 +7,7 @@
  */
 
 import type { ViewportState } from '../stores/mapStore';
+import { replaceUrl } from './historyUrl';
 import { getForeignSearch } from './urlStateUtils';
 
 /**
@@ -150,25 +151,23 @@ export function updateQueryStringParameter(key: string, value: string | null): v
     const paramsString = params.toString();
     const newHash = paramsString ? `#${path}?${paramsString}` : `#${path}`;
     
-    // Update URL without reload using History API. Parameters of others in front
-    // of the hash (utm_source, gclid) stay where they are, see getForeignSearch.
-    window.history.replaceState(
-      {},
-      '',
-      `${window.location.pathname}${getForeignSearch()}${newHash}`
-    );
+    // Update URL without reload using History API. The state lives behind the
+    // hash; parameters of others in front of it (utm_source, gclid) stay where
+    // they are, see getForeignSearch.
+    replaceUrl({ search: getForeignSearch(), hash: newHash });
   } else {
     // Regular URL handling
-    const url = new URL(window.location.href);
+    const params = new URLSearchParams(window.location.search);
 
     if (value === null) {
-      url.searchParams.delete(key);
+      params.delete(key);
     } else {
-      url.searchParams.set(key, value);
+      params.set(key, value);
     }
 
     // Update URL without reload using History API
-    window.history.replaceState({}, '', url.toString());
+    const query = params.toString();
+    replaceUrl({ search: query ? `?${query}` : '' });
   }
 }
 

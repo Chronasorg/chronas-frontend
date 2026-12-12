@@ -14,6 +14,7 @@ import { useMapStore, getOwnProvinceData } from '@/stores/mapStore';
 import { ProvinceDrawerContent } from '@/components/content/ProvinceDrawerContent/ProvinceDrawerContent';
 import { MarkerDrawerContent } from '@/components/content/MarkerDrawerContent/MarkerDrawerContent';
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
+import { SectionErrorBoundary } from '@/components/global/ErrorBoundary';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import styles from './RightDrawer.module.css';
 
@@ -315,50 +316,61 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
       {/* Scrollable content area (Requirement 4.5) */}
       <div className={contentClass} data-testid="right-drawer-content">
         {content ? (
-          <div className={contentInnerClass}>
-            {/* Render ProvinceDrawerContent for area type */}
-            {content.type === 'area' && (() => {
-              const provinceData = getOwnProvinceData(currentAreaData, content.provinceId);
-              if (provinceData) {
+          // Content that fails to render leaves the drawer (and its close button) working
+          <SectionErrorBoundary
+            name="right drawer"
+            resetKey={content}
+            fallback={
+              <div className={emptyStateClass}>
+                <p>{t('drawer.contentUnavailable', 'This content could not be shown.')}</p>
+              </div>
+            }
+          >
+            <div className={contentInnerClass}>
+              {/* Render ProvinceDrawerContent for area type */}
+              {content.type === 'area' && (() => {
+                const provinceData = getOwnProvinceData(currentAreaData, content.provinceId);
+                if (provinceData) {
+                  return (
+                    <ProvinceDrawerContent
+                      provinceId={content.provinceId}
+                      provinceData={provinceData}
+                      metadata={metadata}
+                      {...(content.wikiUrl ? { wikiUrl: content.wikiUrl } : {})}
+                    />
+                  );
+                }
+                // No province data — show Wikipedia article directly if URL available
+                if (content.wikiUrl) {
+                  return (
+                    <ArticleIframe
+                      url={content.wikiUrl}
+                      title={`Wikipedia article for ${content.provinceName}`}
+                    />
+                  );
+                }
                 return (
-                  <ProvinceDrawerContent
-                    provinceId={content.provinceId}
-                    provinceData={provinceData}
-                    metadata={metadata}
-                    {...(content.wikiUrl ? { wikiUrl: content.wikiUrl } : {})}
-                  />
+                  <div className={placeholderClass}>
+                    <p>Province: {content.provinceName}</p>
+                    <p className={placeholderNoteClass}>
+                      {t('drawer.provinceDataNotAvailable', 'Province data not available for this selection.')}
+                    </p>
+                  </div>
                 );
-              }
-              // No province data — show Wikipedia article directly if URL available
-              if (content.wikiUrl) {
-                return (
-                  <ArticleIframe
-                    url={content.wikiUrl}
-                    title={`Wikipedia article for ${content.provinceName}`}
-                  />
-                );
-              }
-              return (
-                <div className={placeholderClass}>
-                  <p>Province: {content.provinceName}</p>
-                  <p className={placeholderNoteClass}>
-                    {t('drawer.provinceDataNotAvailable', 'Province data not available for this selection.')}
-                  </p>
-                </div>
-              );
-            })()}
-            {/* Render MarkerDrawerContent for marker type */}
-            {content.type === 'marker' && (
-              <MarkerDrawerContent marker={content.marker} />
-            )}
-            {/* Render ArticleIframe for epic type (Requirement 6.3) */}
-            {content.type === 'epic' && (
-              <ArticleIframe
-                url={content.wikiUrl}
-                title={`Wikipedia article: ${content.epicName}`}
-              />
-            )}
-          </div>
+              })()}
+              {/* Render MarkerDrawerContent for marker type */}
+              {content.type === 'marker' && (
+                <MarkerDrawerContent marker={content.marker} />
+              )}
+              {/* Render ArticleIframe for epic type (Requirement 6.3) */}
+              {content.type === 'epic' && (
+                <ArticleIframe
+                  url={content.wikiUrl}
+                  title={`Wikipedia article: ${content.epicName}`}
+                />
+              )}
+            </div>
+          </SectionErrorBoundary>
         ) : (
           <div className={emptyStateClass}>
             <p>{t('drawer.noContent', 'No content selected')}</p>

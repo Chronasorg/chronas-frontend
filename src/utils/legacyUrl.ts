@@ -132,7 +132,14 @@ export function getLegacyLocaleParam(
  */
 export function migrateLegacyUrl(): void {
   const url = translateLegacyUrl(window.location);
-  if (url !== null) {
-    window.history.replaceState(window.history.state, '', url);
+  if (url === null) return;
+  try {
+    // Written as an absolute URL, like replaceUrl in historyUrl.ts. main.tsx has
+    // given a path that starts with `//` a single slash before (collapseLeadingSlashes).
+    const absolute = new URL(url, window.location.href).href;
+    window.history.replaceState(window.history.state, '', absolute);
+  } catch (error) {
+    // The app still starts: it reads the year and the language before this runs
+    console.warn('[URL] Could not translate the legacy link:', error);
   }
 }

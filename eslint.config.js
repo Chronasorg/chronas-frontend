@@ -119,6 +119,23 @@ export default tseslint.config(
     },
   },
 
+  // The CloudFront Function (infra/edge/viewer-request.js): a script for
+  // CloudFront's JavaScript runtime, not a module, with no globals of Node or
+  // the browser. CloudFront calls its handler, so nothing here uses it.
+  {
+    files: ['infra/edge/viewer-request.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      sourceType: 'script',
+      globals: {},
+    },
+    rules: {
+      ...tseslint.configs.disableTypeChecked.rules,
+      '@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^handler$' }],
+    },
+  },
+
   // Prettier config - must be last to override other formatting rules
   eslintConfigPrettier
 );
