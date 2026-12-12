@@ -1,15 +1,16 @@
 /**
  * Checks for the basemap content the tile providers send at runtime.
  *
- * Two requests of the map return JSON from a provider: the `light` stylesheet
- * (OpenFreeMap's `positron`) and the TileJSON of a vector source
- * (`https://tiles.openfreemap.org/planet`, used by `topographic` and `light`).
- * MapLibre takes both as they come: their attribution goes into the page as
- * HTML, their numbers (zoom levels, tile size, how many sources and layers)
- * decide how much work the map does, and their URLs where the browser
- * connects. MapView's `transformRequest` sends these requests through the two
- * protocols registered here (see guardBasemapRequest), which fetch the JSON
- * themselves and hand MapLibre only what passes these checks:
+ * Three requests of the map return JSON from a provider: the `light`
+ * stylesheet (OpenFreeMap's `positron`), the TileJSON of a vector source
+ * (`https://tiles.openfreemap.org/planet`, used by `topographic` and `light`)
+ * and the sprite JSON (names and positions of the basemap icons). MapLibre
+ * takes the stylesheet and the TileJSON as they come: their attribution goes
+ * into the page as HTML, their numbers (zoom levels, tile size, how many
+ * sources and layers) decide how much work the map does, and their URLs where
+ * the browser connects. MapView's `transformRequest` sends these two requests
+ * through the two protocols registered here (see guardBasemapRequest), which
+ * fetch the JSON themselves and hand MapLibre only what passes these checks:
  *
  * - URLs (sources, tiles, sprites, glyphs) only on the basemap hosts the
  *   Content-Security-Policy allows: BASEMAP_ORIGINS, the same list as
@@ -22,6 +23,10 @@
  * - no id or property named like an Object.prototype member (`__proto__`,
  *   `constructor`): MapLibre keeps sources, layers and images in objects
  *   keyed by id.
+ *
+ * The sprite JSON is used as served; only its URL is restricted: a provider
+ * stylesheet must name it on the basemap hosts, like its other URLs, and our
+ * own stylesheets name it there too.
  *
  * A stylesheet that fails a check is replaced with FALLBACK_STYLE (what the
  * `none` basemap shows: a plain background under Chronas's own layers). A
@@ -553,9 +558,12 @@ export function sanitizeStyle(value: unknown): JsonRecord | null {
  * request is sent to instead (`chronas-style://…`, `chronas-tilejson://…`), or
  * null to leave the request as it is. Requests to our own origin (the
  * stylesheets in `public/styles/`) and of other resource types (tiles,
- * sprites, glyphs) are left alone. Chronas's own GeoJSON sources have their
- * data inline; a GeoJSON source loaded from another origin would need its own
- * check here.
+ * sprites, glyphs) are left alone. Other `Source` requests to another origin
+ * go to the TileJSON protocol as well and are not loaded: a GeoJSON source
+ * whose data is a URL fails the TileJSON check. A provider stylesheet with
+ * such a source fails the checks (sanitizeStyle allows vector, raster and
+ * raster-dem sources), and Chronas's own GeoJSON sources have their data
+ * inline.
  */
 export function guardBasemapRequest(url: string, resourceType: string | undefined): string | null {
   if (resourceType !== 'Style' && resourceType !== 'Source') return null;
