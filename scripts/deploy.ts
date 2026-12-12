@@ -149,11 +149,26 @@ function findExistingDistribution(bucket: string, profile: string): string | nul
     DistributionList?: { Items?: DistributionSummary[] };
   }
   
-  const result = runJson(
-    `aws cloudfront list-distributions --profile ${profile}`
-  ) as DistributionListResponse | null;
+  // A failed lookup must stop the deploy. Read as "no distribution", it would
+  // take the create path below, whose bucket policy admits only the new
+  // distribution, and cut the existing one off from the bucket.
+  let result: DistributionListResponse;
+  try {
+    result = JSON.parse(
+      execSync(`aws cloudfront list-distributions --output json --profile ${profile}`, {
+        encoding: 'utf-8',
+        stdio: 'pipe',
+        maxBuffer: 10 * 1024 * 1024,
+      })
+    ) as DistributionListResponse;
+  } catch (error) {
+    throw new Error(
+      `Could not list the CloudFront distributions: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
+    );
+  }
   
-  if (!result?.DistributionList?.Items) return null;
+  if (!result.DistributionList?.Items) return null;
   
   for (const dist of result.DistributionList.Items) {
     const origins = dist.Origins.Items;
@@ -360,6 +375,15 @@ function deploy(environment: string): void {
     distributionId = findExistingDistribution(config.s3Bucket, config.awsProfile) ?? '';
   }
   
+  // Production has its distribution (E2ZHTJ5XV3DHIV, with the aliases, the
+  // certificate and the security headers that the create path doesn't set up).
+  // Not finding it is an error, not a reason to make another one.
+  if (!distributionId && environment === 'production') {
+    throw new Error(
+      `No CloudFront distribution with origin ${config.s3Bucket} found; refusing to create one for production`
+    );
+  }
+
   if (!distributionId) {
     const cfResult = createCloudFrontDistribution(
       config.s3Bucket, 
