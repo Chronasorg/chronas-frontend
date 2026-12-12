@@ -13,7 +13,8 @@
  *
  * - URLs (sources, tiles, sprites, glyphs) only on the basemap hosts the
  *   Content-Security-Policy allows: BASEMAP_ORIGINS, the same list as
- *   `connect-src` in `infra/edge/security-headers-config.mjs`;
+ *   `connect-src` in `infra/edge/security-headers-config.mjs`; the stylesheet
+ *   and the TileJSON must come from these hosts after any redirect, too;
  * - attribution reduced to text and links to the credited projects
  *   (sanitizeAttribution): the credits read and link as before;
  * - zoom levels within 0-24, tile sizes within 128-1024, transitions of at
@@ -615,11 +616,17 @@ async function readText(response: Response, maxBytes: number): Promise<string | 
 }
 
 /**
- * The JSON at `url`, or undefined if the body is too large or not JSON. A
- * failed request throws, as MapLibre's own request would.
+ * The JSON at `url`, or undefined if it comes from a host off BASEMAP_ORIGINS
+ * (fetch follows redirects), the body is too large or not JSON. A failed
+ * request throws, as MapLibre's own request would.
  */
 async function fetchJson(url: string, signal: AbortSignal, maxBytes: number): Promise<unknown> {
   const response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+  // `response.url` is the address after any redirect ('' if the response has none)
+  if (response.url !== '' && !isBasemapUrl(response.url)) {
+    await response.body?.cancel();
+    return undefined;
+  }
   if (!response.ok) {
     throw new Error(`Basemap request failed: ${String(response.status)} ${url}`);
   }

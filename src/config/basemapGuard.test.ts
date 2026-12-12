@@ -617,6 +617,18 @@ describe('protocol handlers', () => {
     return fetchMock;
   }
 
+  /** A fetch whose response comes from `responseUrl`, as after a redirect. */
+  function mockFetchFrom(responseUrl: string, body: string): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        const response = new Response(body);
+        Object.defineProperty(response, 'url', { value: responseUrl });
+        return Promise.resolve(response);
+      })
+    );
+  }
+
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -693,6 +705,32 @@ describe('protocol handlers', () => {
       )
     ).rejects.toThrow(/not on a basemap host/);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('uses the fallback for a stylesheet that comes from another host after a redirect', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const positron = readJson('tests/fixtures/openfreemap/positron.json');
+    const params = request(STYLE_PROTOCOL, 'https://tiles.openfreemap.org/styles/positron');
+
+    mockFetchFrom('https://example.org/s.json', JSON.stringify(positron));
+    expect((await loadGuardedStyle(params, abortController())).data).toEqual(createFallbackStyle());
+
+    mockFetchFrom('https://tiles.openfreemap.org/styles/positron', JSON.stringify(positron));
+    expect((await loadGuardedStyle(params, abortController())).data).toEqual(positron);
+  });
+
+  it('does not load a TileJSON that comes from another host after a redirect', async () => {
+    const params = request(TILEJSON_PROTOCOL, 'https://tiles.openfreemap.org/planet');
+
+    mockFetchFrom('https://example.org/s.json', JSON.stringify(PLANET_TILEJSON));
+    await expect(loadGuardedTileJSON(params, abortController())).rejects.toThrow(
+      /failed the checks/
+    );
+
+    mockFetchFrom('https://tiles.openfreemap.org/planet', JSON.stringify(PLANET_TILEJSON));
+    expect((await loadGuardedTileJSON(params, abortController())).data).toEqual(
+      sanitizeTileJSON(PLANET_TILEJSON)
+    );
   });
 
   it('passes the abort signal on', async () => {
