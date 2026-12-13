@@ -12,7 +12,8 @@
     "help": "Hilfe",
     "logout": "Abmelden",
     "community": "Community Forum",
-    "account": "Konto verwalten"
+    "account": "Konto verwalten",
+    "support": "Chronas unterstützen"
   },
   "search": {
     "placeholder": "Orte, Städte, Regionen suchen…",
@@ -111,12 +112,28 @@
     "language": "Sprache",
     "fullscreen": "Vollbild",
     "toggle": "Wechseln",
+    "enterFullscreen": "Vollbild starten",
+    "exitFullscreen": "Vollbild beenden",
+    "share": "Diese Ansicht teilen",
+    "copyLink": "Link kopieren",
+    "linkCopied": "Link kopiert!",
     "fontType": "Schriftart",
     "markerType": "Marker-Typ",
     "themes": {
       "light": "Licht",
       "dark": "Dunkel",
       "luther": "Concordia"
+    },
+    "detailLevel": "Detailstufe",
+    "detailLevels": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
+    },
+    "detailLevelCaptions": {
+      "low": "Nur Grenzen und Beschriftungen – am besten für ältere oder mobile Geräte.",
+      "medium": "Bis zu 2.000 gruppierte Marker – empfohlene Standardeinstellung.",
+      "high": "Alle Marker sichtbar, ohne Gruppierung – braucht einen schnelleren Computer."
     }
   },
   "timeline": {
@@ -140,7 +157,11 @@
     "closePanel": "Panel schließen",
     "expandPanel": "Panel vergrößern",
     "shrinkPanel": "Panel verkleinern",
-    "provinceDataNotAvailable": "Provinzdaten für diese Auswahl nicht verfügbar."
+    "provinceDataNotAvailable": "Provinzdaten für diese Auswahl nicht verfügbar.",
+    "contentUnavailable": "Dieser Inhalt konnte nicht angezeigt werden.",
+    "tabs": {
+      "summary": "Zusammenfassung"
+    }
   },
   "common": {
     "loading": "Lädt...",
@@ -152,5 +173,26 @@
     "back": "Zurück",
     "ad": "n. Chr.",
     "bc": "v. Chr."
+  },
+  "support": {
+    "title": "Chronas unterstützen",
+    "subtitle": "Damit Geschichte auf der Karte bleibt",
+    "intro": "Chronas ist für alle kostenlos und werbefrei. Ihre Unterstützung hält die Server am Laufen und lässt die Karte weiter wachsen.",
+    "ctaBefore": "Besuchen Sie",
+    "ctaAfter": "und unterstützen Sie uns mit einem Betrag Ihrer Wahl!",
+    "ctaEmphasis": "So viel, wie Chronas Ihnen wert ist!",
+    "button": "Patron werden",
+    "supporter": "Sie unterstützen Chronas bereits – vielen Dank!",
+    "otherTitle": "Weitere Möglichkeiten zu helfen",
+    "github": "Fehler gefunden oder eine Idee? Schreiben Sie uns auf GitHub",
+    "help": "Wenn Sie Fragen haben oder Hilfe brauchen",
+    "contact": "Kontakt aufnehmen",
+    "close": "Schließen",
+    "opensInNewTab": "(öffnet in neuem Tab)"
+  },
+  "errors": {
+    "appTitle": "Etwas ist schiefgelaufen",
+    "appMessage": "Chronas konnte diese Seite nicht anzeigen. Meist hilft es, sie neu zu laden.",
+    "reload": "Neu laden"
   }
 }

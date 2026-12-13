@@ -78,7 +78,7 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 
 ### Internationalization
 
-i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore.
+i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore. Every file under `src/i18n/locales/` has the keys of `en.json`, so a new text goes into all 18 files; `src/i18n/locales.test.ts` fails for a missing, extra or empty one (i18next would show the English text without an error).
 
 **Subdomain locale detection:** When the app loads on a language subdomain (e.g. `de.chronas.org`), `getSubdomainLocale()` in `src/i18n/i18n.ts` parses the hostname and sets the initial locale automatically. Subdomain locale takes precedence over the localStorage-persisted preference. Supported codes are validated against `SUPPORTED_LANGUAGES`.
 

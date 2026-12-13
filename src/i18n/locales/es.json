@@ -3,6 +3,7 @@
     "layers": "Capas",
     "discover": "Descubrir",
     "random": "Artículo aleatorio",
+    "search": "Buscar",
     "configuration": "Configuración",
     "settings": "Configuración",
     "pro": "Versión PRO",
@@ -11,7 +12,20 @@
     "help": "Ayuda",
     "logout": "Cerrar sesión",
     "community": "Foro comunitario",
-    "account": "Gestionar cuenta"
+    "account": "Gestionar cuenta",
+    "support": "Apoya a Chronas"
+  },
+  "search": {
+    "placeholder": "Buscar lugares, ciudades, regiones…",
+    "hint": "Escribe un nombre de lugar para encontrar provincias, ciudades y lugares históricos. Al seleccionar un resultado, el mapa se mueve hasta allí.",
+    "inView": "En la vista actual",
+    "acrossHistory": "A lo largo de la historia",
+    "empty": "No se encontraron resultados.",
+    "province": "Provincia",
+    "marker": "Marcador",
+    "otherYear": "Otro año",
+    "close": "Cerrar búsqueda",
+    "clear": "Borrar búsqueda"
   },
   "auth": {
     "signIn": "Iniciar sesión",
@@ -98,12 +112,28 @@
     "language": "Idioma",
     "fullscreen": "Pantalla completa",
     "toggle": "Activar",
+    "enterFullscreen": "Entrar en pantalla completa",
+    "exitFullscreen": "Salir de pantalla completa",
+    "share": "Compartir esta vista",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "¡Enlace copiado!",
     "fontType": "Fuente",
     "markerType": "Tipo de marcador",
     "themes": {
       "light": "Claro",
       "dark": "Oscuro",
       "luther": "Luther"
+    },
+    "detailLevel": "Nivel de detalle",
+    "detailLevels": {
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto"
+    },
+    "detailLevelCaptions": {
+      "low": "Solo fronteras y etiquetas: ideal para dispositivos antiguos o móviles.",
+      "medium": "Hasta 2000 marcadores agrupados: opción recomendada.",
+      "high": "Todos los marcadores visibles, sin agrupar: requiere un ordenador más rápido."
     }
   },
   "timeline": {
@@ -125,7 +155,13 @@
   "drawer": {
     "noContent": "Sin contenido seleccionado",
     "closePanel": "Cerrar panel",
-    "provinceDataNotAvailable": "Datos de provincia no disponibles para esta selección."
+    "expandPanel": "Ampliar panel",
+    "shrinkPanel": "Reducir panel",
+    "provinceDataNotAvailable": "Datos de provincia no disponibles para esta selección.",
+    "contentUnavailable": "No se pudo mostrar este contenido.",
+    "tabs": {
+      "summary": "Resumen"
+    }
   },
   "common": {
     "loading": "Cargando...",
@@ -137,5 +173,26 @@
     "back": "Volver",
     "ad": "d.C.",
     "bc": "a.C."
+  },
+  "support": {
+    "title": "Apoya a Chronas",
+    "subtitle": "Mantén la historia en el mapa",
+    "intro": "Chronas es gratuito para todos y no tiene anuncios. Tu apoyo mantiene los servidores en marcha y hace crecer el mapa.",
+    "ctaBefore": "¡Visita",
+    "ctaAfter": "y aporta la cantidad que quieras!",
+    "ctaEmphasis": "¡Lo que Chronas valga para ti!",
+    "button": "Hazte mecenas",
+    "supporter": "Ya apoyas a Chronas, ¡gracias!",
+    "otherTitle": "Otras formas de ayudar",
+    "github": "¿Encontraste un error o tienes una idea? Cuéntanoslo en GitHub",
+    "help": "Si tienes preguntas o necesitas ayuda",
+    "contact": "Contáctanos",
+    "close": "Cerrar",
+    "opensInNewTab": "(se abre en una pestaña nueva)"
+  },
+  "errors": {
+    "appTitle": "Algo salió mal",
+    "appMessage": "Chronas no pudo mostrar esta página. Normalmente basta con recargarla.",
+    "reload": "Recargar"
   }
 }
