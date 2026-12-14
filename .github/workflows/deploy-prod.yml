@@ -37,3 +37,27 @@ jobs:
 
       - name: Build and deploy
         run: npm run deploy:prod
+
+      # Post-deploy check (issue #95): build live, asset contract and
+      # Cache-Control, map smoke check, legacy link, then the rest of
+      # tests/e2e/deployment.spec.ts. DIST_DIR is the build deploy.ts just
+      # uploaded; the check waits up to 10 min for the edge to serve it.
+      - name: Install Chromium for the post-deploy check
+        run: npx playwright install --with-deps chromium
+
+      - name: Post-deploy check
+        env:
+          BASE_URL: https://chronas.org
+          DIST_DIR: dist
+        run: npm run test:deploy
+
+      - name: Upload the post-deploy report, traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: post-deploy-check-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore
