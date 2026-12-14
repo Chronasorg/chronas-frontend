@@ -1,0 +1,5 @@
+node_modules/
+cdk.out/
+build/
+# CDK writes looked-up values here; this app looks nothing up
+cdk.context.json

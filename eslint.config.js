@@ -19,6 +19,9 @@ export default tseslint.config(
       '*.config.js',
       '*.config.mts',
       'playwright.deploy.config.ts',
+      // The canary bundle and CDK's output (infra/monitoring): generated.
+      'infra/monitoring/build',
+      'infra/monitoring/cdk.out',
     ],
   },
 
