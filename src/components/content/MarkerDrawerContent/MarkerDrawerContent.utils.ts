@@ -5,6 +5,8 @@
  * Extracted from MarkerDrawerContent.tsx to satisfy react-refresh/only-export-components.
  */
 
+import { getOwn } from '../../../utils/ownProperty';
+
 /**
  * Marker type icon mapping
  * Maps marker type strings to their corresponding emoji icons
@@ -79,8 +81,8 @@ function capitalizeFirst(str: string): string {
  * @returns The emoji icon for the marker type
  */
 export function getMarkerIcon(type: string): string {
-  const normalizedType = type.toLowerCase();
-  const icon = MARKER_TYPE_ICONS[normalizedType];
+  // Own keys only: the type comes from the API
+  const icon = typeof type === 'string' ? getOwn(MARKER_TYPE_ICONS, type.toLowerCase()) : undefined;
   return icon ?? MARKER_TYPE_ICONS['default'] ?? '📍';
 }
 
@@ -91,8 +93,9 @@ export function getMarkerIcon(type: string): string {
  * @returns The human-readable name for the marker type
  */
 export function getMarkerTypeName(type: string): string {
-  const normalizedType = type.toLowerCase();
-  return MARKER_TYPE_NAMES[normalizedType] ?? capitalizeFirst(type);
+  if (typeof type !== 'string') return '';
+  // Own keys only: the type comes from the API
+  return getOwn(MARKER_TYPE_NAMES, type.toLowerCase()) ?? capitalizeFirst(type);
 }
 
 /**

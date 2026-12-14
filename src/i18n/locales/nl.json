@@ -3,6 +3,7 @@
     "layers": "Lagen",
     "discover": "Ontdekken",
     "random": "Willekeurig artikel",
+    "search": "Zoeken",
     "configuration": "Configuratie",
     "settings": "Configuratie",
     "pro": "PRO-versie",
@@ -11,7 +12,20 @@
     "help": "Hulp",
     "logout": "Uitloggen",
     "community": "Communityforum",
-    "account": "Account beheren"
+    "account": "Account beheren",
+    "support": "Steun Chronas"
+  },
+  "search": {
+    "placeholder": "Zoek plaatsen, steden, regio's…",
+    "hint": "Typ een plaatsnaam om provincies, steden en historische bezienswaardigheden te vinden. Als je een resultaat kiest, gaat de kaart ernaartoe.",
+    "inView": "In beeld",
+    "acrossHistory": "Door de geschiedenis heen",
+    "empty": "Geen resultaten gevonden.",
+    "province": "Provincie",
+    "marker": "Markering",
+    "otherYear": "Ander jaar",
+    "close": "Zoeken sluiten",
+    "clear": "Zoekopdracht wissen"
   },
   "auth": {
     "signIn": "Inloggen",
@@ -98,12 +112,28 @@
     "language": "Taal",
     "fullscreen": "Volledig scherm",
     "toggle": "Schakelen",
+    "enterFullscreen": "Volledig scherm openen",
+    "exitFullscreen": "Volledig scherm sluiten",
+    "share": "Deze weergave delen",
+    "copyLink": "Link kopiëren",
+    "linkCopied": "Link gekopieerd!",
     "fontType": "Lettertype",
     "markerType": "Type markering",
     "themes": {
       "light": "Licht",
       "dark": "Donker",
       "luther": "Luther"
+    },
+    "detailLevel": "Detailniveau",
+    "detailLevels": {
+      "low": "Laag",
+      "medium": "Gemiddeld",
+      "high": "Hoog"
+    },
+    "detailLevelCaptions": {
+      "low": "Alleen grenzen en labels — het beste voor oudere of mobiele apparaten.",
+      "medium": "Tot 2.000 gegroepeerde markeringen — aanbevolen standaard.",
+      "high": "Alle markeringen zichtbaar, zonder groepering — vraagt een snellere computer."
     }
   },
   "timeline": {
@@ -125,7 +155,13 @@
   "drawer": {
     "noContent": "Geen inhoud geselecteerd",
     "closePanel": "Paneel sluiten",
-    "provinceDataNotAvailable": "Provinciegegevens niet beschikbaar voor deze selectie."
+    "expandPanel": "Paneel vergroten",
+    "shrinkPanel": "Paneel verkleinen",
+    "provinceDataNotAvailable": "Provinciegegevens niet beschikbaar voor deze selectie.",
+    "contentUnavailable": "Deze inhoud kon niet worden getoond.",
+    "tabs": {
+      "summary": "Samenvatting"
+    }
   },
   "common": {
     "loading": "Laden...",
@@ -137,5 +173,26 @@
     "back": "Terug",
     "ad": "n.Chr.",
     "bc": "v.Chr."
+  },
+  "support": {
+    "title": "Steun Chronas",
+    "subtitle": "Houd geschiedenis op de kaart",
+    "intro": "Chronas is gratis voor iedereen en zonder advertenties. Jouw steun houdt de servers draaiende en laat de kaart groeien.",
+    "ctaBefore": "Ga naar",
+    "ctaAfter": "en doneer een bedrag naar keuze!",
+    "ctaEmphasis": "Wat Chronas jou waard is!",
+    "button": "Word patron",
+    "supporter": "Je steunt Chronas al, bedankt!",
+    "otherTitle": "Andere manieren om te helpen",
+    "github": "Een bug gevonden of een idee? Laat het ons weten op GitHub",
+    "help": "Als je vragen hebt of hulp nodig hebt",
+    "contact": "Neem contact op",
+    "close": "Sluiten",
+    "opensInNewTab": "(opent in een nieuw tabblad)"
+  },
+  "errors": {
+    "appTitle": "Er is iets misgegaan",
+    "appMessage": "Chronas kon deze pagina niet tonen. Opnieuw laden helpt meestal.",
+    "reload": "Opnieuw laden"
   }
 }

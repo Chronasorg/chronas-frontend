@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import styles from './FeaturePlaceholder.module.css';
+import styles from './CollectionsPlaceholder.module.css';
 
 export interface CollectionsPlaceholderProps {
   /** Additional CSS class name */

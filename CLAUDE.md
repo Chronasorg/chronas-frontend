@@ -46,7 +46,9 @@ Stores export typed hooks (`useMapStore`, …) and their State/Actions types, no
 
 ### Routing & URL State
 
-HashRouter with routes defined in `src/routes/`. Year, area/marker selection (`type`, `value`), map position (`pos`), `color`, `epics` and `markersOff` are query params in the hash (`/#/?year=1000&type=area&value=Athens`) so they can be shared/bookmarked. See `src/utils/urlStateUtils.ts` and `src/utils/mapUtils.ts` (`updateQueryStringParameter`, `updateYearInURL`, `updatePositionInURL`); `src/utils/yearUtils.ts` only clamps, validates and formats years.
+HashRouter with routes defined in `src/routes/`. The map (`/`) is the only route; every other hash route redirects to it and keeps the query. Year, area/marker selection (`type`, `value`), map position (`pos`), `color`, `epics` and `markersOff` are query params in the hash (`/#/?year=1000&type=area&value=Athens`) so they can be shared/bookmarked. See `src/utils/urlStateUtils.ts` and `src/utils/mapUtils.ts` (`updateQueryStringParameter`, `updateYearInURL`, `updatePositionInURL`); `src/utils/yearUtils.ts` only clamps, validates and formats years.
+
+**Legacy links:** the legacy app wrote `/?year=1789&type=area&value=France&fill=ruler&locale=en&position=37,37,2.5#/article`. `migrateLegacyUrl()` (`src/utils/legacyUrl.ts`, called in `main.tsx` before the app renders) moves the app's parameters in front of the hash behind it, renames `position` → `pos` and `fill` → `color`, and removes `locale`. Parameters of others (`utm_source`, `gclid`) stay in front of the hash, where Google Analytics reads them; the functions that write the URL keep them too (`getForeignSearch()` in `src/utils/urlStateUtils.ts`). A new URL parameter of the app goes into `APP_PARAMS` there. A valid `locale` sets the start language when there is no language subdomain and no stored preference (`getInitialLocale()` in `src/i18n/i18n.ts`).
 
 ### API Layer (`src/api/`)
 
@@ -88,9 +90,34 @@ Google Analytics is loaded only when `VITE_GA_MEASUREMENT_ID` is set (`googleAna
 
 ### Internationalization
 
-i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore.
+i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore. Every file under `src/i18n/locales/` has the keys of `en.json`, so a new text goes into all 18 files; `src/i18n/locales.test.ts` fails for a missing, extra or empty one (i18next would show the English text without an error).
 
 **Subdomain locale detection:** When the app loads on a language subdomain (e.g. `de.chronas.org`), `getSubdomainLocale()` in `src/i18n/i18n.ts` parses the hostname and sets the initial locale automatically. Subdomain locale takes precedence over the localStorage-persisted preference. Supported codes are validated against `SUPPORTED_LANGUAGES`.
+
+### Input checks
+
+Values from the API, from links and from the basemap providers are checked before the app uses them (2026-12 retest).
+
+- **API data** is checked where the stores take it in (`src/api/sanitize.ts`). A malformed record loses that record or that field, never the whole response. New API fields should go through these checks.
+  - `sanitizeAreaData`, `sanitizeLocalizedNames`, `sanitizeProvincesGeoJSON`, and `sanitizeMarkers` (also used for cities).
+  - `sanitizeMetadataDimension`: colors must pass `isSafeColor`, because one color MapLibre can't parse makes it refuse the whole fill expression. When a localized name replaces the API's name, the API's name is kept as `baseName`.
+  - Epics in `timelineStore`: years clamped to ±10000 with end >= start, duplicate ids skipped. `VisTimelineWrapper` skips duplicate ids too.
+- **Lookups by API or URL values** (ids, types, subtypes) use own properties or null-prototype dictionaries: `getOwn`, `hasOwnKey` and `createDictionary` in `src/utils/ownProperty.ts`, and `getOwnProvinceData` for area data. Never index a plain object with such a value.
+- **Map color expressions:** build them with `buildColorMatchExpression` (`src/components/map/MapView/MapView.utils.ts`). MapLibre's `match` keeps its labels in a plain object and refuses the whole expression if one label is named like an `Object.prototype` member, so such ids go into a `case` in front of the `match`. A new `match` whose labels come from the API must do the same.
+- **Address updates:** always use `replaceUrl()` (`src/utils/historyUrl.ts`), never `history.replaceState` with a relative URL. `collapseLeadingSlashes()` runs first in `main.tsx` and gives a path that starts with `//` a single slash, because a relative address on such a path names another host. Keep it before anything that writes the address.
+- **Drawer links** (`?type=area|marker&value=`): `src/utils/drawerDeepLink.ts` opens the drawer only for what the link year's loaded data has, and shows that data's name and article.
+  - Area links (`resolveAreaDeepLink` in `src/utils/areaDeepLink.ts`) try, in order: province id, entity id, a province only the GeoJSON has, then an entity name for old links. The name matches `name` or `baseName`, so English names work in every UI language.
+  - Marker links (`resolveMarkerDeepLink`, same file) match the marker `_id`.
+  - `App.tsx` keeps a link pending until its data is there. It checks the link again when the metadata, `currentAreaData`, the color or the year change.
+  - A marker link follows the markers itself: `watchMarkers` keeps one store subscription while the link waits, and `cancelDeepLink` ends it on unmount. Don't subscribe `App` to `markers`, `areaDataCache` or `provincesGeoJSON`: that re-renders the whole page on every year step.
+  - A value that matches nothing is removed from the URL, and so is a link left behind when the visitor moves to another year before its data loads. Back/forward closes the drawer and opens the new link's drawer.
+  - A marker link beyond the visitor's marker limit loads the year's markers once with the `high` limit (10000), the request the high detail level already makes. Whether the loaded list may be cut off counts the records the API sent, including those `sanitizeMarkers` left out (`markersDropped` in `mapStore`).
+- **Epic classes:** `getEpicItemClassName()` returns `timelineItem_<subtype>` only for `STYLED_EPIC_SUBTYPES`; every other value gets `timelineItem_other`. A newly styled subtype goes into that list and into `VisTimelineWrapper.module.css`.
+- **Basemap content:** provider stylesheets (`light`/positron) and TileJSON (`https://tiles.openfreemap.org/planet`) load through the MapLibre protocols `chronas-style://` and `chronas-tilejson://` (`src/config/basemapGuard.ts`). `MapView`'s `transformRequest` rewrites the requests; `registerMapWorker()` registers the protocols in every build.
+  - Checks: URLs only on `BASEMAP_ORIGINS` (the stylesheet and the TileJSON also after a redirect); credits as text plus links to `CREDIT_LINK_HOSTS`; zoom 0-24, tile size 128-1024, transitions of at most 5 s; at most 32 sources, 8 tile URLs per source and 1000 layers; no ids or layer properties named like `Object.prototype` members.
+  - A stylesheet that fails becomes `FALLBACK_STYLE`, with the console message `[Basemap] Stylesheet failed the checks; using the fallback style: <url>`. A TileJSON that fails is not loaded, with `[Basemap] TileJSON failed the checks; source not loaded: <url>`. Our own `public/styles/` load unchanged.
+  - **A new basemap host goes into `BASEMAP_ORIGINS` (a unit test checks it is in the CSP `connect-src`), into the CSP itself, and into `CREDIT_LINK_HOSTS` for its credit links.**
+- **Error boundaries** (`src/components/global/ErrorBoundary/`): `AppErrorBoundary` wraps `<App />` in `main.tsx` and shows a reload page. `SectionErrorBoundary` wraps the timeline (`AppShell`) and the right drawer's content, and resets when the content changes. `HomePage` wraps `MapView` in its own `MapErrorBoundary` (`src/components/map/MapView/MapErrorBoundary.tsx`). Errors these boundaries catch don't reach `window.onerror`.
 
 ## Path Alias
 
@@ -98,13 +125,14 @@ i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by ui
 
 ## Testing
 
-- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`.
+- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-12: 74 files, 2268 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
 - **Property-based:** fast-check library, files named `*.property.test.ts` / `*.property.test.tsx`.
-- **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-09: 429 tests, all passing (about 17 minutes with `--workers=3`; the config default is 1 worker and 2 retries).
+- **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-12: 426 tests in 23 files, all passing (17–21 minutes with `--workers=3`; the config default is 1 worker and 2 retries). `test:e2e` leaves out `deployment.spec.ts` (`--grep-invert deployment`).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.
   - Screenshot baselines are per platform (`*-chromium-darwin.png`) and not run in CI. After an intended visual change, regenerate with `--update-snapshots` and look at the new images before committing.
-  - **Deployed site:** `npm run test:deploy` runs `tests/e2e/deployment.spec.ts` (18 tests) against `https://chronas.org`; `BASE_URL` overrides the target.
+  - **Deployed site:** `npm run test:deploy` runs `tests/e2e/deployment.spec.ts` (19 tests; the last checks what `infra/edge/` sets) against `https://chronas.org`; `BASE_URL` overrides the target.
   - **Comprehensive UI suite:** `tests/e2e/comprehensive-ui.spec.ts` — navigation sidebar, layers panel (area dimensions, marker filters, epic filters, advanced section), settings panel, right drawer, timeline controls, announcement banner, keyboard accessibility, and section collapse/expand.
+  - **Input checks:** `tests/e2e/input-checks.spec.ts` (15 tests): drawer links, also with a German UI; a `//` path; malformed API data and ids named like prototype members (route mocks); basemap content (provider JSON altered with `page.route`; requests to example.org are recorded and aborted).
   - **Other E2E suites:** `navigation.spec.ts`, `layer-controls.spec.ts`, `map-interactions.spec.ts`, `marker-features.spec.ts`, `timeline-interactions.spec.ts`, `basemap-maplibre.spec.ts`, etc.
 - **Setup file:** `tests/setup.ts` — mocks localStorage, atob/btoa, and environment.
 - **Mocks:** `tests/__mocks__/` — react-map-gl is mocked in unit tests.
@@ -152,11 +180,11 @@ built from `.env.production`, including its API URL and `VITE_ENVIRONMENT=produc
 |---|---|---|---|---|---|
 | **Production** | `E2ZHTJ5XV3DHIV` | `d3bfof98puvj92.cloudfront.net` | `chronas.org`, `*.chronas.org` | `chronas-frontend-new` | New frontend (main site + all subdomains) |
 
-The distribution uses Origin Access Control (OAC) with SigV4 signing. Custom error responses map 403/404 → `index.html` for SPA routing.
+The distribution uses Origin Access Control (OAC) with SigV4 signing. Since 2026-12-12 the CloudFront Function `chronas-frontend-viewer-request` (`infra/edge/viewer-request.js`) runs on every viewer request (the distribution has only the default behavior): a path without a file extension gets `/index.html` (the app routes in the hash and the query string), methods other than `GET` and `HEAD` get 405 over HTTPS (plain HTTP is redirected to HTTPS first), and `Range`/`If-Range` are ignored. No error code maps to a page: a missing file gets S3's 403, and `ErrorCachingMinTTL` is 0 for each of the 11 codes CloudFront lets a distribution configure. Managed with `infra/edge/distribution-hardening.mjs` (dry run unless `--apply --confirm`), see [infra/README.md](infra/README.md#the-viewer-request-function-edgedistribution-hardeningmjs). Free up to 2,000,000 invocations a month (chronas.org had about 1.1 million requests in the 30 days to 2026-12-11).
 
 ### Security headers and mail/CAA records
 
-CloudFront `E2ZHTJ5XV3DHIV` adds HSTS (`includeSubDomains`), a Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` and `Permissions-Policy` through a response headers policy (`chronas-frontend-security-headers-report-only` or `-enforce`); Route 53 has SPF `-all`, DMARC `p=reject` and CAA (Amazon, Let's Encrypt). Both are managed by the scripts in [infra/](infra/README.md) (dry run unless `--apply --confirm`). **A new external host the site loads (basemap, embed, API, analytics) must be added to `CSP_DIRECTIVES` in `infra/edge/security-headers-config.mjs` and applied before it ships**, or the browser blocks it. No inline `<script>`: Google Analytics is loaded from `src/analytics/googleAnalytics.ts`.
+CloudFront `E2ZHTJ5XV3DHIV` adds HSTS (`includeSubDomains`), a Content-Security-Policy, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin`, `nosniff`, `Referrer-Policy` and `Permissions-Policy` through a response headers policy (`chronas-frontend-security-headers-report-only` or `-enforce`); Route 53 has SPF `-all`, DMARC `p=reject` and CAA (Amazon, Let's Encrypt). Both are managed by the scripts in [infra/](infra/README.md) (dry run unless `--apply --confirm`). **A new external host the site loads (basemap, embed, API, analytics) must be added to `CSP_DIRECTIVES` in `infra/edge/security-headers-config.mjs` and applied before it ships**, or the browser blocks it. No inline `<script>`: Google Analytics is loaded from `src/analytics/googleAnalytics.ts`.
 
 ### DNS (Route53)
 

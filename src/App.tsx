@@ -4,9 +4,14 @@ import AppRoutes from './routes';
 import { applyMarkersOffFromURL, useMapStore, isValidColorDimension } from './stores/mapStore';
 import { applyEpicsFromURL, useTimelineStore } from './stores/timelineStore';
 import { useUIStore } from './stores/uiStore';
-import { getPositionFromURL, getYearFromURL } from './utils/mapUtils';
+import { getYearFromURL } from './utils/mapUtils';
 import { parseURLState } from './utils/urlStateUtils';
-import { buildWikiUrl, resolveAreaDeepLink } from './utils/areaDeepLink';
+import {
+  cancelDeepLink,
+  createPendingDeepLink,
+  processDeepLink,
+  type PendingDeepLink,
+} from './utils/drawerDeepLink';
 import { DETAIL_LEVEL_PRESETS } from './utils/detailLevelUtils';
 
 /**
@@ -27,7 +32,6 @@ function App() {
   const activeColor = useMapStore((state) => state.activeColor);
   const getEntityWiki = useMapStore((state) => state.getEntityWiki);
   const metadata = useMapStore((state) => state.metadata);
-  const setViewport = useMapStore((state) => state.setViewport);
   const selectedYear = useTimelineStore((state) => state.selectedYear);
   const setYear = useTimelineStore((state) => state.setYear);
   const loadEpicItems = useTimelineStore((state) => state.loadEpicItems);
@@ -35,22 +39,18 @@ function App() {
   const openRightDrawer = useUIStore((state) => state.openRightDrawer);
   const closeRightDrawer = useUIStore((state) => state.closeRightDrawer);
 
-  // ID from a `?type=area&value=…` deep link whose article still has to be resolved
-  // (see resolveAreaDeepLink). The drawer opens straight away with a guess.
-  const pendingAreaDeepLinkRef = useRef<string | null>(null);
+  // A `?type=…&value=…` deep link waiting for the data it names (see
+  // drawerDeepLink.ts). Until then no drawer opens: its heading and article
+  // come from that data, never from the URL. Checked again here when the
+  // metadata, the area data, the color or the year change; a marker link
+  // follows the year's markers itself, so App doesn't re-render when they load.
+  const pendingDeepLinkRef = useRef<PendingDeepLink | null>(null);
 
   useEffect(() => {
-    const value = pendingAreaDeepLinkRef.current;
-    if (!value || !metadata || !currentAreaData) return;
-    pendingAreaDeepLinkRef.current = null;
-
-    // Leave the drawer alone if the user has already selected something else
-    const content = useUIStore.getState().rightDrawerContent;
-    if (content?.type !== 'area' || content.provinceId !== value) return;
-
-    const resolved = resolveAreaDeepLink(value, activeColor, currentAreaData, metadata, getEntityWiki);
-    if (resolved) openRightDrawer(resolved);
-  }, [metadata, currentAreaData, activeColor, getEntityWiki, openRightDrawer]);
+    if (pendingDeepLinkRef.current) {
+      processDeepLink(pendingDeepLinkRef, pendingDeepLinkRef.current, openRightDrawer);
+    }
+  }, [metadata, currentAreaData, activeColor, getEntityWiki, selectedYear, openRightDrawer]);
 
   // Re-fetch metadata when locale changes to get localized entity names
   const localeRef = useRef(locale);
@@ -91,15 +91,11 @@ function App() {
     // We no longer need to call setYear here as it's already set
 
     // Restore additional deep-link state from URL (Issue #21):
-    // - pos=lat,lng,zoom (map viewport)
+    // - pos=lat,lng,zoom (map viewport) is applied in main.tsx, before the map mounts
     // - color=ruler|culture|religion|religionGeneral|population
     // - epics=war,empire,... (enabled epic categories)
     // - markersOff=battle,city,... (disabled marker filter keys)
     const urlStateFull = parseURLState();
-    const posFromURL = getPositionFromURL();
-    if (posFromURL.latitude !== undefined || posFromURL.longitude !== undefined || posFromURL.zoom !== undefined) {
-      setViewport(posFromURL);
-    }
     if (urlStateFull.color && isValidColorDimension(urlStateFull.color)) {
       useMapStore.getState().setActiveColor(urlStateFull.color);
     }
@@ -112,37 +108,14 @@ function App() {
       }));
     }
 
-    // Restore drawer state from URL if present
+    // Restore drawer state from URL if present: it opens once the province,
+    // entity or marker the link names has loaded (see the effect above).
     // Requirement 9.4: THE application SHALL restore drawer state from URL on page load
-    const urlState = parseURLState();
-    if (urlState.type && urlState.value) {
-      if (urlState.type === 'area') {
-        // Open right drawer with province content
-        // Wiki URL will be updated when area data loads
-        pendingAreaDeepLinkRef.current = urlState.value;
-        const wikiUrl = buildWikiUrl(urlState.value, activeColor, currentAreaData, getEntityWiki);
-        openRightDrawer({
-          type: 'area',
-          provinceId: urlState.value,
-          provinceName: urlState.value,
-          wikiUrl,
-        });
-      } else {
-        // Open right drawer with marker content (type === 'marker')
-        // Note: We don't have the full marker data here, so we create a minimal marker object
-        // The actual marker data will be loaded when the map loads
-        openRightDrawer({
-          type: 'marker',
-          marker: {
-            _id: urlState.value,
-            name: urlState.value,
-            type: 'other',
-            year: selectedYear,
-            coo: [0, 0],
-          },
-        });
-      }
-    }
+    processDeepLink(
+      pendingDeepLinkRef,
+      createPendingDeepLink(parseURLState(), selectedYear),
+      openRightDrawer
+    );
     
     /**
      * Handle URL state changes from browser navigation (back/forward).
@@ -154,44 +127,15 @@ function App() {
         setYear(newYearFromURL);
       }
       
-      // Update drawer state based on URL
-      const newUrlState = parseURLState();
-      if (newUrlState.type && newUrlState.value) {
-        if (newUrlState.type === 'area') {
-          // Read the stores directly: this listener's closure is from the first render
-          const map = useMapStore.getState();
-          const resolved =
-            map.metadata && map.currentAreaData
-              ? resolveAreaDeepLink(newUrlState.value, map.activeColor, map.currentAreaData, map.metadata, map.getEntityWiki)
-              : null;
-          if (resolved) {
-            openRightDrawer(resolved);
-          } else {
-            pendingAreaDeepLinkRef.current = newUrlState.value;
-            openRightDrawer({
-              type: 'area',
-              provinceId: newUrlState.value,
-              provinceName: newUrlState.value,
-              wikiUrl: buildWikiUrl(newUrlState.value, map.activeColor, map.currentAreaData, map.getEntityWiki),
-            });
-          }
-        } else {
-          // type === 'marker'
-          openRightDrawer({
-            type: 'marker',
-            marker: {
-              _id: newUrlState.value,
-              name: newUrlState.value,
-              type: 'other',
-              year: newYearFromURL ?? selectedYear,
-              coo: [0, 0],
-            },
-          });
-        }
-      } else {
-        // No drawer params in URL, close the drawer
-        closeRightDrawer();
-      }
+      // Update drawer state based on URL. The drawer shows only what the new
+      // link names, so it closes first and opens again once that has loaded.
+      // Read the stores directly: this listener's closure is from the first render.
+      closeRightDrawer();
+      processDeepLink(
+        pendingDeepLinkRef,
+        createPendingDeepLink(parseURLState(), useTimelineStore.getState().selectedYear),
+        openRightDrawer
+      );
     };
     
     // Listen for hash changes (includes both hashchange and popstate for browser navigation)
@@ -201,12 +145,13 @@ function App() {
     return () => {
       window.removeEventListener('hashchange', handleURLStateChange);
       window.removeEventListener('popstate', handleURLStateChange);
+      cancelDeepLink(pendingDeepLinkRef);
     };
-    // Note: activeColor, currentAreaData, and getEntityWiki are intentionally excluded from deps
-    // to avoid re-running the effect when they change. The handleURLStateChange callback
-    // will use the latest values when called.
+    // Note: locale and selectedYear are intentionally excluded from deps: this effect
+    // reads them once, on mount. The handleURLStateChange callback reads the stores
+    // when it is called.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadMetadata, loadEpicItems, setYear, setViewport, openRightDrawer, closeRightDrawer]);
+  }, [loadMetadata, loadEpicItems, setYear, openRightDrawer, closeRightDrawer]);
 
   return (
     <HashRouter>

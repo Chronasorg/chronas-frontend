@@ -16,7 +16,7 @@ import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import Map, { type MapRef, type ViewStateChangeEvent, type MapMouseEvent, Source, Layer } from 'react-map-gl/maplibre';
 import type { GeoJSONSource, Map as MapLibreMap, ProjectionSpecification, StyleSpecification } from 'maplibre-gl';
 import type { FeatureCollection, Feature, Point, Polygon, MultiPolygon } from 'geojson';
-import { useMapStore, FALLBACK_COLOR, BASEMAP_STYLES, type LabelFeatureCollection, type LabelLineFeatureCollection } from '../../../stores/mapStore';
+import { useMapStore, FALLBACK_COLOR, BASEMAP_STYLES, getOwnProvinceData, type LabelFeatureCollection, type LabelLineFeatureCollection } from '../../../stores/mapStore';
 import { useUIStore } from '../../../stores/uiStore';
 import { useTimelineStore } from '../../../stores/timelineStore';
 import { citiesToGeoJSON } from '../../../utils/cityNames';
@@ -30,6 +30,9 @@ import { useIsMobile } from '../../../hooks/useIsMobile';
 import { ProvinceTooltip } from '../ProvinceTooltip/ProvinceTooltip';
 import type { ProvinceFeatureProperties } from '../ProvinceTooltip/ProvinceTooltip.utils';
 import styles from './MapView.module.css';
+import { isSafeColor } from '../../../api/sanitize';
+import { guardBasemapRequest } from '../../../config/basemapGuard';
+import { createDictionary, getOwn } from '../../../utils/ownProperty';
 import {
   type MapExpression,
   type HoverInfo,
@@ -117,7 +120,7 @@ function installMarkerIcons(map: MapLibreMap): void {
 
   const addIconFromAtlas = (id: string, img: HTMLImageElement) => {
     if (map.hasImage(id)) return;
-    const config = ICON_CONFIGS[id];
+    const config = getOwn(ICON_CONFIGS, id);
     if (!config) return;
 
     const canvas = document.createElement('canvas');
@@ -132,7 +135,7 @@ function installMarkerIcons(map: MapLibreMap): void {
   };
 
   map.setMissingStyleImageResolver(async (id: string) => {
-    if (!ICON_CONFIGS[id]) return;
+    if (!getOwn(ICON_CONFIGS, id)) return;
     try {
       addIconFromAtlas(id, await atlasPromise);
     } catch (err) {
@@ -319,23 +322,25 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       };
     }
 
-    // Build color maps from metadata
-    const rulerColors: Record<string, string> = {};
-    const cultureColors: Record<string, string> = {};
-    const religionColors: Record<string, string> = {};
-    const religionGeneralColors: Record<string, string> = {};
+    // Build color maps from metadata. Keyed by entity id (null prototype: an id
+    // like `__proto__` is a key like any other), and only colors MapLibre can
+    // parse: one it can't makes it reject the whole expression.
+    const rulerColors = createDictionary<string>();
+    const cultureColors = createDictionary<string>();
+    const religionColors = createDictionary<string>();
+    const religionGeneralColors = createDictionary<string>();
 
     for (const [id, entry] of Object.entries(metadata.ruler)) {
-      if (entry.color) rulerColors[id] = entry.color;
+      if (isSafeColor(entry.color)) rulerColors[id] = entry.color;
     }
     for (const [id, entry] of Object.entries(metadata.culture)) {
-      if (entry.color) cultureColors[id] = entry.color;
+      if (isSafeColor(entry.color)) cultureColors[id] = entry.color;
     }
     for (const [id, entry] of Object.entries(metadata.religion)) {
-      if (entry.color) religionColors[id] = entry.color;
+      if (isSafeColor(entry.color)) religionColors[id] = entry.color;
     }
     for (const [id, entry] of Object.entries(metadata.religionGeneral)) {
-      if (entry.color) religionGeneralColors[id] = entry.color;
+      if (isSafeColor(entry.color)) religionGeneralColors[id] = entry.color;
     }
 
     return {
@@ -483,7 +488,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       return null;
     }
     
-    const provinceData = currentAreaData[hoveredProvinceId];
+    const provinceData = getOwnProvinceData(currentAreaData, hoveredProvinceId);
     if (!provinceData) {
       return null;
     }
@@ -494,7 +499,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
     
     // Get religionGeneral from metadata if available
     let religionGeneral = religion;
-    const religionEntry = metadata?.religion[religion];
+    const religionEntry = getOwn(metadata?.religion, religion);
     if (religionEntry?.parent) {
       religionGeneral = religionEntry.parent;
     }
@@ -1320,7 +1325,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         });
 
         // Get province data from currentAreaData for the drawer
-        const provinceData = currentAreaData?.[provinceId];
+        const provinceData = getOwnProvinceData(currentAreaData, provinceId);
         
         // Requirement 8.1: Calculate entity outline for the selected province's entity
         // Note: We calculate the outline for display but do NOT automatically zoom to it.
@@ -1425,6 +1430,10 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
    * Intercept glyph requests to serve locally-hosted fonts (Cinzel Regular,
    * Cairo, Noto Sans SC) that the basemap's glyph endpoint doesn't publish.
    * The PBF files live in public/fonts/{fontstack}/{range}.pbf.
+   *
+   * A provider's stylesheet or TileJSON goes through the checks in
+   * config/basemapGuard.ts (a protocol registered in mapWorker.ts) before
+   * MapLibre uses it.
    */
   const transformRequest = useCallback((url: string, resourceType?: string) => {
     if (resourceType === 'Glyphs') {
@@ -1441,7 +1450,9 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         return { url: local.url };
       }
     }
-    return { url };
+    // Provider stylesheets and TileJSON are loaded through checks (basemapGuard.ts)
+    const guarded = guardBasemapRequest(url, resourceType);
+    return { url: guarded ?? url };
   }, []);
 
   // Render WebGL not supported fallback

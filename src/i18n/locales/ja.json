@@ -3,6 +3,7 @@
     "layers": "レイヤー",
     "discover": "発見",
     "random": "ランダム記事",
+    "search": "検索",
     "configuration": "設定",
     "settings": "設定",
     "pro": "PROバージョン",
@@ -11,7 +12,20 @@
     "help": "ヘルプ",
     "logout": "ログアウト",
     "community": "コミュニティ掲示板",
-    "account": "アカウント管理"
+    "account": "アカウント管理",
+    "support": "Chronasを支援する"
+  },
+  "search": {
+    "placeholder": "場所、都市、地域を検索…",
+    "hint": "地名を入力すると、州、都市、歴史的な名所を検索できます。結果を選ぶと、地図がその場所に移動します。",
+    "inView": "現在の表示内",
+    "acrossHistory": "歴史全体",
+    "empty": "一致する結果がありません。",
+    "province": "州",
+    "marker": "マーカー",
+    "otherYear": "別の年",
+    "close": "検索を閉じる",
+    "clear": "検索をクリア"
   },
   "auth": {
     "signIn": "ログイン",
@@ -98,12 +112,28 @@
     "language": "言語",
     "fullscreen": "全画面",
     "toggle": "切替",
+    "enterFullscreen": "全画面表示にする",
+    "exitFullscreen": "全画面表示を終了",
+    "share": "この表示を共有",
+    "copyLink": "リンクをコピー",
+    "linkCopied": "リンクをコピーしました！",
     "fontType": "フォント",
     "markerType": "マーカータイプ",
     "themes": {
       "light": "ライト",
       "dark": "ダーク",
       "luther": "Luther"
+    },
+    "detailLevel": "詳細レベル",
+    "detailLevels": {
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+    },
+    "detailLevelCaptions": {
+      "low": "境界線とラベルのみ — 古い端末やモバイル端末に最適です。",
+      "medium": "最大2,000個のマーカーをクラスター表示 — 推奨の設定です。",
+      "high": "すべてのマーカーをクラスターなしで表示 — 高速なコンピューターが必要です。"
     }
   },
   "timeline": {
@@ -125,7 +155,13 @@
   "drawer": {
     "noContent": "コンテンツが選択されていません",
     "closePanel": "パネルを閉じる",
-    "provinceDataNotAvailable": "この選択に対する州データは利用できません。"
+    "expandPanel": "パネルを広げる",
+    "shrinkPanel": "パネルを縮める",
+    "provinceDataNotAvailable": "この選択に対する州データは利用できません。",
+    "contentUnavailable": "このコンテンツを表示できませんでした。",
+    "tabs": {
+      "summary": "概要"
+    }
   },
   "common": {
     "loading": "読み込み中...",
@@ -137,5 +173,26 @@
     "back": "戻る",
     "ad": "年",
     "bc": "紀元前"
+  },
+  "support": {
+    "title": "Chronasを支援する",
+    "subtitle": "歴史を地図に残し続けるために",
+    "intro": "Chronasは誰でも無料で、広告なしで利用できます。皆さまのご支援がサーバーの運営と地図の拡充を支えています。",
+    "ctaBefore": "ぜひ",
+    "ctaAfter": "で、お好きな金額でご支援ください！",
+    "ctaEmphasis": "あなたにとってのChronasの価値の分だけ！",
+    "button": "パトロンになる",
+    "supporter": "すでにChronasをご支援いただいています。ありがとうございます！",
+    "otherTitle": "そのほかの支援方法",
+    "github": "バグの報告やアイデアはGitHubでお知らせください",
+    "help": "ご質問やお困りのことがあれば",
+    "contact": "お問い合わせ",
+    "close": "閉じる",
+    "opensInNewTab": "（新しいタブで開きます）"
+  },
+  "errors": {
+    "appTitle": "問題が発生しました",
+    "appMessage": "Chronasはこのページを表示できませんでした。再読み込みすると、たいてい解決します。",
+    "reload": "再読み込み"
   }
 }

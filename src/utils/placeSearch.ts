@@ -8,6 +8,7 @@
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import type { Marker } from '../api/types';
 import type { AreaData } from '../stores/mapStore';
+import { hasOwnKey } from './ownProperty';
 
 const MAX_RESULTS_PER_GROUP = 50;
 
@@ -87,7 +88,8 @@ export function searchProvinces(
       match: {
         id: provinceId,
         name: provinceId,
-        inCurrentYear: currentAreaData !== null && provinceId in currentAreaData,
+        // Own keys only: `constructor` is not a province of the year
+        inCurrentYear: hasOwnKey(currentAreaData, provinceId),
       },
       score,
     });

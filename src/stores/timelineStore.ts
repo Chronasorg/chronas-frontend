@@ -8,6 +8,7 @@
  */
 
 import { create } from 'zustand';
+import { isRecord, toLngLat } from '../api/sanitize';
 import { apiClient } from '../api/client';
 import { EPICS } from '../api/endpoints';
 import { updateQueryStringParameter } from '../utils/mapUtils';
@@ -467,6 +468,36 @@ export function toWikipediaUrl(wikiArticle: string): string {
 }
 
 /**
+ * Epic subtypes the timeline has styles for (`.timelineItem_<subtype>` in
+ * VisTimelineWrapper.module.css).
+ */
+export const STYLED_EPIC_SUBTYPES: readonly string[] = ['ew', 'ee', 'ei', 'ps', 'ebio', 'ec', 'eo', 'eb'];
+
+/** Class of an epic whose subtype has no style of its own (it has no rules either). */
+export const NEUTRAL_EPIC_ITEM_CLASS = 'timelineItem_other';
+
+/**
+ * The CSS class of an epic item on the timeline. The subtype comes from the
+ * API and the class ends up in the item's `class` attribute, so only subtypes
+ * from STYLED_EPIC_SUBTYPES make it into the class name.
+ */
+export function getEpicItemClassName(subtype: unknown): string {
+  return typeof subtype === 'string' && STYLED_EPIC_SUBTYPES.includes(subtype)
+    ? `timelineItem_${subtype}`
+    : NEUTRAL_EPIC_ITEM_CLASS;
+}
+
+/**
+ * Years an epic can start and end in. The API sends -2000 to 2003; far beyond
+ * that a year makes an invalid date, which the timeline can't place.
+ */
+export const EPIC_YEAR_LIMIT = 10000;
+
+function clampEpicYear(year: number): number {
+  return Math.max(-EPIC_YEAR_LIMIT, Math.min(EPIC_YEAR_LIMIT, Math.round(year)));
+}
+
+/**
  * Fetches linked content for an epic item and extracts coordinates.
  * Used to fly the map to show epic-related locations.
  *
@@ -492,19 +523,23 @@ export async function fetchEpicCoordinates(epicId: string): Promise<[number, num
 
   try {
     console.log('[Timeline] Fetching linked content for epic:', epicId);
-    const response = await apiClient.get<EpicLinkedResponse>(EPICS.GET_LINKED(epicId));
+    const response = await apiClient.get<unknown>(EPICS.GET_LINKED(epicId));
+    const features: unknown[] = isRecord(response) && Array.isArray(response['map']) ? response['map'] : [];
 
-    if (!Array.isArray(response.map) || response.map.length === 0) {
+    if (features.length === 0) {
       console.log('[Timeline] No linked content found for epic');
       rememberEpicCoordinates(epicId, []);
       return [];
     }
 
-    // Extract coordinates from features that have them
+    // Extract coordinates from features that have them. Only positions on the
+    // map count: the map flies to their center, and MapLibre throws for a
+    // latitude beyond ±90 or a coordinate that is not a finite number.
     const coordinates: [number, number][] = [];
-    for (const feature of response.map) {
-      const coords = feature.geometry.coordinates;
-      if (coords && Array.isArray(coords)) {
+    for (const feature of features) {
+      const geometry = isRecord(feature) ? feature['geometry'] : undefined;
+      const coords = isRecord(geometry) ? toLngLat(geometry['coordinates']) : undefined;
+      if (coords) {
         coordinates.push(coords);
       }
     }
@@ -568,8 +603,9 @@ export function transformApiResponseToEpicItem(apiItem: EpicApiResponse): EpicIt
   // The API's runtime values are not guaranteed to match EpicApiResponse:
   // take the first value of the expected type and fall back otherwise, so a
   // malformed record can't break rendering.
-  const startYear = firstFiniteNumber(apiItem.data.start, apiItem.year) ?? 0;
-  const endYear = firstFiniteNumber(apiItem.data.end) ?? startYear + 1;
+  const startYear = clampEpicYear(firstFiniteNumber(apiItem.data.start, apiItem.year) ?? 0);
+  // An epic ends no earlier than it starts
+  const endYear = Math.max(startYear, clampEpicYear(firstFiniteNumber(apiItem.data.end) ?? startYear + 1));
   const title = firstNonEmptyString(apiItem.name, apiItem.data.title) ?? apiItem._id;
   const wikiArticle = firstNonEmptyString(apiItem.data.wiki, apiItem.wiki) ?? '';
   const wiki = toWikipediaUrl(wikiArticle);
@@ -582,7 +618,7 @@ export function transformApiResponseToEpicItem(apiItem: EpicApiResponse): EpicIt
     end: createDateFromYear(endYear),
     group: 1,
     subtype: apiItem.subtype,
-    className: `timelineItem_${apiItem.subtype}`,
+    className: getEpicItemClassName(apiItem.subtype),
   };
 }
 
@@ -818,23 +854,31 @@ export const useTimelineStore = create<TimelineStore>((set, get) => ({
       // Fetch all epic items from the API
       // The response may include a battles-by-wars mapping object as the first element
       // when 'ew' subtype is included, so we use unknown[] and filter
-      const response = await apiClient.get<unknown[]>(EPICS.GET_ALL);
+      const data = await apiClient.get<unknown>(EPICS.GET_ALL);
+      const response: unknown[] = Array.isArray(data) ? data : [];
       
-      console.log('[Timeline] API response received, total items:', Array.isArray(response) ? response.length : 0);
+      console.log('[Timeline] API response received, total items:', response.length);
       
       // Extract battles-by-wars mapping (first element if it's not an epic item)
       let battlesMapping: BattlesMapping = {};
       if (response.length > 0) {
         const firstItem = response[0];
-        if (firstItem !== null && typeof firstItem === 'object' && !('_id' in firstItem)) {
+        if (isRecord(firstItem) && !('_id' in firstItem)) {
           battlesMapping = firstItem as BattlesMapping;
         }
       }
       
       // Filter out any non-epic objects (like the battles-by-wars mapping)
-      // and transform to EpicItem format
+      // and transform to EpicItem format. An id the list already has is
+      // skipped: the timeline refuses a second item with the same id.
+      const seenIds = new Set<string>();
       const epicItems = response
         .filter((item): item is EpicApiResponse => isEpicApiResponse(item))
+        .filter((item) => {
+          if (seenIds.has(item._id)) return false;
+          seenIds.add(item._id);
+          return true;
+        })
         .map(transformApiResponseToEpicItem);
       
       console.log('[Timeline] Transformed epic items:', epicItems.length);

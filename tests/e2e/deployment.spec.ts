@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type APIResponse } from '@playwright/test';
 
 /**
  * Deployment Verification E2E Tests
@@ -91,7 +91,7 @@ test.describe('Deployment Verification', () => {
       waitUntil: 'networkidle',
     });
     
-    // Should still return 200 (CloudFront serves index.html for 404s)
+    // 200 with the app: the hash isn't sent to the server, so this requests /
     expect(response?.status()).toBe(200);
     
     // Wait for React to hydrate and show the app (redirects to home)
@@ -164,9 +164,10 @@ test.describe('Deployment Verification', () => {
     // Map route redirects to home, so just verify app shell loads
     await expect(page.getByTestId('app-shell')).toBeVisible();
     
-    // Navigate to discover route
+    // The legacy app's /discover route redirects to the map as well (issue #83)
     await page.goto(`${BASE_URL}/#/discover`, { waitUntil: 'networkidle' });
-    expect(page.url()).toContain('/discover');
+    await expect(page).not.toHaveURL(/discover/);
+    await expect(page.getByTestId('map-container')).toBeVisible();
     
     // Navigate back to home
     await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
@@ -429,10 +430,10 @@ test.describe('Map Integration Checks', () => {
 // never uploaded at all. It was once scoped to `dist/assets/`, which silently
 // dropped a vendored script under `dist/vendor/` from every deploy.
 //
-// Nothing caught it: CloudFront maps 404 to `index.html` for SPA routing, so the
-// missing script answered **200 with HTML**, and `basemap-maplibre.spec.ts` is
-// dev-server-only (the dev server serves `public/` straight off disk, so a file
-// missing from the bucket still loads locally).
+// Nothing caught it: CloudFront mapped 404 to `index.html` for SPA routing at the
+// time, so the missing script answered **200 with HTML**, and
+// `basemap-maplibre.spec.ts` is dev-server-only (the dev server serves `public/`
+// straight off disk, so a file missing from the bucket still loads locally).
 // ---------------------------------------------------------------------------
 
 test.describe('Static asset deployment', () => {
@@ -487,5 +488,147 @@ test.describe('Static asset deployment', () => {
     expect(problems, `runtime assets missing from the deployment:\n  - ${problems.join('\n  - ')}`).toEqual(
       []
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Edge configuration (infra/edge/): the response headers, the viewer-request
+// function and the error responses of the CloudFront distribution, as
+// `node infra/edge/distribution-hardening.mjs verify` checks them. Only reads,
+// plus requests the function or CloudFront refuses. One test that reports
+// every gap at once: this file runs in serial mode, so separate tests would
+// stop at the first one.
+//
+// No range requests here: `verify` sends them only once it has read from the
+// live config that the function runs on every edge.
+// ---------------------------------------------------------------------------
+
+test.describe('Edge configuration', () => {
+  const APP_MARKER = '<div id="root">';
+  // The function answers these with 405; GET and HEAD are the only methods served.
+  const REFUSED_METHODS = ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'];
+  // CloudFront's redirect to HTTPS: 301 for GET and HEAD, 307 for the other methods.
+  const REDIRECTS = [301, 307, 308];
+
+  test('matches infra/edge: COOP, app paths, refused methods, missing files, compression, no listing', async ({
+    request,
+  }) => {
+    const problems: string[] = [];
+    const id = crypto.randomUUID();
+    // Plain HTTP only where the site under test is HTTPS.
+    const httpOrigin = BASE_URL.startsWith('https:')
+      ? BASE_URL.replace(/^https:/, 'http:')
+      : undefined;
+    const isApp = async (response: APIResponse): Promise<boolean> =>
+      (await response.text()).includes(APP_MARKER);
+    const got = async (response: APIResponse): Promise<string> =>
+      `HTTP ${String(response.status())}${(await isApp(response)) ? ' with the app' : ''}`;
+    const redirectsToHttps = (response: APIResponse): boolean =>
+      REDIRECTS.includes(response.status()) &&
+      (response.headers()['location'] ?? '').startsWith(`${BASE_URL}/`);
+
+    // The home page: the app, with Cross-Origin-Opener-Policy (security-headers.mjs).
+    const home = await request.get(`${BASE_URL}/`);
+    const homeHtml = await home.text();
+    const coop = home.headers()['cross-origin-opener-policy'];
+    if (home.status() !== 200 || !homeHtml.includes(APP_MARKER)) {
+      problems.push(`/: expected the app with 200, got ${await got(home)}`);
+    }
+    if (coop !== 'same-origin') {
+      problems.push(`/: Cross-Origin-Opener-Policy is ${coop ?? 'missing'}, not same-origin`);
+    }
+
+    // Paths without a file extension get the app: the function sends /index.html.
+    for (const target of ['/index.html', `/edge-check/${id}/page`, '/de/', '/?year=1000&x=1']) {
+      const response = await request.get(`${BASE_URL}${target}`);
+      const type = response.headers()['content-type'] ?? '';
+      if (response.status() !== 200 || !type.includes('text/html') || !(await isApp(response))) {
+        problems.push(`${target}: expected the app with 200, got ${await got(response)} (${type})`);
+      }
+    }
+    const head = await request.head(`${BASE_URL}/edge-check/${id}`);
+    if (head.status() !== 200) {
+      problems.push(`HEAD /edge-check/${id}: expected 200, got HTTP ${String(head.status())}`);
+    }
+
+    // Any other method: the function's 405 over HTTPS, never the app.
+    for (const method of REFUSED_METHODS) {
+      const response = await request.fetch(`${BASE_URL}/`, { method, maxRedirects: 0 });
+      if (
+        response.status() !== 405 ||
+        response.headers()['allow'] !== 'GET, HEAD' ||
+        (await isApp(response))
+      ) {
+        problems.push(
+          `${method} ${BASE_URL}/: expected 405 with Allow: GET, HEAD, got ${await got(response)}`
+        );
+      }
+    }
+
+    // Over plain HTTP every method gets the redirect to HTTPS first.
+    if (httpOrigin !== undefined) {
+      for (const method of ['GET', ...REFUSED_METHODS]) {
+        const response = await request.fetch(`${httpOrigin}/`, { method, maxRedirects: 0 });
+        if (!redirectsToHttps(response) || (await isApp(response))) {
+          problems.push(
+            `${method} ${httpOrigin}/: expected a redirect to ${BASE_URL}/, got ${await got(response)}`
+          );
+        }
+      }
+    }
+
+    // CloudFront answers a GET with a body itself: its own 403 page (or the
+    // redirect to HTTPS), not the app.
+    for (const origin of httpOrigin === undefined ? [BASE_URL] : [BASE_URL, httpOrigin]) {
+      const response = await request.fetch(`${origin}/`, {
+        method: 'GET',
+        data: 'edge-check',
+        maxRedirects: 0,
+      });
+      if ((response.status() !== 403 && !redirectsToHttps(response)) || (await isApp(response))) {
+        problems.push(
+          `GET with a body ${origin}/: expected CloudFront's 403, got ${await got(response)}`
+        );
+      }
+    }
+
+    // A file that isn't in the bucket gets S3's error (403), not the app with 200.
+    for (const target of [`/edge-check-${id}.png`, `/assets/edge-check-${id}.js`]) {
+      const response = await request.get(`${BASE_URL}${target}`);
+      if (![403, 404].includes(response.status()) || (await isApp(response))) {
+        problems.push(`${target}: expected S3's error (403), got ${await got(response)}`);
+      }
+    }
+
+    // The script and stylesheet of index.html come compressed (plain GETs, no Range).
+    const files = [...homeHtml.matchAll(/(?:src|href)="(\/assets\/[^"?#]+\.(?:js|css))"/g)].flatMap(
+      (match) => (match[1] === undefined ? [] : [match[1]])
+    );
+    const assets = ['.js', '.css'].flatMap((ext) =>
+      files.filter((file) => file.endsWith(ext)).slice(0, 1)
+    );
+    if (assets.length === 0) problems.push('/: no /assets/ script or stylesheet in index.html');
+    for (const asset of assets) {
+      const response = await request.get(`${BASE_URL}${asset}`, {
+        headers: { 'accept-encoding': 'br, gzip' },
+      });
+      const encoding = response.headers()['content-encoding'];
+      if (response.status() !== 200 || !['br', 'gzip'].includes(encoding ?? '')) {
+        problems.push(
+          `${asset}: expected 200 compressed with br or gzip, got HTTP ${String(response.status())} with ${encoding ?? 'no content-encoding'}`
+        );
+      }
+    }
+
+    // No spelling of the bucket root lists the bucket (verify also sends `/.`
+    // and `/x/..`, which a URL here turns into `/`).
+    for (const target of ['/', '//', '/%2F', '/?list-type=2', '/?prefix=&delimiter=%2F']) {
+      const response = await request.get(`${BASE_URL}${target}`, { maxRedirects: 0 });
+      if ((await response.text()).includes('ListBucketResult')) {
+        problems.push(`${target}: returned a bucket listing`);
+      }
+    }
+
+    expect(problems, `edge configuration:\n  - ${problems.join('\n  - ')}`).toEqual([]);
   });
 });

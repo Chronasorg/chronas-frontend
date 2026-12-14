@@ -6,6 +6,7 @@
  */
 
 import type { EntityMetadata, MetadataEntry } from '@/api/types';
+import { getOwn } from '@/utils/ownProperty';
 
 /**
  * Fallback color for entities when metadata is not available
@@ -35,8 +36,8 @@ export function getEntityMetadata(
     return { name: FALLBACK_NAME, color: FALLBACK_COLOR };
   }
 
-  const categoryMetadata = metadata[metadataKey];
-  const entry = categoryMetadata[entityId];
+  // Own keys only: the id comes from the area data
+  const entry = getOwn(metadata[metadataKey], entityId);
   if (!entry) {
     return { name: FALLBACK_NAME, color: FALLBACK_COLOR };
   }
@@ -74,13 +75,13 @@ export function getReligionGeneralMetadata(
   }
 
   // First, get the religion entry to find its parent (religionGeneral)
-  const religionEntry = metadata.religion[religionId];
+  const religionEntry = getOwn(metadata.religion, religionId);
   if (!religionEntry?.parent) {
     return { name: FALLBACK_NAME, color: FALLBACK_COLOR };
   }
 
   // Look up the religionGeneral using the parent ID
-  const religionGeneralEntry = metadata.religionGeneral[religionEntry.parent];
+  const religionGeneralEntry = getOwn(metadata.religionGeneral, religionEntry.parent);
   if (!religionGeneralEntry) {
     return { name: FALLBACK_NAME, color: FALLBACK_COLOR };
   }

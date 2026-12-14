@@ -82,8 +82,22 @@ export function useDebounce<T>(value: T, delay: number): T {
 }
 
 /**
+ * Whether MapLibre accepts `id` as a branch label of a `match` expression.
+ * Its parser keeps the labels in a plain object, so a label named like an
+ * `Object.prototype` member (`constructor`, `toString`, `__proto__`) counts as
+ * a duplicate, and MapLibre refuses the whole expression, which leaves every
+ * province of the layer without its color.
+ */
+function isMatchLabel(id: string): boolean {
+  return !(id in Object.prototype);
+}
+
+/**
  * Builds a Mapbox GL match expression for categorical coloring.
  * Requirement 4.3: Data-driven styling with categorical stops
+ *
+ * Ids `match` can't take as labels (see isMatchLabel) are compared one by one
+ * in a `case` in front of it, so their provinces keep their color too.
  *
  * @param property - The property name to match against
  * @param colorMap - Map of entity ID to color string
@@ -95,22 +109,21 @@ export function buildColorMatchExpression(
   colorMap: Record<string, string>,
   fallback: string = FALLBACK_COLOR
 ): MapExpression | string {
-  const entries = Object.entries(colorMap);
+  // ['match', ['get', property], id1, color1, id2, color2, ..., fallback]
+  const matchExpr: unknown[] = ['match', ['get', property]];
+  // ['case', ['==', ['get', property], id], color, ..., <the match expression>]
+  const caseExpr: unknown[] = ['case'];
 
-  if (entries.length === 0) {
-    return fallback;
+  for (const [id, color] of Object.entries(colorMap)) {
+    if (isMatchLabel(id)) {
+      matchExpr.push(id, color);
+    } else {
+      caseExpr.push(['==', ['get', property], id], color);
+    }
   }
 
-  // Build match expression: ['match', ['get', property], id1, color1, id2, color2, ..., fallback]
-  const matchExpr: [string, ...unknown[]] = ['match', ['get', property]];
-
-  for (const [id, color] of entries) {
-    matchExpr.push(id, color);
-  }
-
-  matchExpr.push(fallback);
-
-  return asExpression(matchExpr);
+  const matched = matchExpr.length > 2 ? asExpression([...matchExpr, fallback]) : fallback;
+  return caseExpr.length > 1 ? asExpression([...caseExpr, matched]) : matched;
 }
 
 /**
