@@ -19,9 +19,11 @@ export default tseslint.config(
       '*.config.js',
       '*.config.mts',
       'playwright.deploy.config.ts',
-      // The canary bundle and CDK's output (infra/monitoring): generated.
-      'infra/monitoring/build',
-      'infra/monitoring/cdk.out',
+      // The canary (infra/monitoring) is a standalone CDK app with its own
+      // dependencies; `npm run check` there typechecks and tests it. Root lint
+      // can't resolve its types without those dependencies, and with them it
+      // type-loads aws-cdk-lib and runs out of memory.
+      'infra/monitoring',
     ],
   },
 
