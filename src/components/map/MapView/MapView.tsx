@@ -829,8 +829,12 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
 
     // A lost WebGL context leaves an empty map (mobile browsers under memory
     // pressure, GPU process crashes). Reported to see how often it happens.
+    // MapLibre usually gets the context back; without the second event the map stayed empty.
     map.on('webglcontextlost', () => {
-      trackException('webgl context lost', true);
+      trackException('webgl context lost');
+    });
+    map.on('webglcontextrestored', () => {
+      trackException('webgl context restored');
     });
   }, []);
 
@@ -1301,9 +1305,12 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
             
             // Update URL state with marker type and ID
             updateURLState({ type: 'marker', value: markerId });
-            return;
           }
         }
+        // A marker that is not in the list yet (the year just changed) is not a
+        // province: without this the click fell through and selected an area
+        // named after the marker.
+        return;
       }
       
       // Extract province ID from feature properties

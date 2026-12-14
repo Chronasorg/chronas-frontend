@@ -4,6 +4,7 @@ import {
   MAX_EXCEPTIONS_PER_PAGE,
   resetExceptionTracking,
   trackException,
+  trackRenderError,
 } from './trackExceptions';
 
 describe('exception tracking', () => {
@@ -54,7 +55,7 @@ describe('exception tracking', () => {
       new ErrorEvent('error', {
         error: new TypeError('map is undefined'),
         message: 'Uncaught TypeError: map is undefined',
-        filename: 'https://chronas.org/assets/index-abc123.js?v=1',
+        filename: `${window.location.origin}/assets/index-abc123.js?v=1`,
         lineno: 42,
       })
     );
@@ -65,9 +66,105 @@ describe('exception tracking', () => {
   it('falls back to the event message when there is no error object', () => {
     initExceptionTracking();
 
-    window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' }));
+    window.dispatchEvent(new ErrorEvent('error', { message: 'Uncaught SyntaxError: bad token' }));
 
-    expect(descriptions()).toEqual(['Script error.']);
+    expect(descriptions()).toEqual(['Uncaught SyntaxError: bad token']);
+  });
+
+  it('leaves out errors from scripts of another origin', () => {
+    initExceptionTracking();
+
+    for (const filename of [
+      'chrome-extension://abcdefghijklmnop/content.js',
+      'https://www.googletagmanager.com/gtag/js?id=G-TEST',
+    ]) {
+      window.dispatchEvent(
+        new ErrorEvent('error', {
+          error: new TypeError('not ours'),
+          message: 'not ours',
+          filename,
+          lineno: 12,
+        })
+      );
+    }
+
+    expect(gtag).not.toHaveBeenCalled();
+  });
+
+  it('reports an error from a worker of this origin', () => {
+    initExceptionTracking();
+
+    window.dispatchEvent(
+      new ErrorEvent('error', {
+        error: new RangeError('tile too large'),
+        filename: `blob:${window.location.origin}/3f2a`,
+        lineno: 9,
+      })
+    );
+
+    expect(descriptions()).toEqual(['RangeError: tile too large (3f2a:9)']);
+  });
+
+  it('leaves out the cross-origin "Script error." and the ResizeObserver notice', () => {
+    initExceptionTracking();
+
+    window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.' }));
+    window.dispatchEvent(
+      new ErrorEvent('error', {
+        message: 'ResizeObserver loop completed with undelivered notifications.',
+      })
+    );
+
+    expect(gtag).not.toHaveBeenCalled();
+  });
+
+  it('keeps the reports for our own errors when noise comes first', () => {
+    initExceptionTracking();
+
+    for (let i = 0; i < MAX_EXCEPTIONS_PER_PAGE + 2; i++) {
+      window.dispatchEvent(
+        new ErrorEvent('error', {
+          message: `extension error ${String(i)}`,
+          filename: 'moz-extension://abc/inject.js',
+        })
+      );
+    }
+    window.dispatchEvent(
+      new ErrorEvent('error', {
+        error: new TypeError('map is undefined'),
+        filename: `${window.location.origin}/assets/index-abc123.js`,
+        lineno: 7,
+      })
+    );
+
+    expect(descriptions()).toEqual(['TypeError: map is undefined (index-abc123.js:7)']);
+  });
+
+  it('replaces URLs in a message, so a query string cannot reach GA', () => {
+    trackException(
+      'TypeError: Failed to fetch https://api.chronas.org/v1/markers?search=secret now'
+    );
+
+    expect(descriptions()).toEqual(['TypeError: Failed to fetch <url> now']);
+  });
+
+  it('does not pass on a thrown string', () => {
+    initExceptionTracking();
+
+    const event = new Event('unhandledrejection') as Event & { reason?: unknown };
+    event.reason = 'whatever the visitor typed';
+    window.dispatchEvent(event);
+
+    expect(descriptions()).toEqual(['unhandledrejection: string thrown']);
+  });
+
+  it('reports a render error with the name of the boundary that caught it', () => {
+    trackRenderError(new TypeError('layer is undefined'), 'map', true);
+
+    expect(gtag).toHaveBeenCalledWith('event', 'exception', {
+      description: 'TypeError: layer is undefined [map]',
+      fatal: true,
+    });
   });
 
   it('reports unhandled promise rejections', () => {

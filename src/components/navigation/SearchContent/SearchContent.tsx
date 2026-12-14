@@ -104,6 +104,12 @@ export const SearchContent: React.FC<SearchContentProps> = ({
   // `search` event: one per query the visitor paused on. It carries the length
   // of the query and the number of results, not the text, which can be anything.
   const resultCount = provinceMatches.length + markerMatches.length;
+  // The count can still change during the pause (markers of the year arrive
+  // late), so the event reads it when it is sent.
+  const resultCountRef = useRef(resultCount);
+  useEffect(() => {
+    resultCountRef.current = resultCount;
+  }, [resultCount]);
   const reportedQueryRef = useRef('');
   useEffect(() => {
     const term = query.trim();
@@ -115,8 +121,11 @@ export const SearchContent: React.FC<SearchContentProps> = ({
     // Same query, other results (the year changed): not a new search
     if (reportedQueryRef.current === term) return;
     reportedQueryRef.current = term;
-    trackEventBundled('search', { query_length: term.length, result_count: resultCount });
-  }, [query, resultCount]);
+    trackEventBundled('search', () => ({
+      query_length: term.length,
+      result_count: resultCountRef.current,
+    }));
+  }, [query]);
 
   const inViewProvinces = provinceMatches.filter((p) => p.inCurrentYear);
   const acrossTimeProvinces = provinceMatches.filter((p) => !p.inCurrentYear);

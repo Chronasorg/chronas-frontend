@@ -66,6 +66,37 @@ describe('timeline store analytics', () => {
       expect(gtag).not.toHaveBeenCalled();
     });
 
+    it('is not sent when a quick series ends on the year it started from', () => {
+      const { setYear } = useTimelineStore.getState();
+
+      setYear(1500);
+      vi.advanceTimersByTime(200);
+      setYear(initialState.selectedYear);
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS * 2);
+
+      expect(gtag).not.toHaveBeenCalled();
+
+      // The next change counts from that year again
+      setYear(1200);
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+
+      expect(events()).toEqual([['year_change', { year: 1200 }]]);
+    });
+
+    it('is sent when a later change goes back to an earlier year', () => {
+      const { setYear } = useTimelineStore.getState();
+
+      setYear(1500);
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+      setYear(initialState.selectedYear);
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+
+      expect(events()).toEqual([
+        ['year_change', { year: 1500 }],
+        ['year_change', { year: initialState.selectedYear }],
+      ]);
+    });
+
     it('is not sent for the steps of autoplay', () => {
       useTimelineStore.getState().startAutoplay();
       vi.advanceTimersByTime(defaultAutoplayConfig.delay * 5 + BUNDLE_DELAY_MS);

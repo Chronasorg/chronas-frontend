@@ -1082,6 +1082,15 @@ describe('LayersContent', () => {
       expect(layerChanges()).toEqual([{ layer: 'area_label', value: 'culture' }]);
     });
 
+    it('sends nothing for a click on the radio that is already selected', () => {
+      render(<LayersContent />);
+
+      fireEvent.click(screen.getByTestId('area-radio-ruler'));
+      fireEvent.click(screen.getByTestId('label-radio-ruler'));
+
+      expect(layerChanges()).toEqual([]);
+    });
+
     it('sends a single marker type that is switched off', () => {
       render(<LayersContent />);
 

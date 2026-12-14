@@ -319,6 +319,25 @@ describe('SearchContent', () => {
       expect(gtag).not.toHaveBeenCalled();
     });
 
+    it('sends the result count shown when the pause ends', () => {
+      render(<SearchContent />);
+      type('rome');
+      act(() => {
+        vi.advanceTimersByTime(BUNDLE_DELAY_MS / 4);
+      });
+
+      // The markers change while the event is still waiting (they load late)
+      act(() => {
+        useMapStore.setState({ markers: [] });
+      });
+      act(() => {
+        vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+      });
+
+      // Only the province Rome is left; the marker "Sack of Rome" is gone
+      expect(events()).toEqual([['search', { query_length: 4, result_count: 1 }]]);
+    });
+
     it('does not send the same query again when its results change', () => {
       render(<SearchContent />);
       type('rome');

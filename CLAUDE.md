@@ -76,10 +76,10 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 
 Google Analytics is loaded only when `VITE_GA_MEASUREMENT_ID` is set (`googleAnalytics.ts`). Page views come from `useAnalytics`; everything else goes through `trackEvent(name, params)` in `trackEvent.ts`, which does nothing while `window.gtag` is missing (dev server, unit tests).
 
-- Events, sent where the action happens: `select_area`, `select_marker` (map click or search result, see `source`), `year_change`, `search`, `layer_change`, `autoplay_start`, `share_copy`, `language_change`, `support_open`, `patreon_click`, `exception`. A new event name goes into the `AnalyticsEvent` type.
+- Events, sent where the action happens: `select_area`, `select_marker` (map click, label click or search result, see `source`), `year_change`, `search`, `layer_change`, `autoplay_start`, `share_copy`, `language_change`, `support_open`, `patreon_click`, `exception`. A new event name goes into the `AnalyticsEvent` type.
 - **No personal data and no text a visitor typed** in the parameters: `search` sends the length of the query and the number of results, not the query. IDs and names from the Chronas dataset, years, counts and setting values are fine.
-- Actions that come in bursts use `trackEventBundled` (one event after a pause of 1 s): `year_change`, `search` and the marker limit slider. Autoplay sets the year without `setYear`, so it sends one `autoplay_start` and no `year_change` per step.
-- `trackExceptions.ts` reports uncaught errors, unhandled rejections and a lost WebGL context of the map as `exception` (error name and message, file and line; each description once, at most 5 per page load).
+- Actions that come in bursts use `trackEventBundled` (one event after a pause of 1 s, or at once when the page is hidden or closed): `year_change`, `search` and the marker limit slider. A burst of year changes that ends on the year it started from sends nothing. Autoplay sets the year without `setYear`, so it sends one `autoplay_start` and no `year_change` per step.
+- `trackExceptions.ts` reports uncaught errors, unhandled rejections, render errors caught by the error boundaries (`trackRenderError`) and a lost or restored WebGL context of the map as `exception` (error name and message, file and line; each description once, at most 5 per page load). Errors from scripts of another origin (browser extensions, third parties), `Script error.` and the ResizeObserver notice are left out; URLs in a message become `<url>` and a thrown string is not passed on.
 - `tests/e2e/analytics-events.spec.ts` defines `window.gtag` itself and checks the events of the real UI.
 
 ### Drawers, search and phone layout

@@ -12,7 +12,12 @@ import { isRecord, toLngLat } from '../api/sanitize';
 import { apiClient } from '../api/client';
 import { EPICS } from '../api/endpoints';
 import { updateQueryStringParameter } from '../utils/mapUtils';
-import { cancelBundledEvent, trackEvent, trackEventBundled } from '../analytics/trackEvent';
+import {
+  cancelBundledEvent,
+  hasBundledEvent,
+  trackEvent,
+  trackEventBundled,
+} from '../analytics/trackEvent';
 
 /**
  * Epic linked content response from API
@@ -653,6 +658,9 @@ export function applyEpicsFromURL(
   return result;
 }
 
+/** The year the visitor was on before the current burst of year changes began. */
+let yearBeforeBurst: number | null = null;
+
 /**
  * Zustand timeline store
  *
@@ -673,8 +681,15 @@ export const useTimelineStore = create<TimelineStore>((set, get) => ({
     // Every way of choosing a year ends here (timeline click, year dialog,
     // century buttons, epic search, browser back). Autoplay does not: it sets
     // the year directly and is reported once, as `autoplay_start`.
-    if (clampedYear !== get().selectedYear) {
-      trackEventBundled('year_change', { year: clampedYear });
+    const previousYear = get().selectedYear;
+    if (clampedYear !== previousYear) {
+      // A burst that ends on the year it started from changed nothing
+      if (!hasBundledEvent('year_change')) yearBeforeBurst = previousYear;
+      if (clampedYear === yearBeforeBurst) {
+        cancelBundledEvent('year_change');
+      } else {
+        trackEventBundled('year_change', { year: clampedYear });
+      }
     }
     set({ selectedYear: clampedYear });
   },

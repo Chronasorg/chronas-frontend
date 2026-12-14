@@ -115,6 +115,18 @@ test.describe('Analytics events', () => {
     expect(names.filter((name) => name !== 'page_view')).toEqual([]);
   });
 
+  test('sends no custom event for a link that opens an area in another year', async ({ page }) => {
+    await openApp(page, '/#/?year=1789&type=area&value=France');
+    await expect(page.getByTestId('right-drawer-title')).toContainText('France', {
+      timeout: 15_000,
+    });
+    await page.waitForTimeout(2_500);
+
+    // The link chose the year and the area, not the visitor
+    const names = (await trackedEvents(page)).map((event) => event.name);
+    expect(names.filter((name) => name !== 'page_view')).toEqual([]);
+  });
+
   test('support_open and patreon_click', async ({ page, context }) => {
     // The link opens patreon.com in a new tab; the test does not need the site
     await context.route('https://www.patreon.com/**', (route) => route.abort());

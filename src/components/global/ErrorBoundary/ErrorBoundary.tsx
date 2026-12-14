@@ -13,6 +13,7 @@
  */
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { trackRenderError } from '@/analytics/trackExceptions';
 import i18n from '@/i18n/i18n';
 import styles from './ErrorBoundary.module.css';
 
@@ -39,6 +40,8 @@ export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, E
 
   override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error(`[${this.props.name}] failed to render:`, error, errorInfo.componentStack);
+    // React hands a caught render error to the boundary only, never to window.onerror
+    trackRenderError(error, this.props.name);
   }
 
   override componentDidUpdate(prevProps: SectionErrorBoundaryProps): void {
@@ -65,6 +68,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, ErrorBoun
 
   override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('[app] failed to render:', error, errorInfo.componentStack);
+    trackRenderError(error, 'app', true);
   }
 
   handleReload = (): void => {

@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vite
 import {
   BUNDLE_DELAY_MS,
   cancelBundledEvent,
+  flushBundledEvents,
+  hasBundledEvent,
   trackEvent,
   trackEventBundled,
 } from './trackEvent';
@@ -131,6 +133,50 @@ describe('trackEventBundled', () => {
     trackEventBundled('year_change', { year: 1500 });
     cancelBundledEvent('year_change');
     vi.advanceTimersByTime(BUNDLE_DELAY_MS * 2);
+
+    expect(gtag).not.toHaveBeenCalled();
+  });
+
+  it('reads the parameters when the event is sent, if given a function', () => {
+    let results = 1;
+    trackEventBundled('search', () => ({ query_length: 4, result_count: results }));
+    results = 4;
+    vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+
+    expect(gtag).toHaveBeenCalledWith('event', 'search', { query_length: 4, result_count: 4 });
+    cancelBundledEvent('search');
+  });
+
+  it('tells whether an event is still waiting', () => {
+    expect(hasBundledEvent('year_change')).toBe(false);
+    trackEventBundled('year_change', { year: 1500 });
+    expect(hasBundledEvent('year_change')).toBe(true);
+    vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+    expect(hasBundledEvent('year_change')).toBe(false);
+  });
+
+  it('sends waiting events at once when the page is closed, and only once', () => {
+    trackEventBundled('year_change', { year: 1500 });
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(gtag).toHaveBeenCalledTimes(1);
+    expect(gtag).toHaveBeenCalledWith('event', 'year_change', { year: 1500 });
+
+    vi.advanceTimersByTime(BUNDLE_DELAY_MS * 2);
+    expect(gtag).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends waiting events when the tab is hidden', () => {
+    trackEventBundled('year_change', { year: 1500 });
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    visibility.mockRestore();
+
+    expect(gtag).toHaveBeenCalledTimes(1);
+  });
+
+  it('flushes nothing when no event is waiting', () => {
+    flushBundledEvents();
 
     expect(gtag).not.toHaveBeenCalled();
   });
