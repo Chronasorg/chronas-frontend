@@ -77,7 +77,8 @@ or the app), or we can't see it any more.
    stopped or broken. Synthetics → `chronas-map-health`: state `RUNNING`? Its
    last runs? A run that fails before the steps (browser launch, an unknown
    `CHRONAS_CANARY_BLOCK` value) sends no metrics. Start it again or redeploy
-   the stack.
+   the stack. Right after the first deploy the alarm is on for about 20
+   minutes, until 2 runs have sent metrics; that is expected.
 7. Check the test flag is off: the canary's environment variable
    `CHRONAS_CANARY_BLOCK` must be empty (`cdk deploy` without `-c block=…`).
 

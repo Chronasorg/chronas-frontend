@@ -58,6 +58,18 @@ test flag off again.
 
 ## Cost
 
-About 11 USD a month in eu-west-1: 4,320 runs at 0.0012 USD (5.18), the
-canary's Lambda (2 GB, about 30 s a run: about 3.60), 4 custom metrics plus the
-`Mode` dimension (about 1.50), 3 alarms (0.30), logs and S3 (cents).
+About 11–15 USD a month in eu-west-1 (measured on the first deployed runs,
+2026-12-14):
+
+| Item | Per month |
+|---|---|
+| 4,320 runs at 0.0014 USD | 6.05 |
+| The canary's Lambda: 2 GB, about 20 s billed a run (170,000 GB-s) | 2.80, less with free tier |
+| Our 4 metrics, 5 once `Mode=data-map-state` appears, at 0.30 | 1.20–1.50 |
+| Synthetics' own 13 series (`SuccessPercent`, `Duration`, per step, `2xx`…), if billed as custom metrics | up to 3.90 |
+| 3 alarms | 0.30 |
+| S3 (about 140 kB and 2 objects a run, kept 14 days), logs, `PutMetricData` | under 0.20 |
+
+The Lambda log group `/aws/lambda/cwsyn-chronas-map-health-*` is created by
+Synthetics and keeps its logs forever (a few kB a run); set a retention on it
+by hand if that matters.
