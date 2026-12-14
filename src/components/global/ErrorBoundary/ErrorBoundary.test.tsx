@@ -3,9 +3,10 @@
  * fallback (or nothing) instead of unmounting everything around it.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
+import { resetExceptionTracking } from '@/analytics/trackExceptions';
 import { AppErrorBoundary, SectionErrorBoundary } from './ErrorBoundary';
 
 function Fails({ message = 'render failed' }: { message?: string }): never {
@@ -109,6 +110,62 @@ describe('SectionErrorBoundary', () => {
     );
     expect(screen.getByText('next content')).toBeInTheDocument();
     expect(screen.queryByText('fallback shown')).not.toBeInTheDocument();
+  });
+});
+
+describe('error boundaries and analytics', () => {
+  let consoleError: ReturnType<typeof vi.spyOn>;
+  let gtag: Mock<(...args: unknown[]) => void>;
+
+  beforeEach(() => {
+    consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    gtag = vi.fn<(...args: unknown[]) => void>();
+    window.gtag = gtag;
+  });
+
+  afterEach(() => {
+    cleanup();
+    consoleError.mockRestore();
+    resetExceptionTracking();
+    delete window.gtag;
+  });
+
+  it('reports a failed section as an exception that is not fatal', () => {
+    render(
+      <SectionErrorBoundary name="timeline">
+        <Fails message="no axis" />
+      </SectionErrorBoundary>
+    );
+
+    expect(gtag).toHaveBeenCalledWith('event', 'exception', {
+      description: 'Error: no axis [timeline]',
+      fatal: false,
+    });
+  });
+
+  it('reports a failed app as a fatal exception', () => {
+    render(
+      <AppErrorBoundary>
+        <Fails message="no store" />
+      </AppErrorBoundary>
+    );
+
+    expect(gtag).toHaveBeenCalledWith('event', 'exception', {
+      description: 'Error: no store [app]',
+      fatal: true,
+    });
+  });
+
+  it('does not fail without Google Analytics', () => {
+    delete window.gtag;
+
+    render(
+      <SectionErrorBoundary name="timeline" fallback={<p>fallback</p>}>
+        <Fails />
+      </SectionErrorBoundary>
+    );
+
+    expect(screen.getByText('fallback')).toBeInTheDocument();
   });
 });
 

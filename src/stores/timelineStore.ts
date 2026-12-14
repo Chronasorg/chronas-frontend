@@ -12,6 +12,12 @@ import { isRecord, toLngLat } from '../api/sanitize';
 import { apiClient } from '../api/client';
 import { EPICS } from '../api/endpoints';
 import { updateQueryStringParameter } from '../utils/mapUtils';
+import {
+  cancelBundledEvent,
+  hasBundledEvent,
+  trackEvent,
+  trackEventBundled,
+} from '../analytics/trackEvent';
 
 /**
  * Epic linked content response from API
@@ -652,6 +658,9 @@ export function applyEpicsFromURL(
   return result;
 }
 
+/** The year the visitor was on before the current burst of year changes began. */
+let yearBeforeBurst: number | null = null;
+
 /**
  * Zustand timeline store
  *
@@ -669,6 +678,19 @@ export const useTimelineStore = create<TimelineStore>((set, get) => ({
    */
   setYear: (year: number) => {
     const clampedYear = clampYear(year);
+    // Every way of choosing a year ends here (timeline click, year dialog,
+    // century buttons, epic search, browser back). Autoplay does not: it sets
+    // the year directly and is reported once, as `autoplay_start`.
+    const previousYear = get().selectedYear;
+    if (clampedYear !== previousYear) {
+      // A burst that ends on the year it started from changed nothing
+      if (!hasBundledEvent('year_change')) yearBeforeBurst = previousYear;
+      if (clampedYear === yearBeforeBurst) {
+        cancelBundledEvent('year_change');
+      } else {
+        trackEventBundled('year_change', { year: clampedYear });
+      }
+    }
     set({ selectedYear: clampedYear });
   },
 
@@ -728,6 +750,17 @@ export const useTimelineStore = create<TimelineStore>((set, get) => ({
 
     const { autoplayConfig } = get();
     const isReverse = autoplayConfig.direction === 'reverse';
+
+    // A year picked just before pressing play is part of the autoplay, not a change of its own
+    cancelBundledEvent('year_change');
+    trackEvent('autoplay_start', {
+      start_year: autoplayConfig.startYear,
+      end_year: autoplayConfig.endYear,
+      step_years: autoplayConfig.stepSize,
+      delay_ms: autoplayConfig.delay,
+      direction: autoplayConfig.direction,
+      repeat: autoplayConfig.repeat,
+    });
 
     // When reversed, startYear is treated as "higher bound" (where we begin)
     // and endYear as "lower bound" (where we stop/loop).

@@ -26,6 +26,8 @@ const mapStub = vi.hoisted(() => {
     setLayoutProperty: () => undefined,
     setMissingStyleImageResolver: () => undefined,
     hasImage: () => false,
+    // MapView listens for a lost WebGL context on the map itself.
+    on: () => undefined,
   };
   return { state, map };
 });
