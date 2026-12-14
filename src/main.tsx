@@ -13,6 +13,8 @@ import { useMapStore } from './stores/mapStore';
 import { DETAIL_LEVEL_PRESETS, detectDetailLevel } from './utils/detailLevelUtils';
 import { registerMapWorker } from './config/mapWorker';
 import { initGoogleAnalytics } from './analytics/googleAnalytics';
+import { migrateLegacyUrl } from './utils/legacyUrl';
+import { getPositionFromURL } from './utils/mapUtils';
 
 // A path that starts with `//` names another host when the address is written
 // relative to it: give it a single slash before anything writes the address.
@@ -24,6 +26,16 @@ collapseLeadingSlashes();
 // Caveat: styles using `font-faces` still need the plugin to shape across cluster
 // boundaries; none of our basemap styles (liberty, positron, satellite) use it.
 registerMapWorker();
+
+// Links from the legacy app (`/?year=1789&position=…#/article`): rewrite the URL
+// before anything renders. The imports above have already read what they need
+// from the original URL (i18n.ts the `locale`, timelineStore the `year`).
+migrateLegacyUrl();
+
+// Map position of a shared link (`pos=lat,lng,zoom`). The map reads its start
+// position once, when it mounts, so the store must have it before React renders:
+// restored in an effect, it came too late and the map wrote its default back.
+useMapStore.getState().setViewport(getPositionFromURL());
 
 // Google Analytics, only when VITE_GA_MEASUREMENT_ID is set (production).
 initGoogleAnalytics();

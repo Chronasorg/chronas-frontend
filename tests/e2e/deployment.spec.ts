@@ -164,9 +164,10 @@ test.describe('Deployment Verification', () => {
     // Map route redirects to home, so just verify app shell loads
     await expect(page.getByTestId('app-shell')).toBeVisible();
     
-    // Navigate to discover route
+    // The legacy app's /discover route redirects to the map as well (issue #83)
     await page.goto(`${BASE_URL}/#/discover`, { waitUntil: 'networkidle' });
-    expect(page.url()).toContain('/discover');
+    await expect(page).not.toHaveURL(/discover/);
+    await expect(page.getByTestId('map-container')).toBeVisible();
     
     // Navigate back to home
     await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
