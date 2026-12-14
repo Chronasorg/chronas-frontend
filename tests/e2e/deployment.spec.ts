@@ -1,4 +1,5 @@
 import { test, expect, type APIResponse } from '@playwright/test';
+import { checkMapHealth } from '../monitoring/mapHealth';
 
 /**
  * Deployment Verification E2E Tests
@@ -206,6 +207,29 @@ test.describe('Performance Checks', () => {
 });
 
 test.describe('Map Integration Checks', () => {
+  // Issue #95 item 5. checkMapHealth is the same check the synthetic canary
+  // runs (#96): our own failures turn the run red, while OpenFreeMap and EOX
+  // problems are only annotated, because a provider outage is not a bad deploy.
+  test('map smoke check: /?year=1000 renders our map (checkMapHealth)', async ({ page }) => {
+    test.setTimeout(120_000);
+    const report = await checkMapHealth(page, {
+      baseUrl: BASE_URL,
+      settleMs: 3_000,
+      log: (line) => {
+        console.log(`   ${line}`);
+      },
+    });
+    test.info().annotations.push({
+      type: 'map-health',
+      description: `mode ${report.mode ?? 'none'}, ${report.outcome} after ${String(report.timeToReadyMs)} ms`,
+    });
+    for (const warning of report.providerWarnings) {
+      test.info().annotations.push({ type: 'provider-congestion', description: warning });
+    }
+    expect(report.hardFailures, `map health:\n  - ${report.hardFailures.join('\n  - ')}`).toEqual([]);
+    expect(report.outcome).toBe('ready');
+  });
+
   test('should load the map without token error', async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     
