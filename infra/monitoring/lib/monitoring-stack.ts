@@ -61,6 +61,31 @@ export class MonitoringStack extends Stack {
       displayName: 'Chronas map monitoring',
       enforceSSL: true,
     });
+    // With a topic policy (enforceSSL creates one) the account's default
+    // policy is gone, and CloudWatch needs its own Allow, or every alarm
+    // action fails with "CloudWatch Alarms is not authorized to perform:
+    // SNS:Publish". Only this stack's alarms may publish.
+    this.topic.addToResourcePolicy(
+      new iam.PolicyStatement({
+        sid: 'AllowOwnAlarmsToPublish',
+        principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
+        actions: ['sns:Publish'],
+        resources: [this.topic.topicArn],
+        conditions: {
+          ArnLike: {
+            'aws:SourceArn': Object.values(ALARM_NAMES).map((name) =>
+              this.formatArn({
+                service: 'cloudwatch',
+                resource: 'alarm',
+                resourceName: name,
+                arnFormat: ArnFormat.COLON_RESOURCE_NAME,
+              })
+            ),
+          },
+          StringEquals: { 'aws:SourceAccount': this.account },
+        },
+      })
+    );
     this.topic.addSubscription(new subscriptions.EmailSubscription(config.alertEmail));
 
     const artifacts = new s3.Bucket(this, 'CanaryArtifacts', {

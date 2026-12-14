@@ -101,6 +101,32 @@ describe('MonitoringStack', () => {
     });
   });
 
+  it('lets only its own alarms publish to the topic (the TLS policy replaces the default one)', () => {
+    const alarmArns = Object.values(ALARM_NAMES).map((name) => ({
+      'Fn::Join': [
+        '',
+        ['arn:', { Ref: 'AWS::Partition' }, `:cloudwatch:eu-west-1:123456789012:alarm:${name}`],
+      ],
+    }));
+    template.hasResourceProperties('AWS::SNS::TopicPolicy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Sid: 'AllowOwnAlarmsToPublish',
+            Effect: 'Allow',
+            Principal: { Service: 'cloudwatch.amazonaws.com' },
+            Action: 'sns:Publish',
+            Resource: { Ref: Match.stringLikeRegexp('^AlertTopic') },
+            Condition: {
+              ArnLike: { 'aws:SourceArn': alarmArns },
+              StringEquals: { 'aws:SourceAccount': '123456789012' },
+            },
+          }),
+        ]),
+      },
+    });
+  });
+
   it('has the three alarms of issue #96, each with an alarm and an OK action', () => {
     template.resourceCountIs('AWS::CloudWatch::Alarm', 3);
     const topicRef = { Ref: Match.stringLikeRegexp('^AlertTopic') };
