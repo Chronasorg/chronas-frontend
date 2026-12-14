@@ -80,7 +80,7 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 
 ### Internationalization
 
-i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore.
+i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore. Every file under `src/i18n/locales/` has the keys of `en.json`, so a new text goes into all 18 files; `src/i18n/locales.test.ts` fails for a missing, extra or empty one (i18next would show the English text without an error).
 
 **Start language:** `getInitialLocale()` in `src/i18n/i18n.ts` takes, in this order: the language subdomain (`de.chronas.org`, `getSubdomainLocale()`), the language the visitor picked in Settings, the `locale` of a legacy link (not `en`, which the legacy app wrote into every link), the first of `navigator.languages` the app supports (`pt-BR` → `pt`), English. Arabic is not taken from the browser (`NOT_DETECTED`): the layout is left-to-right only, so it stays a choice in Settings, on `ar.chronas.org` or in a legacy link. Codes are validated against `SUPPORTED_LANGUAGES`, also a stored one: a code the app does not have is not used and not kept as a choice. `uiStore` starts with the same value (`initialLocale`) and stores a locale only once `setLocale()` was called (`localeChosen`), so a detected language is detected again on the next visit and never replaces a choice.
 

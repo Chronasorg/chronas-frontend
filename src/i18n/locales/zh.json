@@ -6,6 +6,7 @@
     "layers": "图层",
     "discover": "发现",
     "random": "随机文章",
+    "search": "搜索",
     "configuration": "配置",
     "settings": "配置",
     "pro": "专业版",
@@ -14,7 +15,20 @@
     "help": "帮助",
     "logout": "退出登录",
     "community": "社区论坛",
-    "account": "管理账户"
+    "account": "管理账户",
+    "support": "支持 Chronas"
+  },
+  "search": {
+    "placeholder": "搜索地点、城市、地区…",
+    "hint": "输入地名即可查找省份、城市和历史地标。选择结果后，地图会移动到该处。",
+    "inView": "当前视图",
+    "acrossHistory": "历史各时期",
+    "empty": "未找到匹配结果。",
+    "province": "省份",
+    "marker": "标记",
+    "otherYear": "其他年份",
+    "close": "关闭搜索",
+    "clear": "清除搜索"
   },
   "auth": {
     "signIn": "登录",
@@ -101,12 +115,28 @@
     "language": "语言",
     "fullscreen": "全屏",
     "toggle": "切换",
+    "enterFullscreen": "进入全屏",
+    "exitFullscreen": "退出全屏",
+    "share": "分享此视图",
+    "copyLink": "复制链接",
+    "linkCopied": "链接已复制！",
     "fontType": "字体",
     "markerType": "标记类型",
     "themes": {
       "light": "浅色",
       "dark": "深色",
       "luther": "Luther"
+    },
+    "detailLevel": "细节级别",
+    "detailLevels": {
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+    },
+    "detailLevelCaptions": {
+      "low": "仅显示边界和标注——最适合较旧的设备或移动设备。",
+      "medium": "最多显示 2000 个聚合标记——推荐的默认设置。",
+      "high": "显示全部标记，不聚合——需要性能更好的电脑。"
     }
   },
   "timeline": {
@@ -128,7 +158,13 @@
   "drawer": {
     "noContent": "未选择内容",
     "closePanel": "关闭面板",
-    "provinceDataNotAvailable": "此选择没有可用的省份数据。"
+    "expandPanel": "展开面板",
+    "shrinkPanel": "缩小面板",
+    "provinceDataNotAvailable": "此选择没有可用的省份数据。",
+    "contentUnavailable": "无法显示此内容。",
+    "tabs": {
+      "summary": "概要"
+    }
   },
   "common": {
     "loading": "加载中...",
@@ -140,5 +176,26 @@
     "back": "返回",
     "ad": "公元",
     "bc": "公元前"
+  },
+  "support": {
+    "title": "支持 Chronas",
+    "subtitle": "让历史留在地图上",
+    "intro": "Chronas 对所有人免费，没有广告。您的支持让服务器持续运行，让地图不断完善。",
+    "ctaBefore": "前往",
+    "ctaAfter": "支持我们，金额由您决定！",
+    "ctaEmphasis": "Chronas 对您有多大价值，就支持多少！",
+    "button": "成为赞助者",
+    "supporter": "您已在支持 Chronas，谢谢！",
+    "otherTitle": "其他帮助方式",
+    "github": "发现了问题或有新想法？请在 GitHub 上告诉我们",
+    "help": "如有任何疑问或需要帮助",
+    "contact": "联系我们",
+    "close": "关闭",
+    "opensInNewTab": "（在新标签页中打开）"
+  },
+  "errors": {
+    "appTitle": "出了点问题",
+    "appMessage": "Chronas 无法显示此页面。重新加载通常可以解决。",
+    "reload": "重新加载"
   }
 }

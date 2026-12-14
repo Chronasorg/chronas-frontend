@@ -6,6 +6,7 @@
     "layers": "Lớp",
     "discover": "Khám phá",
     "random": "Bài viết ngẫu nhiên",
+    "search": "Tìm kiếm",
     "configuration": "Cấu hình",
     "settings": "Cấu hình",
     "pro": "Phiên bản PRO",
@@ -14,7 +15,20 @@
     "help": "Trợ giúp",
     "logout": "Đăng xuất",
     "community": "Diễn đàn cộng đồng",
-    "account": "Quản lý tài khoản"
+    "account": "Quản lý tài khoản",
+    "support": "Ủng hộ Chronas"
+  },
+  "search": {
+    "placeholder": "Tìm địa điểm, thành phố, khu vực…",
+    "hint": "Nhập một địa danh để tìm tỉnh, thành phố và di tích lịch sử. Khi chọn một kết quả, bản đồ sẽ di chuyển đến đó.",
+    "inView": "Trong khung nhìn hiện tại",
+    "acrossHistory": "Xuyên suốt lịch sử",
+    "empty": "Không tìm thấy kết quả.",
+    "province": "Tỉnh",
+    "marker": "Điểm đánh dấu",
+    "otherYear": "Năm khác",
+    "close": "Đóng tìm kiếm",
+    "clear": "Xóa tìm kiếm"
   },
   "auth": {
     "signIn": "Đăng nhập",
@@ -101,12 +115,28 @@
     "language": "Ngôn ngữ",
     "fullscreen": "Toàn màn hình",
     "toggle": "Chuyển đổi",
+    "enterFullscreen": "Vào chế độ toàn màn hình",
+    "exitFullscreen": "Thoát chế độ toàn màn hình",
+    "share": "Chia sẻ khung nhìn này",
+    "copyLink": "Sao chép liên kết",
+    "linkCopied": "Đã sao chép liên kết!",
     "fontType": "Phông chữ",
     "markerType": "Loại điểm đánh dấu",
     "themes": {
       "light": "Sáng",
       "dark": "Tối",
       "luther": "Luther"
+    },
+    "detailLevel": "Mức độ chi tiết",
+    "detailLevels": {
+      "low": "Thấp",
+      "medium": "Trung bình",
+      "high": "Cao"
+    },
+    "detailLevelCaptions": {
+      "low": "Chỉ có biên giới và nhãn — phù hợp nhất cho thiết bị cũ hoặc di động.",
+      "medium": "Tối đa 2.000 điểm đánh dấu được gom nhóm — thiết lập khuyên dùng.",
+      "high": "Hiện tất cả điểm đánh dấu, không gom nhóm — cần máy tính nhanh hơn."
     }
   },
   "timeline": {
@@ -128,7 +158,13 @@
   "drawer": {
     "noContent": "Chưa chọn nội dung",
     "closePanel": "Đóng bảng",
-    "provinceDataNotAvailable": "Dữ liệu tỉnh không khả dụng cho lựa chọn này."
+    "expandPanel": "Mở rộng bảng",
+    "shrinkPanel": "Thu nhỏ bảng",
+    "provinceDataNotAvailable": "Dữ liệu tỉnh không khả dụng cho lựa chọn này.",
+    "contentUnavailable": "Không thể hiển thị nội dung này.",
+    "tabs": {
+      "summary": "Tóm tắt"
+    }
   },
   "common": {
     "loading": "Đang tải...",
@@ -140,5 +176,26 @@
     "back": "Quay lại",
     "ad": "SCN",
     "bc": "TCN"
+  },
+  "support": {
+    "title": "Ủng hộ Chronas",
+    "subtitle": "Giữ lịch sử trên bản đồ",
+    "intro": "Chronas miễn phí cho mọi người và không có quảng cáo. Sự ủng hộ của bạn giúp máy chủ tiếp tục hoạt động và bản đồ ngày càng phát triển.",
+    "ctaBefore": "Hãy truy cập",
+    "ctaAfter": "và ủng hộ số tiền tùy ý bạn!",
+    "ctaEmphasis": "Tùy theo giá trị của Chronas đối với bạn!",
+    "button": "Trở thành nhà tài trợ",
+    "supporter": "Bạn đang ủng hộ Chronas rồi, xin cảm ơn!",
+    "otherTitle": "Những cách khác để giúp đỡ",
+    "github": "Phát hiện lỗi hoặc có ý tưởng? Hãy cho chúng tôi biết trên GitHub",
+    "help": "Nếu bạn có câu hỏi hoặc cần trợ giúp",
+    "contact": "Liên hệ với chúng tôi",
+    "close": "Đóng",
+    "opensInNewTab": "(mở trong thẻ mới)"
+  },
+  "errors": {
+    "appTitle": "Đã xảy ra lỗi",
+    "appMessage": "Chronas không thể hiển thị trang này. Tải lại trang thường sẽ khắc phục được.",
+    "reload": "Tải lại"
   }
 }

@@ -161,6 +161,7 @@
     "expandPanel": "Expand panel",
     "shrinkPanel": "Shrink panel",
     "provinceDataNotAvailable": "Province data not available for this selection.",
+    "contentUnavailable": "This content could not be shown.",
     "tabs": {
       "summary": "Summary"
     }
@@ -191,5 +192,10 @@
     "contact": "Contact Us",
     "close": "Close",
     "opensInNewTab": "(opens in a new tab)"
+  },
+  "errors": {
+    "appTitle": "Something went wrong",
+    "appMessage": "Chronas could not show this page. Reloading it usually helps.",
+    "reload": "Reload"
   }
 }
