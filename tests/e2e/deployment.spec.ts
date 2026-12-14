@@ -1,9 +1,16 @@
 import { test, expect, type APIResponse } from '@playwright/test';
+import { join } from 'node:path';
 import { checkMapHealth } from '../monitoring/mapHealth';
+import {
+  cacheControlProblem,
+  checkAssets,
+  deployFiles,
+  listFiles,
+} from '../monitoring/deployContract';
 
 /**
  * Deployment Verification E2E Tests
- * 
+ *
  * These tests verify that the deployed application is working correctly.
  * Run after deployment with: npm run test:deploy
  *
@@ -14,195 +21,54 @@ import { checkMapHealth } from '../monitoring/mapHealth';
 
 // Deployed origin under test, without a trailing slash (paths are appended).
 const BASE_URL = (process.env['BASE_URL'] ?? 'https://chronas.org').replace(/\/+$/, '');
+// The build that was just deployed (deploy-prod.yml sets `dist`), see deployment.setup.ts.
+const DIST_DIR = process.env['DIST_DIR'];
 
 // Run tests serially to avoid race conditions
 test.describe.configure({ mode: 'serial' });
 
-test.describe('Deployment Verification', () => {
-  test.beforeAll(() => {
-    console.log(`\n🧪 Testing deployment at: ${BASE_URL}\n`);
-  });
+// ---------------------------------------------------------------------------
+// The post-deploy check of issue #95, in its order: the build is live
+// (deployment.setup.ts, before this file), the asset contract and
+// Cache-Control, the map smoke check, a legacy link, then the rest.
+// ---------------------------------------------------------------------------
 
-  test('should load the home page', async ({ page }) => {
-    const response = await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
-    // Check HTTP status
-    expect(response?.status()).toBe(200);
-    
-    // Check page title
-    await expect(page).toHaveTitle(/Chronas/i);
-  });
+// ---------------------------------------------------------------------------
+// Asset contract and Cache-Control (issue #95 items 2 and 3). The file list
+// comes from the build, never by hand: with DIST_DIR (deploy-prod.yml sets it)
+// every file of that build but index.html; without it the files of public/,
+// which every build copies unchanged. Both plus the /assets/ files the
+// deployed index.html names. The rules are in tests/monitoring/deployContract.ts;
+// its unit test shows each failure.
+//
+// History: a JS file under dist/vendor/ was missing from every deploy until
+// #52. CloudFront then mapped 404 to index.html, so it answered 200 with HTML,
+// and only the content type could tell. A missing file now gets S3's 403.
+// ---------------------------------------------------------------------------
 
-  test('should render the application shell', async ({ page }) => {
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
-    // Wait for React to hydrate
-    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
-    
-    // Check that main layout areas exist
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    // The shell has a navigation sidebar rather than a header
-    await expect(page.getByTestId('navigation-sidebar')).toBeVisible();
-  });
+test.describe('Asset contract', () => {
+  test('every file of the build is deployed as itself, with its Cache-Control', async ({
+    request,
+  }) => {
+    test.setTimeout(180_000);
+    const home = await request.get(`${BASE_URL}/index.html`);
+    expect(home.status(), '/index.html').toBe(200);
+    const html = await home.text();
 
-  test('should load JavaScript bundles correctly', async ({ page }) => {
-    const jsErrors: string[] = [];
-    
-    page.on('pageerror', (error) => {
-      jsErrors.push(error.message);
-    });
-    
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
-    // Wait a bit for any async errors
-    await page.waitForTimeout(2000);
-    
-    // Should have no critical JS errors
-    const criticalErrors = jsErrors.filter(
-      (err) => !err.includes('ResizeObserver') // Ignore ResizeObserver errors
-    );
-    
-    expect(criticalErrors).toHaveLength(0);
-  });
+    const source = DIST_DIR ?? join(process.cwd(), 'public');
+    const files = deployFiles(listFiles(source), html);
+    const started = Date.now();
+    const result = await checkAssets(files, { baseUrl: BASE_URL });
 
-  test('should load CSS correctly', async ({ page }) => {
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
-    // Wait for React to hydrate
-    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
-    
-    // Check that CSS is loaded by verifying the app shell exists and has styles
-    const appShell = page.getByTestId('app-shell');
-    
-    const styles = await appShell.evaluate((el) => {
-      const computed = window.getComputedStyle(el);
-      return {
-        display: computed.display,
-        minHeight: computed.minHeight,
-      };
-    });
-    
-    // App shell should have some styling applied
-    expect(styles.display).not.toBe('');
-  });
+    // index.html itself must never be cached long.
+    const indexCache = cacheControlProblem('/index.html', home.headers()['cache-control']);
+    const problems = indexCache === undefined ? result.problems : [indexCache, ...result.problems];
 
-  test('should handle SPA routing (404 -> index.html)', async ({ page }) => {
-    // Navigate to a non-existent route
-    const response = await page.goto(`${BASE_URL}/#/non-existent-route`, {
-      waitUntil: 'networkidle',
-    });
-    
-    // 200 with the app: the hash isn't sent to the server, so this requests /
-    expect(response?.status()).toBe(200);
-    
-    // Wait for React to hydrate and show the app (redirects to home)
-    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-  });
-
-  test('should serve assets with correct cache headers', async ({ page }) => {
-    // Intercept asset requests
-    const assetResponses: { url: string; cacheControl: string | undefined }[] = [];
-    
-    page.on('response', (response) => {
-      const url = response.url();
-      if (url.includes('/assets/')) {
-        assetResponses.push({
-          url,
-          cacheControl: response.headers()['cache-control'],
-        });
-      }
-    });
-    
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
-    // Should have loaded some assets
-    expect(assetResponses.length).toBeGreaterThan(0);
-    
-    // Log cache headers for debugging
-    console.log('   Asset cache headers:');
-    for (const asset of assetResponses) {
-      const fileName = asset.url.split('/').pop() ?? 'unknown';
-      console.log(`   - ${fileName}: ${asset.cacheControl ?? 'not set'}`);
-    }
-  });
-
-  test('should be served over HTTPS', async ({ page }) => {
-    await page.goto(BASE_URL);
-    
-    // URL should be HTTPS
-    expect(page.url()).toMatch(/^https:\/\//);
-  });
-
-  test('should load within acceptable time', async ({ page }) => {
-    const startTime = Date.now();
-    
-    await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
-    
-    const loadTime = Date.now() - startTime;
-    
-    // Should load within 10 seconds (generous for cold CloudFront)
-    expect(loadTime).toBeLessThan(10000);
-    
-    console.log(`   Page load time: ${String(loadTime)}ms`);
-  });
-
-  test('should have valid meta tags', async ({ page }) => {
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
-    // Check viewport meta tag
-    const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
-    expect(viewport).toContain('width=device-width');
-  });
-
-  test('should navigate between routes', async ({ page }) => {
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
-    
-    // Navigate to map route (redirects to home since map is default view)
-    await page.goto(`${BASE_URL}/#/map`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
-    // Map route redirects to home, so just verify app shell loads
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    
-    // The legacy app's /discover route redirects to the map as well (issue #83)
-    await page.goto(`${BASE_URL}/#/discover`, { waitUntil: 'networkidle' });
-    await expect(page).not.toHaveURL(/discover/);
-    await expect(page.getByTestId('map-container')).toBeVisible();
-    
-    // Navigate back to home
-    await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
-  });
-});
-
-test.describe('Performance Checks', () => {
-  test('should have reasonable bundle sizes', async ({ page }) => {
-    const resources: { url: string; size: number }[] = [];
-    
-    page.on('response', async (response) => {
-      const url = response.url();
-      if (url.includes('/assets/') && url.endsWith('.js')) {
-        const buffer = await response.body().catch(() => null);
-        if (buffer) {
-          resources.push({ url, size: buffer.length });
-        }
-      }
-    });
-    
-    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
-    // Log bundle sizes
-    console.log('\n   Bundle sizes:');
-    for (const resource of resources) {
-      const sizeKB = (resource.size / 1024).toFixed(1);
-      const fileName = resource.url.split('/').pop() ?? 'unknown';
-      console.log(`   - ${fileName}: ${sizeKB} KB`);
-    }
-    
-    // Total JS should be under 3MB (uncompressed) - includes map libraries (maplibre-gl ~1MB)
-    const totalSize = resources.reduce((sum, r) => sum + r.size, 0);
-    expect(totalSize).toBeLessThan(3000 * 1024);
+    const seconds = Math.round((Date.now() - started) / 1000);
+    const summary = `${String(result.checked + 1)} files (list from ${DIST_DIR ?? 'public/'}) in ${String(seconds)} s`;
+    console.log(`   ${summary}`);
+    test.info().annotations.push({ type: 'asset-contract', description: summary });
+    expect(problems, `asset contract:\n  - ${problems.slice(0, 50).join('\n  - ')}`).toEqual([]);
   });
 });
 
@@ -230,32 +96,71 @@ test.describe('Map Integration Checks', () => {
     expect(report.outcome).toBe('ready');
   });
 
+  // Issue #95 item 6. Other sites and search engines link in the legacy
+  // format. tests/e2e/legacy-links.spec.ts covers it on the dev server, this
+  // test on the deployed site (no window.__chronasMap there: URL and DOM only).
+  test('legacy link: /?year=1789&…&position=…#/article opens 1789 and the area', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.goto(
+      `${BASE_URL}/?year=1789&type=area&value=France&fill=religion&locale=en&position=48.5,2.3,4.5#/article`
+    );
+    await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
+      timeout: 60_000,
+    });
+    const hashParams = (): Record<string, string> => {
+      const hash = new URL(page.url()).hash;
+      const query = hash.indexOf('?');
+      return Object.fromEntries(new URLSearchParams(query === -1 ? '' : hash.slice(query + 1)));
+    };
+
+    // The state is behind the hash, with the legacy names translated.
+    await expect.poll(() => hashParams()['pos']).toMatch(/^48\.5\d*,2\.3\d*,4\.5\d*$/);
+    expect(new URL(page.url()).search).toBe('');
+    expect(hashParams()).toMatchObject({
+      year: '1789',
+      type: 'area',
+      value: 'France',
+      color: 'religion',
+    });
+    for (const name of ['position', 'fill', 'locale']) {
+      expect(hashParams()).not.toHaveProperty(name);
+    }
+
+    // The year on the timeline, the article in the right drawer.
+    await expect(page.locator('button[title="Click to select exact year"]')).toContainText('1789');
+    await expect(page.getByTestId('right-drawer')).toBeVisible();
+    await expect(page.getByTestId('right-drawer-title')).toContainText('France');
+    await expect(page.getByTestId('feature-placeholder')).toHaveCount(0);
+  });
+
   test('should load the map without token error', async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
+
     // Wait for React to hydrate
     await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
-    
+
     // Verify the removed "Mapbox Token Missing" gate is NOT displayed (issue #46)
     const tokenError = page.locator("text=Token Missing");
     await expect(tokenError).not.toBeVisible();
-    
+
     // Verify the "WebGL Not Supported" error is NOT displayed
     const webglError = page.locator('text=WebGL Not Supported');
     await expect(webglError).not.toBeVisible();
-    
+
     console.log('   ✅ Map loaded without configuration errors');
   });
 
   test("should render the MapLibre map canvas", async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
-    
+
     // Wait for React to hydrate
     await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
-    
+
     // Give the map more time to initialize - tile loading can take a while
     await page.waitForTimeout(5000);
-    
+
     // Check for various indicators that the map is working:
     // 1. The maplibregl-canvas (created by MapLibre GL JS)
     // 2. The maplibregl-map container
@@ -263,14 +168,14 @@ test.describe('Map Integration Checks', () => {
     const mapCanvas = page.locator('.maplibregl-canvas');
     const maplibreMap = page.locator('.maplibregl-map');
     const anyCanvas = page.locator('canvas');
-    
+
     const canvasCount = await mapCanvas.count();
     const maplibreMapCount = await maplibreMap.count();
     const anyCanvasCount = await anyCanvas.count();
-    
+
     // Log what we found for debugging
     console.log(`   Map elements found: canvas=${String(canvasCount)}, maplibregl-map=${String(maplibreMapCount)}, any canvas=${String(anyCanvasCount)}`);
-    
+
     if (canvasCount > 0) {
       console.log('   ✅ MapLibre canvas rendered successfully');
       await expect(mapCanvas.first()).toBeVisible();
@@ -294,7 +199,7 @@ test.describe('Map Integration Checks', () => {
       // Check for loading or error states
       const loadingIndicator = page.locator('text=Loading map');
       const isLoading = await loadingIndicator.isVisible().catch(() => false);
-      
+
       if (isLoading) {
         console.log('   ⏳ Map is still loading...');
         // Wait longer for the map to load
@@ -308,7 +213,7 @@ test.describe('Map Integration Checks', () => {
         // Check if there's an error message displayed
         const errorMessage = page.locator('[class*="error"], [class*="Error"]');
         const hasError = await errorMessage.count() > 0;
-        
+
         if (hasError) {
           console.log('   ⚠️ Map error state detected - checking if it\'s a known issue');
           // This is acceptable - the map might have a configuration issue in the test environment
@@ -419,14 +324,14 @@ test.describe('Map Integration Checks', () => {
 
   test('should display timeline year labels', async ({ page }) => {
     await page.goto(`${BASE_URL}/?year=1000`, { waitUntil: 'networkidle' });
-    
+
     // Wait for vis-timeline to initialize and render year labels
     await page.waitForTimeout(5000);
-    
+
     // Check that year label elements exist in the vis-timeline bottom panel
     const yearLabels = await page.locator('.vis-text.vis-minor').count();
     console.log(`   Timeline year labels found: ${String(yearLabels)}`);
-    
+
     // Should have multiple year labels visible
     expect(yearLabels).toBeGreaterThan(5);
   });
@@ -445,73 +350,164 @@ test.describe('Map Integration Checks', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Static assets outside dist/assets/
-//
-// These can only be checked against a deployed artifact. `scripts/deploy.ts`
-// uploads in two passes — an `s3 sync` that excludes `*.js` everywhere, then an
-// `s3 cp --include "*.js"` — so a JS file the second pass does not cover is
-// never uploaded at all. It was once scoped to `dist/assets/`, which silently
-// dropped a vendored script under `dist/vendor/` from every deploy.
-//
-// Nothing caught it: CloudFront mapped 404 to `index.html` for SPA routing at the
-// time, so the missing script answered **200 with HTML**, and
-// `basemap-maplibre.spec.ts` is dev-server-only (the dev server serves `public/`
-// straight off disk, so a file missing from the bucket still loads locally).
-// ---------------------------------------------------------------------------
+test.describe('Deployment Verification', () => {
+  test.beforeAll(() => {
+    console.log(`\n🧪 Testing deployment at: ${BASE_URL}\n`);
+  });
 
-test.describe('Static asset deployment', () => {
-  /**
-   * Non-fingerprinted static files that live outside `dist/assets/` and are
-   * fetched at runtime by URL, so a build cannot fail loudly when one is absent.
-   */
-  const RUNTIME_ASSETS = [
-    { path: '/styles/liberty.json', type: /json/, minBytes: 50_000 },
-    { path: '/styles/satellite-eox.json', type: /json/, minBytes: 500 },
-    { path: '/styles/empty.json', type: /json/, minBytes: 200 },
-    { path: '/fonts/Noto Sans Regular/0-255.pbf', type: /./, minBytes: 1_000 },
-    { path: '/fonts/Noto Sans Bold/0-255.pbf', type: /./, minBytes: 1_000 },
-    { path: '/fonts/Cinzel Regular/0-255.pbf', type: /./, minBytes: 1_000 },
-    { path: '/fonts/Cairo/0-255.pbf', type: /./, minBytes: 1_000 },
-    { path: '/fonts/Noto Sans SC/19968-20223.pbf', type: /./, minBytes: 1_000 },
-  ];
+  test('should load the home page', async ({ page }) => {
+    const response = await page.goto(BASE_URL, { waitUntil: 'networkidle' });
 
-  // One test over the whole inventory rather than one per asset: this file runs in
-  // serial mode, so separate tests would abort at the first gap and hide the rest.
-  // Every asset is probed, then all failures are reported together.
-  test('serves every runtime asset as a real file, not the SPA fallback', async ({ request }) => {
-    const problems: string[] = [];
+    // Check HTTP status
+    expect(response?.status()).toBe(200);
 
-    for (const asset of RUNTIME_ASSETS) {
-      const response = await request.get(`${BASE_URL}${asset.path}`);
-      const status = response.status();
-      const contentType = response.headers()['content-type'] ?? '';
-      const body = status === 200 ? await response.body() : Buffer.alloc(0);
-      const head = body.subarray(0, 20).toString('utf8').toLowerCase();
+    // Check page title
+    await expect(page).toHaveTitle(/Chronas/i);
+  });
 
-      // A 200 proves nothing on its own — it is exactly what the SPA fallback
-      // returns for a missing path. Content type and a size floor are what
-      // distinguish the real file from index.html.
-      if (status !== 200) {
-        problems.push(`${asset.path}: HTTP ${String(status)}`);
-      } else if (contentType.includes('text/html') || head.includes('<!doctype')) {
-        problems.push(
-          `${asset.path}: served index.html (${String(body.byteLength)} bytes of HTML) — the file is not deployed`
-        );
-      } else if (!asset.type.test(contentType)) {
-        problems.push(`${asset.path}: unexpected content-type "${contentType}"`);
-      } else if (body.byteLength <= asset.minBytes) {
-        problems.push(
-          `${asset.path}: only ${String(body.byteLength)} bytes, expected more than ${String(asset.minBytes)}`
-        );
-      } else {
-        console.log(`   ✅ ${asset.path} — ${String(body.byteLength)} bytes, ${contentType}`);
+  test('should render the application shell', async ({ page }) => {
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+
+    // Wait for React to hydrate
+    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
+
+    // Check that main layout areas exist
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    // The shell has a navigation sidebar rather than a header
+    await expect(page.getByTestId('navigation-sidebar')).toBeVisible();
+  });
+
+  test('should load JavaScript bundles correctly', async ({ page }) => {
+    const jsErrors: string[] = [];
+
+    page.on('pageerror', (error) => {
+      jsErrors.push(error.message);
+    });
+
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+
+    // Wait a bit for any async errors
+    await page.waitForTimeout(2000);
+
+    // Should have no critical JS errors
+    const criticalErrors = jsErrors.filter(
+      (err) => !err.includes('ResizeObserver') // Ignore ResizeObserver errors
+    );
+
+    expect(criticalErrors).toHaveLength(0);
+  });
+
+  test('should load CSS correctly', async ({ page }) => {
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+
+    // Wait for React to hydrate
+    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
+
+    // Check that CSS is loaded by verifying the app shell exists and has styles
+    const appShell = page.getByTestId('app-shell');
+
+    const styles = await appShell.evaluate((el) => {
+      const computed = window.getComputedStyle(el);
+      return {
+        display: computed.display,
+        minHeight: computed.minHeight,
+      };
+    });
+
+    // App shell should have some styling applied
+    expect(styles.display).not.toBe('');
+  });
+
+  test('should handle SPA routing (404 -> index.html)', async ({ page }) => {
+    // Navigate to a non-existent route
+    const response = await page.goto(`${BASE_URL}/#/non-existent-route`, {
+      waitUntil: 'networkidle',
+    });
+
+    // 200 with the app: the hash isn't sent to the server, so this requests /
+    expect(response?.status()).toBe(200);
+
+    // Wait for React to hydrate and show the app (redirects to home)
+    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+  });
+
+  test('should be served over HTTPS', async ({ page }) => {
+    await page.goto(BASE_URL);
+
+    // URL should be HTTPS
+    expect(page.url()).toMatch(/^https:\/\//);
+  });
+
+  test('should load within acceptable time', async ({ page }) => {
+    const startTime = Date.now();
+
+    await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+
+    const loadTime = Date.now() - startTime;
+
+    // Should load within 10 seconds (generous for cold CloudFront)
+    expect(loadTime).toBeLessThan(10000);
+
+    console.log(`   Page load time: ${String(loadTime)}ms`);
+  });
+
+  test('should have valid meta tags', async ({ page }) => {
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+
+    // Check viewport meta tag
+    const viewport = await page.locator('meta[name="viewport"]').getAttribute('content');
+    expect(viewport).toContain('width=device-width');
+  });
+
+  test('should navigate between routes', async ({ page }) => {
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
+
+    // Navigate to map route (redirects to home since map is default view)
+    await page.goto(`${BASE_URL}/#/map`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
+    // Map route redirects to home, so just verify app shell loads
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+
+    // The legacy app's /discover route redirects to the map as well (issue #83)
+    await page.goto(`${BASE_URL}/#/discover`, { waitUntil: 'networkidle' });
+    await expect(page).not.toHaveURL(/discover/);
+    await expect(page.getByTestId('map-container')).toBeVisible();
+
+    // Navigate back to home
+    await page.goto(`${BASE_URL}/#/`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
+  });
+});
+
+test.describe('Performance Checks', () => {
+  test('should have reasonable bundle sizes', async ({ page }) => {
+    const resources: { url: string; size: number }[] = [];
+
+    page.on('response', async (response) => {
+      const url = response.url();
+      if (url.includes('/assets/') && url.endsWith('.js')) {
+        const buffer = await response.body().catch(() => null);
+        if (buffer) {
+          resources.push({ url, size: buffer.length });
+        }
       }
+    });
+
+    await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+
+    // Log bundle sizes
+    console.log('\n   Bundle sizes:');
+    for (const resource of resources) {
+      const sizeKB = (resource.size / 1024).toFixed(1);
+      const fileName = resource.url.split('/').pop() ?? 'unknown';
+      console.log(`   - ${fileName}: ${sizeKB} KB`);
     }
 
-    expect(problems, `runtime assets missing from the deployment:\n  - ${problems.join('\n  - ')}`).toEqual(
-      []
-    );
+    // Total JS should be under 3MB (uncompressed) - includes map libraries (maplibre-gl ~1MB)
+    const totalSize = resources.reduce((sum, r) => sum + r.size, 0);
+    expect(totalSize).toBeLessThan(3000 * 1024);
   });
 });
 
