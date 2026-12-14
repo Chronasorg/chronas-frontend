@@ -55,7 +55,8 @@ provider warnings.
 
 `chronas-map-broken`, **high**. `AppFailure` >= 1 in 2 of the last 3 runs
 (10-minute periods). Missing data counts as breaching, so it also fires when
-the canary stops running or stops sending metrics.
+the canary stops running or stops sending metrics, about 45 minutes after the
+last run.
 
 Means: the map doesn't work for visitors, because of us (the API, chronas.org,
 or the app), or we can't see it any more.
@@ -160,4 +161,14 @@ npx cdk deploy -c alertEmail=<address>                        # back to normal
 ```
 
 A stopped canary (`aws synthetics stop-canary --name chronas-map-health`)
-raises "map broken" after 2 empty periods; `start-canary` recovers it.
+raises "map broken" too, but late: CloudWatch keeps using the last real
+datapoints while they are in its evaluation range, so it took 40 minutes
+after the stop (45 after the last run) when tested on 2026-12-14.
+`start-canary` recovers it, but expect it to flap once: OK after the first
+run, ALARM again a few minutes later (1 datapoint, 2 empty periods), and OK
+for good after the second run (on 2026-12-14: OK 16:54, ALARM 16:58, OK
+17:04, one email each). The same happens right after the first deploy.
+
+Measured on 2026-12-14: provider down after 3 blocked runs, map broken after
+2 runs with the API blocked, slow load at once when the threshold drops
+below the recent values (it also counts the datapoints before the change).
