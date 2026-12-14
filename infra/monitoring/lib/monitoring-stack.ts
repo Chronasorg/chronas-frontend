@@ -39,7 +39,8 @@ export const ALARM_NAMES = {
 /** One data point per run. */
 export const RUN_INTERVAL = Duration.minutes(10);
 export const ARTIFACT_RETENTION_DAYS = 14;
-const RUNBOOK = 'https://github.com/Chronasorg/chronas-frontend/blob/main/docs/runbooks/monitoring.md';
+const RUNBOOK =
+  'https://github.com/Chronasorg/chronas-frontend/blob/main/docs/runbooks/monitoring.md';
 
 export interface MonitoringStackProps extends StackProps {
   config: MonitoringConfig;
@@ -122,7 +123,9 @@ export class MonitoringStack extends Stack {
               // PutMetricData has no resource-level scope; the namespace condition is the limit.
               resources: ['*'],
               conditions: {
-                StringEquals: { 'cloudwatch:namespace': ['CloudWatchSynthetics', METRIC_NAMESPACE] },
+                StringEquals: {
+                  'cloudwatch:namespace': ['CloudWatchSynthetics', METRIC_NAMESPACE],
+                },
               },
             }),
           ],
@@ -156,7 +159,12 @@ export class MonitoringStack extends Stack {
     });
 
     const metric = (metricName: string, statistic: string) =>
-      new cloudwatch.Metric({ namespace: METRIC_NAMESPACE, metricName, statistic, period: RUN_INTERVAL });
+      new cloudwatch.Metric({
+        namespace: METRIC_NAMESPACE,
+        metricName,
+        statistic,
+        period: RUN_INTERVAL,
+      });
     const notify = (alarm: cloudwatch.Alarm) => {
       const action = new cloudwatchActions.SnsAction(this.topic);
       alarm.addAlarmAction(action);

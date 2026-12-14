@@ -9,7 +9,9 @@ describe('readMonitoringConfig', () => {
     expect(() => readMonitoringConfig(context({}), {}, '111111111111')).toThrow(
       /alert address is missing: pass -c alertEmail=<address> or set ALERT_EMAIL/
     );
-    expect(() => readMonitoringConfig(context({ alertEmail: '  ' }), {}, undefined)).toThrow(/missing/);
+    expect(() => readMonitoringConfig(context({ alertEmail: '  ' }), {}, undefined)).toThrow(
+      /missing/
+    );
   });
 
   it('rejects something that is not an address', () => {
@@ -19,12 +21,15 @@ describe('readMonitoringConfig', () => {
   });
 
   it('takes the address from context or ALERT_EMAIL, context first', () => {
-    expect(readMonitoringConfig(context({}), { ALERT_EMAIL: 'env@example.org' }, undefined).alertEmail).toBe(
-      'env@example.org'
-    );
     expect(
-      readMonitoringConfig(context({ alertEmail: 'ctx@example.org' }), { ALERT_EMAIL: 'env@example.org' }, undefined)
-        .alertEmail
+      readMonitoringConfig(context({}), { ALERT_EMAIL: 'env@example.org' }, undefined).alertEmail
+    ).toBe('env@example.org');
+    expect(
+      readMonitoringConfig(
+        context({ alertEmail: 'ctx@example.org' }),
+        { ALERT_EMAIL: 'env@example.org' },
+        undefined
+      ).alertEmail
     ).toBe('ctx@example.org');
   });
 
@@ -47,12 +52,12 @@ describe('readMonitoringConfig', () => {
 
   it('rejects a bad threshold and an unknown test flag', () => {
     const base = { alertEmail: 'a@example.org' };
-    expect(() => readMonitoringConfig(context({ ...base, slowLoadThresholdMs: 'fast' }), {}, undefined)).toThrow(
-      /slowLoadThresholdMs/
-    );
-    expect(() => readMonitoringConfig(context({ ...base, block: 'mapbox' }), {}, undefined)).toThrow(
-      /unknown value\(s\) mapbox/
-    );
+    expect(() =>
+      readMonitoringConfig(context({ ...base, slowLoadThresholdMs: 'fast' }), {}, undefined)
+    ).toThrow(/slowLoadThresholdMs/);
+    expect(() =>
+      readMonitoringConfig(context({ ...base, block: 'mapbox' }), {}, undefined)
+    ).toThrow(/unknown value\(s\) mapbox/);
   });
 
   it('refuses another account than expectedAccount', () => {
@@ -60,7 +65,9 @@ describe('readMonitoringConfig', () => {
     expect(() => readMonitoringConfig(context(values), {}, '444455556666')).toThrow(
       /expectedAccount is 111122223333, but the credentials are for account 444455556666/
     );
-    expect(readMonitoringConfig(context(values), {}, '111122223333').expectedAccount).toBe('111122223333');
+    expect(readMonitoringConfig(context(values), {}, '111122223333').expectedAccount).toBe(
+      '111122223333'
+    );
   });
 });
 

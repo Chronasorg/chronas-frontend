@@ -42,13 +42,21 @@ function fakeNetwork(overrides: Record<string, FakeAnswer> = {}) {
   const answers: Record<string, FakeAnswer> = {
     'https://api.chronas.org/v1/health': { type: 'text/html; charset=utf-8', body: 'Health OK' },
     'https://api.chronas.org/v1/metadata': { type: 'application/json', body: '[{"_id":"x"}]' },
-    'https://api.chronas.org/v1/areas/1000': { type: 'application/json', body: '{"Aachen":["AAC"]}' },
+    'https://api.chronas.org/v1/areas/1000': {
+      type: 'application/json',
+      body: '{"Aachen":["AAC"]}',
+    },
     'https://api.chronas.org/v1/markers?year=1000': { type: 'application/json', body: '[]' },
     [OPENFREEMAP_STYLE_URL]: {
       type: 'application/json',
-      body: JSON.stringify({ sources: { openmaptiles: { url: 'https://tiles.openfreemap.org/planet' } } }),
+      body: JSON.stringify({
+        sources: { openmaptiles: { url: 'https://tiles.openfreemap.org/planet' } },
+      }),
     },
-    'https://tiles.openfreemap.org/planet': { type: 'application/json', body: JSON.stringify({ tiles: [TILE_TEMPLATE] }) },
+    'https://tiles.openfreemap.org/planet': {
+      type: 'application/json',
+      body: JSON.stringify({ tiles: [TILE_TEMPLATE] }),
+    },
     [TILE_TEMPLATE.replace('{z}', '0').replace('{x}', '0').replace('{y}', '0')]: {
       type: 'application/vnd.mapbox-vector-tile',
       body: 'pbf',
@@ -100,7 +108,11 @@ describe('readCanaryConfig', () => {
         CHRONAS_API_BASE_URL: 'https://api.example.org/v1/',
         CHRONAS_CANARY_BLOCK: 'api',
       })
-    ).toMatchObject({ siteUrl: 'https://de.chronas.org', apiBaseUrl: 'https://api.example.org/v1', block: ['api'] });
+    ).toMatchObject({
+      siteUrl: 'https://de.chronas.org',
+      apiBaseUrl: 'https://api.example.org/v1',
+      block: ['api'],
+    });
     expect(() => readCanaryConfig({ CHRONAS_CANARY_BLOCK: 'everything' })).toThrow(/unknown/);
   });
 });
@@ -152,7 +164,9 @@ describe('api step', () => {
     const outcome = await checkApi(config, context(network, ['api.chronas.org']));
     expect(outcome.ok).toBe(false);
     expect(outcome.problems).toHaveLength(4);
-    expect(outcome.problems[0]).toBe('https://api.chronas.org/v1/health: blocked by CHRONAS_CANARY_BLOCK');
+    expect(outcome.problems[0]).toBe(
+      'https://api.chronas.org/v1/health: blocked by CHRONAS_CANARY_BLOCK'
+    );
     expect(network.calls).toEqual([]);
   });
 });
@@ -160,7 +174,10 @@ describe('api step', () => {
 describe('basemap-provider step', () => {
   it('fetches the positron stylesheet, its TileJSON, tile 0/0/0 and one EOX tile', async () => {
     const network = fakeNetwork();
-    expect(await checkBasemapProvider(config, context(network))).toEqual({ ok: true, problems: [] });
+    expect(await checkBasemapProvider(config, context(network))).toEqual({
+      ok: true,
+      problems: [],
+    });
     expect(network.calls).toEqual([
       OPENFREEMAP_STYLE_URL,
       'https://tiles.openfreemap.org/planet',
@@ -170,7 +187,9 @@ describe('basemap-provider step', () => {
   });
 
   it('fails on a slow answer', async () => {
-    const network = fakeNetwork({ [EOX_TILE_URL]: { type: 'image/jpeg', body: 'jpg', takes: 12_000 } });
+    const network = fakeNetwork({
+      [EOX_TILE_URL]: { type: 'image/jpeg', body: 'jpg', takes: 12_000 },
+    });
     const outcome = await checkBasemapProvider(config, context(network));
     expect(outcome.problems).toEqual([`${EOX_TILE_URL}: slow, 12000 ms (limit 10000 ms)`]);
   });
@@ -230,7 +249,10 @@ describe('computeMetrics', () => {
   });
 
   it('counts provider trouble as BasemapProviderFailure only', () => {
-    expect(computeMetrics(OK, FAILED, report())).toMatchObject({ appFailure: 0, basemapProviderFailure: 1 });
+    expect(computeMetrics(OK, FAILED, report())).toMatchObject({
+      appFailure: 0,
+      basemapProviderFailure: 1,
+    });
     expect(computeMetrics(OK, OK, report({ providerWarnings: ['tile failed'] }))).toMatchObject({
       appFailure: 0,
       basemapProviderFailure: 1,
@@ -240,9 +262,17 @@ describe('computeMetrics', () => {
   it('counts api and map failures as AppFailure', () => {
     expect(computeMetrics(FAILED, OK, report())).toMatchObject({ appFailure: 1 });
     expect(
-      computeMetrics(OK, OK, report({ ok: false, outcome: 'error', timeToReadyMs: null, hardFailures: ['HTTP 500'] }))
+      computeMetrics(
+        OK,
+        OK,
+        report({ ok: false, outcome: 'error', timeToReadyMs: null, hardFailures: ['HTTP 500'] })
+      )
     ).toMatchObject({ appFailure: 1, timeToMapReadyMs: null });
-    expect(computeMetrics(OK, OK, null)).toMatchObject({ appFailure: 1, mode: 'none', timeToMapReadyMs: null });
+    expect(computeMetrics(OK, OK, null)).toMatchObject({
+      appFailure: 1,
+      mode: 'none',
+      timeToMapReadyMs: null,
+    });
   });
 });
 
@@ -253,7 +283,13 @@ describe('toMetricData', () => {
     expect(toMetricData(computeMetrics(OK, OK, report({ mode: 'data-map-state' })), at)).toEqual([
       { MetricName: 'AppFailure', Value: 0, Unit: 'Count', Timestamp: at },
       { MetricName: 'BasemapProviderFailure', Value: 0, Unit: 'Count', Timestamp: at },
-      { MetricName: 'MapCheckMode', Value: 1, Unit: 'Count', Timestamp: at, Dimensions: [{ Name: 'Mode', Value: 'data-map-state' }] },
+      {
+        MetricName: 'MapCheckMode',
+        Value: 1,
+        Unit: 'Count',
+        Timestamp: at,
+        Dimensions: [{ Name: 'Mode', Value: 'data-map-state' }],
+      },
       { MetricName: 'TimeToMapReady', Value: 1234, Unit: 'Milliseconds', Timestamp: at },
     ]);
   });
@@ -273,7 +309,11 @@ describe('runCanary', () => {
     route.mockClear();
   });
 
-  async function run(env: Record<string, string> = {}, network = fakeNetwork(), step?: (name: string, fn: () => Promise<void>) => Promise<unknown>) {
+  async function run(
+    env: Record<string, string> = {},
+    network = fakeNetwork(),
+    step?: (name: string, fn: () => Promise<void>) => Promise<unknown>
+  ) {
     const published: MetricDatum[][] = [];
     const steps: string[] = [];
     const result = await runCanary({
@@ -304,7 +344,11 @@ describe('runCanary', () => {
     expect(published).toHaveLength(1);
     expect(mocks.checkMapHealth).toHaveBeenCalledWith(
       page,
-      expect.objectContaining({ baseUrl: 'https://chronas.org', path: '/?year=1000', readyTimeoutMs: 60_000 })
+      expect.objectContaining({
+        baseUrl: 'https://chronas.org',
+        path: '/?year=1000',
+        readyTimeoutMs: 60_000,
+      })
     );
     expect(route).not.toHaveBeenCalled();
   });
@@ -345,7 +389,10 @@ describe('runCanary', () => {
     mocks.checkMapHealth.mockResolvedValue(report({ providerWarnings: ['blocked'] }));
     const { result } = await run({ CHRONAS_CANARY_BLOCK: 'openfreemap' });
     expect(route).toHaveBeenCalledTimes(1);
-    const [matcher, handler] = route.mock.calls[0] as unknown as [(url: URL) => boolean, (r: { abort: (c: string) => Promise<void> }) => Promise<void>];
+    const [matcher, handler] = route.mock.calls[0] as unknown as [
+      (url: URL) => boolean,
+      (r: { abort: (c: string) => Promise<void> }) => Promise<void>,
+    ];
     expect(matcher(new URL('https://tiles.openfreemap.org/planet'))).toBe(true);
     expect(matcher(new URL('https://chronas.org/'))).toBe(false);
     const abort = vi.fn(() => Promise.resolve());

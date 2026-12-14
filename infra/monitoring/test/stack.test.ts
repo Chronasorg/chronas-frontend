@@ -24,7 +24,11 @@ interface Statement {
 
 function synth(context: Record<string, unknown> = {}, assetDir?: string): Template {
   const app = new App();
-  const config = readMonitoringConfig((key) => ({ alertEmail: EMAIL, ...context })[key], {}, '123456789012');
+  const config = readMonitoringConfig(
+    (key) => ({ alertEmail: EMAIL, ...context })[key],
+    {},
+    '123456789012'
+  );
   let dir = assetDir;
   if (dir === undefined) {
     dir = mkdtempSync(join(tmpdir(), 'canary-'));
@@ -41,7 +45,9 @@ function synth(context: Record<string, unknown> = {}, assetDir?: string): Templa
 const template = synth();
 
 function alarm(name: string): Record<string, unknown> {
-  const alarms = template.findResources('AWS::CloudWatch::Alarm', { Properties: { AlarmName: name } });
+  const alarms = template.findResources('AWS::CloudWatch::Alarm', {
+    Properties: { AlarmName: name },
+  });
   const [resource] = Object.values(alarms) as { Properties: Record<string, unknown> }[];
   if (!resource) throw new Error(`no alarm ${name}`);
   return resource.Properties;
@@ -79,11 +85,17 @@ describe('MonitoringStack', () => {
 
   it('subscribes the alert address to a new topic that only takes TLS', () => {
     template.resourceCountIs('AWS::SNS::Topic', 1);
-    template.hasResourceProperties('AWS::SNS::Subscription', { Protocol: 'email', Endpoint: EMAIL });
+    template.hasResourceProperties('AWS::SNS::Subscription', {
+      Protocol: 'email',
+      Endpoint: EMAIL,
+    });
     template.hasResourceProperties('AWS::SNS::TopicPolicy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
-          Match.objectLike({ Effect: 'Deny', Condition: { Bool: { 'aws:SecureTransport': 'false' } } }),
+          Match.objectLike({
+            Effect: 'Deny',
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } },
+          }),
         ]),
       },
     });
@@ -152,7 +164,9 @@ describe('MonitoringStack', () => {
         RestrictPublicBuckets: true,
       },
       BucketEncryption: {
-        ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: 'AES256' } }],
+        ServerSideEncryptionConfiguration: [
+          { ServerSideEncryptionByDefault: { SSEAlgorithm: 'AES256' } },
+        ],
       },
       LifecycleConfiguration: {
         Rules: [Match.objectLike({ ExpirationInDays: 14, Status: 'Enabled' })],
@@ -161,7 +175,10 @@ describe('MonitoringStack', () => {
     template.hasResourceProperties('AWS::S3::BucketPolicy', {
       PolicyDocument: {
         Statement: Match.arrayWith([
-          Match.objectLike({ Effect: 'Deny', Condition: { Bool: { 'aws:SecureTransport': 'false' } } }),
+          Match.objectLike({
+            Effect: 'Deny',
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } },
+          }),
         ]),
       },
     });
@@ -174,10 +191,15 @@ describe('MonitoringStack', () => {
     const roleId = canary.Properties.ExecutionRoleArn['Fn::GetAtt'][0] ?? '';
     expect(roleId).toMatch(/^CanaryRole/);
     const role = template.findResources('AWS::IAM::Role')[roleId] as {
-      Properties: { ManagedPolicyArns?: unknown; Policies: { PolicyDocument: { Statement: Statement[] } }[] };
+      Properties: {
+        ManagedPolicyArns?: unknown;
+        Policies: { PolicyDocument: { Statement: Statement[] } }[];
+      };
     };
     expect(role.Properties.ManagedPolicyArns).toBeUndefined();
-    const statements = role.Properties.Policies.flatMap((policy) => policy.PolicyDocument.Statement);
+    const statements = role.Properties.Policies.flatMap(
+      (policy) => policy.PolicyDocument.Statement
+    );
     const statement = (sid: string) => statements.find((s) => s.Sid === sid) ?? {};
     expect(statements.map((s) => s.Sid).sort()).toEqual(
       ['FindArtifactsBucket', 'ListBuckets', 'PutMetrics', 'WriteArtifacts', 'WriteOwnLogs'].sort()
@@ -201,8 +223,9 @@ describe('MonitoringStack', () => {
             .PolicyDocument.Statement
       ),
       ...Object.values(roles).flatMap((role) =>
-        ((role as { Properties: { Policies?: { PolicyDocument: { Statement: Statement[] } }[] } })
-          .Properties.Policies ?? []
+        (
+          (role as { Properties: { Policies?: { PolicyDocument: { Statement: Statement[] } }[] } })
+            .Properties.Policies ?? []
         ).flatMap((policy) => policy.PolicyDocument.Statement)
       ),
     ];
@@ -226,6 +249,8 @@ describe('MonitoringStack', () => {
   });
 
   it('accepts the real canary bundle', () => {
-    expect(() => synth({}, buildCanary(mkdtempSync(join(tmpdir(), 'canary-bundle-'))))).not.toThrow();
+    expect(() =>
+      synth({}, buildCanary(mkdtempSync(join(tmpdir(), 'canary-bundle-'))))
+    ).not.toThrow();
   });
 });

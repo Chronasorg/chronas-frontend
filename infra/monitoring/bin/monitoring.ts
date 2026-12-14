@@ -18,7 +18,8 @@ const config = readMonitoringConfig((key) => app.node.tryGetContext(key), proces
 
 new MonitoringStack(app, 'ChronasMapMonitoring', {
   env: { account, region: 'eu-west-1' },
-  description: 'Chronas map-health canary and alarms (chronas-frontend issue #96, infra/monitoring)',
+  description:
+    'Chronas map-health canary and alarms (chronas-frontend issue #96, infra/monitoring)',
   config,
   canaryAssetDir: buildCanary(),
   tags: { project: 'chronas', component: 'map-monitoring' },

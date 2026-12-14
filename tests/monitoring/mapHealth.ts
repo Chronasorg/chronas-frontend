@@ -161,8 +161,9 @@ function readDom(): MapDomSnapshot {
   const fatal =
     appError !== null
       ? appError.textContent.trim() || 'app error page'
-      : (headings.find((text) => text === 'WebGL Not Supported' || text === 'Something went wrong') ??
-        null);
+      : (headings.find(
+          (text) => text === 'WebGL Not Supported' || text === 'Something went wrong'
+        ) ?? null);
   const paragraphs = container ? Array.from(container.querySelectorAll('p')) : [];
   return {
     container: container !== null,
@@ -195,7 +196,10 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-export async function checkMapHealth(page: Page, options: MapHealthOptions): Promise<MapHealthReport> {
+export async function checkMapHealth(
+  page: Page,
+  options: MapHealthOptions
+): Promise<MapHealthReport> {
   const readyTimeoutMs = options.readyTimeoutMs ?? 60_000;
   const navigationTimeoutMs = options.navigationTimeoutMs ?? 30_000;
   const settleMs = options.settleMs ?? 0;
@@ -246,10 +250,17 @@ export async function checkMapHealth(page: Page, options: MapHealthOptions): Pro
     if (kind !== 'own' && kind !== 'api') return;
 
     if (status >= 400) {
-      failures.push({ message: `HTTP ${String(status)} ${request.method()} ${describeUrl(url)}`, url });
+      failures.push({
+        message: `HTTP ${String(status)} ${request.method()} ${describeUrl(url)}`,
+        url,
+      });
       return;
     }
-    if (kind === 'own' && request.resourceType() !== 'document' && contentType.includes('text/html')) {
+    if (
+      kind === 'own' &&
+      request.resourceType() !== 'document' &&
+      contentType.includes('text/html')
+    ) {
       failures.push({
         message: `${describeUrl(url)}: a ${request.resourceType()} request answered with text/html (index.html instead of the file)`,
       });
@@ -284,7 +295,8 @@ export async function checkMapHealth(page: Page, options: MapHealthOptions): Pro
 
   const onPageError = (error: Error) => {
     const verdict = classifyConsoleError(error.message, '', context);
-    if (verdict === 'hard') failures.push({ message: `uncaught error: ${describeUrl(error.message)}` });
+    if (verdict === 'hard')
+      failures.push({ message: `uncaught error: ${describeUrl(error.message)}` });
     if (verdict === 'provider') warnings.push(`provider page error: ${describeUrl(error.message)}`);
   };
 
@@ -318,7 +330,9 @@ export async function checkMapHealth(page: Page, options: MapHealthOptions): Pro
       if (snapshot !== null) {
         last = snapshot;
         if (snapshot.fatal !== null) {
-          failures.push({ message: `the page shows an error instead of the map: "${snapshot.fatal}"` });
+          failures.push({
+            message: `the page shows an error instead of the map: "${snapshot.fatal}"`,
+          });
           outcome = 'error';
           break;
         }
@@ -366,7 +380,9 @@ export async function checkMapHealth(page: Page, options: MapHealthOptions): Pro
     for (const [request, started] of providerStarted) {
       const pending = now() - started;
       if (pending > providerSlowMs) {
-        warnings.push(`provider request still open after ${String(pending)} ms: ${describeUrl(request.url())}`);
+        warnings.push(
+          `provider request still open after ${String(pending)} ms: ${describeUrl(request.url())}`
+        );
       }
     }
   } finally {

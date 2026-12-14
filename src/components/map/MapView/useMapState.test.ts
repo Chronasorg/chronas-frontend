@@ -11,7 +11,8 @@ function fakeMap(featureCount: () => number): RenderedFeatureSource & {
   queryRenderedFeatures: ReturnType<typeof vi.fn>;
 } {
   return {
-    getLayer: (id: string) => (id === 'ruler-fill' || id === 'provinces-outline' ? { id } : undefined),
+    getLayer: (id: string) =>
+      id === 'ruler-fill' || id === 'provinces-outline' ? { id } : undefined,
     queryRenderedFeatures: vi.fn(() => Array.from({ length: featureCount() }, () => ({}))),
   };
 }

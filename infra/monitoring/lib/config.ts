@@ -48,7 +48,9 @@ export function readMonitoringConfig(
   const slowLoadThresholdMs =
     thresholdText === undefined ? DEFAULT_SLOW_LOAD_THRESHOLD_MS : Number(thresholdText);
   if (!Number.isInteger(slowLoadThresholdMs) || slowLoadThresholdMs <= 0) {
-    throw new Error(`slowLoadThresholdMs must be a positive whole number of ms: ${String(thresholdText)}`);
+    throw new Error(
+      `slowLoadThresholdMs must be a positive whole number of ms: ${String(thresholdText)}`
+    );
   }
 
   const expectedAccount = text(context('expectedAccount'));

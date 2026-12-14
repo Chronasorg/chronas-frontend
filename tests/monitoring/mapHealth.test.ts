@@ -137,7 +137,9 @@ const fallback = (patch: Partial<MapDomSnapshot> = {}): MapDomSnapshot => ({
 
 describe('host lists', () => {
   it('match the basemap hosts the app allows', () => {
-    expect([...PROVIDER_HOSTS].sort()).toEqual(BASEMAP_ORIGINS.map((o) => new URL(o).hostname).sort());
+    expect([...PROVIDER_HOSTS].sort()).toEqual(
+      BASEMAP_ORIGINS.map((o) => new URL(o).hostname).sort()
+    );
   });
 
   it('match the API hosts of the Content-Security-Policy and the production build', () => {
@@ -164,26 +166,69 @@ describe('classifyUrl', () => {
 
 describe('classifyConsoleError', () => {
   it('fails on matching errors of our origin or the API', () => {
-    expect(classifyConsoleError('AJAXError: Forbidden (403): https://chronas.org/fonts/x/0-255.pbf', '', CONTEXT)).toBe('hard');
-    expect(classifyConsoleError('Failed to load resource: net::ERR_BLOCKED_BY_CLIENT', `${API}/areas/1000`, CONTEXT)).toBe('hard');
-    expect(classifyConsoleError('WebGL: CONTEXT_LOST_WEBGL', `${SITE}/assets/index.js`, CONTEXT)).toBe('hard');
+    expect(
+      classifyConsoleError(
+        'AJAXError: Forbidden (403): https://chronas.org/fonts/x/0-255.pbf',
+        '',
+        CONTEXT
+      )
+    ).toBe('hard');
+    expect(
+      classifyConsoleError(
+        'Failed to load resource: net::ERR_BLOCKED_BY_CLIENT',
+        `${API}/areas/1000`,
+        CONTEXT
+      )
+    ).toBe('hard');
+    expect(
+      classifyConsoleError('WebGL: CONTEXT_LOST_WEBGL', `${SITE}/assets/index.js`, CONTEXT)
+    ).toBe('hard');
   });
 
   it('warns on provider errors', () => {
-    expect(classifyConsoleError(`AJAXError: Failed to fetch (0): ${OFM}/planet/0/0/0.pbf`, `${SITE}/assets/index.js`, CONTEXT)).toBe('provider');
-    expect(classifyConsoleError('Failed to load resource: the server responded with a status of 502', `${OFM}/planet/1/0/0.pbf`, CONTEXT)).toBe('provider');
+    expect(
+      classifyConsoleError(
+        `AJAXError: Failed to fetch (0): ${OFM}/planet/0/0/0.pbf`,
+        `${SITE}/assets/index.js`,
+        CONTEXT
+      )
+    ).toBe('provider');
+    expect(
+      classifyConsoleError(
+        'Failed to load resource: the server responded with a status of 502',
+        `${OFM}/planet/1/0/0.pbf`,
+        CONTEXT
+      )
+    ).toBe('provider');
   });
 
   it('ignores other errors and other sites', () => {
-    expect(classifyConsoleError('[MapView] something unrelated', `${SITE}/assets/index.js`, CONTEXT)).toBe('ignore');
-    expect(classifyConsoleError('Failed to load resource: 404', 'https://www.googletagmanager.com/x', CONTEXT)).toBe('ignore');
-    expect(classifyConsoleError('Failed to load https://en.wikipedia.org/x', `${SITE}/assets/index.js`, CONTEXT)).toBe('ignore');
+    expect(
+      classifyConsoleError('[MapView] something unrelated', `${SITE}/assets/index.js`, CONTEXT)
+    ).toBe('ignore');
+    expect(
+      classifyConsoleError(
+        'Failed to load resource: 404',
+        'https://www.googletagmanager.com/x',
+        CONTEXT
+      )
+    ).toBe('ignore');
+    expect(
+      classifyConsoleError(
+        'Failed to load https://en.wikipedia.org/x',
+        `${SITE}/assets/index.js`,
+        CONTEXT
+      )
+    ).toBe('ignore');
   });
 });
 
 describe('checkMapHealth with data-map-state', () => {
   it('passes once the container reports ready, and reports the time from navigation', async () => {
-    const page = new FakePage([], [LOADING, LOADING, { ...LOADING, mapState: 'ready', loading: false, now: 2345.6 }]);
+    const page = new FakePage(
+      [],
+      [LOADING, LOADING, { ...LOADING, mapState: 'ready', loading: false, now: 2345.6 }]
+    );
     const report = await run(page);
     expect(page.gotoUrl).toBe('https://chronas.org/?year=1000');
     expect(report).toEqual({
@@ -223,7 +268,12 @@ describe('checkMapHealth without data-map-state (the fallback for older builds)'
   it('passes when the overlay is gone and /v1/areas and /v1/metadata answered JSON', async () => {
     const page = new FakePage(API_OK, [fallback(), fallback({ loading: false, now: 4100 })]);
     const report = await run(page);
-    expect(report).toMatchObject({ ok: true, mode: 'fallback', outcome: 'ready', timeToReadyMs: 4100 });
+    expect(report).toMatchObject({
+      ok: true,
+      mode: 'fallback',
+      outcome: 'ready',
+      timeToReadyMs: 4100,
+    });
   });
 
   it('waits for both API answers', async () => {
@@ -262,7 +312,13 @@ describe('checkMapHealth: hard failures and provider warnings', () => {
       [
         ['response', response(`${API}/markers?year=1000&limit=3000`, 500, 'application/json')],
         ['requestfailed', request(`${API}/metadata?type=g`, 'xhr', 'net::ERR_BLOCKED_BY_CLIENT')],
-        ['console', consoleError('Failed to load resource: net::ERR_BLOCKED_BY_CLIENT', `${API}/metadata?type=g`)],
+        [
+          'console',
+          consoleError(
+            'Failed to load resource: net::ERR_BLOCKED_BY_CLIENT',
+            `${API}/metadata?type=g`
+          ),
+        ],
       ],
       [{ ...LOADING, mapState: 'error' }]
     );
@@ -321,7 +377,9 @@ describe('checkMapHealth: hard failures and provider warnings', () => {
   it('warns on slow provider responses and requests still open after ready', async () => {
     let clock = 0;
     const slow = request(`${OFM}/planet/x/0/0/0.pbf`);
-    const stuck = request('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/2/1/2.jpg');
+    const stuck = request(
+      'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/2/1/2.jpg'
+    );
     const page = new FakePage([], [READY]);
     const original = page.goto.bind(page);
     page.goto = (url: string) => {
@@ -331,7 +389,11 @@ describe('checkMapHealth: hard failures and provider warnings', () => {
       page.emit('requestfinished', slow);
       return original(url);
     };
-    const report = await run(page, { now: () => clock, providerSlowMs: 15_000, readyTimeoutMs: 60_000 });
+    const report = await run(page, {
+      now: () => clock,
+      providerSlowMs: 15_000,
+      readyTimeoutMs: 60_000,
+    });
     expect(report.ok).toBe(true);
     expect(report.providerWarnings).toEqual([
       `slow provider response (20000 ms): ${OFM}/planet/x/0/0/0.pbf`,
@@ -357,7 +419,10 @@ describe('checkMapHealth: hard failures and provider warnings', () => {
     const page = new FakePage(
       [
         ['response', response('https://www.google-analytics.com/g/collect', 400, 'text/plain')],
-        ['requestfailed', request('https://www.googletagmanager.com/gtag/js', 'script', 'net::ERR_FAILED')],
+        [
+          'requestfailed',
+          request('https://www.googletagmanager.com/gtag/js', 'script', 'net::ERR_FAILED'),
+        ],
       ],
       [READY]
     );

@@ -26,9 +26,17 @@ export function buildCanary(outDir: string = CANARY_OUT_DIR): string {
     platform: 'node',
     target: 'node22',
     format: 'esm',
-    external: ['@aws/synthetics-playwright', '@amzn/synthetics-playwright', 'playwright', 'playwright-core', '@playwright/test'],
+    external: [
+      '@aws/synthetics-playwright',
+      '@amzn/synthetics-playwright',
+      'playwright',
+      'playwright-core',
+      '@playwright/test',
+    ],
     // The AWS SDK has CommonJS parts that call require().
-    banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+    banner: {
+      js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+    },
     legalComments: 'none',
     logLevel: 'warning',
   });

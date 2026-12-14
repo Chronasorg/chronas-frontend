@@ -13,7 +13,10 @@ import {
 
 const OWN = 'https://chronas.org';
 
-function fakeMap(layerIds: string[], featureCount: number): RenderedFeatureSource & {
+function fakeMap(
+  layerIds: string[],
+  featureCount: number
+): RenderedFeatureSource & {
   queryRenderedFeatures: ReturnType<typeof vi.fn>;
 } {
   return {
@@ -23,7 +26,12 @@ function fakeMap(layerIds: string[], featureCount: number): RenderedFeatureSourc
 }
 
 describe('deriveMapState', () => {
-  const base = { styleLoaded: false, provincesRendered: false, dataError: false, ownMapError: false };
+  const base = {
+    styleLoaded: false,
+    provincesRendered: false,
+    dataError: false,
+    ownMapError: false,
+  };
 
   it('is loading until the style is parsed and a province is drawn', () => {
     expect(deriveMapState(base)).toBe('loading');
@@ -102,7 +110,11 @@ describe('isOwnMapError', () => {
     expect(isOwnMapError({ error }, OWN)).toBe(false);
     expect(
       isOwnMapError(
-        { error: new Error('Basemap request failed: 503 https://tiles.openfreemap.org/styles/positron') },
+        {
+          error: new Error(
+            'Basemap request failed: 503 https://tiles.openfreemap.org/styles/positron'
+          ),
+        },
         OWN
       )
     ).toBe(false);
@@ -116,13 +128,15 @@ describe('isOwnMapError', () => {
   });
 
   it('counts errors without a source or URL (style and expression errors)', () => {
-    expect(isOwnMapError({ error: new Error('layers.ruler-fill.paint.fill-color: bad') }, OWN)).toBe(
-      true
-    );
+    expect(
+      isOwnMapError({ error: new Error('layers.ruler-fill.paint.fill-color: bad') }, OWN)
+    ).toBe(true);
     expect(isOwnMapError({ error: undefined }, OWN)).toBe(true);
   });
 
   it('ignores errors that only name another site', () => {
-    expect(isOwnMapError({ error: new Error('failed: https://example.org/x.png') }, OWN)).toBe(false);
+    expect(isOwnMapError({ error: new Error('failed: https://example.org/x.png') }, OWN)).toBe(
+      false
+    );
   });
 });

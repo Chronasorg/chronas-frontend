@@ -24,7 +24,9 @@ export const handler = async (): Promise<string> => {
       fetch: (url, init) => fetch(url, init),
       step: (name, run) => synthetics.executeStep(name, run),
       publish: async (data) => {
-        await cloudwatch.send(new PutMetricDataCommand({ Namespace: METRIC_NAMESPACE, MetricData: data }));
+        await cloudwatch.send(
+          new PutMetricDataCommand({ Namespace: METRIC_NAMESPACE, MetricData: data })
+        );
       },
       log: (line) => {
         console.log(line);

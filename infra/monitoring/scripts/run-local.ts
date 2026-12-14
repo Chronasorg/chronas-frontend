@@ -35,7 +35,9 @@ try {
     },
   });
   console.log(
-    result.failedSteps.length === 0 ? 'canary: all steps passed' : `canary: failed steps ${result.failedSteps.join(', ')}`
+    result.failedSteps.length === 0
+      ? 'canary: all steps passed'
+      : `canary: failed steps ${result.failedSteps.join(', ')}`
   );
   process.exitCode = result.failedSteps.length === 0 ? 0 : 1;
 } finally {

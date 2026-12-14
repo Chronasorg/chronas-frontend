@@ -55,7 +55,10 @@ export interface CanaryConfig {
 export function readCanaryConfig(env: Record<string, string | undefined>): CanaryConfig {
   return {
     siteUrl: (env[ENV_NAMES.siteUrl] ?? '').trim() || DEFAULT_SITE_URL,
-    apiBaseUrl: ((env[ENV_NAMES.apiBaseUrl] ?? '').trim() || DEFAULT_API_BASE_URL).replace(/\/+$/, ''),
+    apiBaseUrl: ((env[ENV_NAMES.apiBaseUrl] ?? '').trim() || DEFAULT_API_BASE_URL).replace(
+      /\/+$/,
+      ''
+    ),
     year: 1000,
     block: parseBlock(env[ENV_NAMES.block]),
     apiTimeoutMs: 10_000,
@@ -71,7 +74,10 @@ export interface StepOutcome {
   problems: string[];
 }
 
-export type FetchLike = (url: string, init: { signal: AbortSignal }) => Promise<{
+export type FetchLike = (
+  url: string,
+  init: { signal: AbortSignal }
+) => Promise<{
   ok: boolean;
   status: number;
   headers: { get: (name: string) => string | null };
@@ -102,7 +108,10 @@ async function get(url: string, timeoutMs: number, context: StepContext): Promis
     const body = await response.arrayBuffer();
     const tookMs = context.now() - started;
     if (response.status !== 200) {
-      return { ok: false, problem: `${url}: HTTP ${String(response.status)} after ${String(tookMs)} ms` };
+      return {
+        ok: false,
+        problem: `${url}: HTTP ${String(response.status)} after ${String(tookMs)} ms`,
+      };
     }
     return {
       ok: true,
@@ -139,7 +148,8 @@ interface ApiEndpoint {
 
 function jsonCheck(shape: (value: unknown) => boolean, expected: string) {
   return (answer: Extract<Answer, { ok: true }>): string | null => {
-    if (!answer.contentType.includes('json')) return `content-type "${answer.contentType}", not JSON`;
+    if (!answer.contentType.includes('json'))
+      return `content-type "${answer.contentType}", not JSON`;
     let value: unknown;
     try {
       value = parseJson(answer);
@@ -158,12 +168,21 @@ export function apiEndpoints(year: number): ApiEndpoint[] {
       check: (answer) =>
         new TextDecoder().decode(answer.body).includes('OK') ? null : 'body does not say OK',
     },
-    { path: '/metadata', check: jsonCheck((v) => Array.isArray(v) || isRecord(v), 'an array or object') },
+    {
+      path: '/metadata',
+      check: jsonCheck((v) => Array.isArray(v) || isRecord(v), 'an array or object'),
+    },
     {
       path: `/areas/${String(year)}`,
-      check: jsonCheck((v) => isRecord(v) && Object.keys(v).length > 0, 'a non-empty object of provinces'),
+      check: jsonCheck(
+        (v) => isRecord(v) && Object.keys(v).length > 0,
+        'a non-empty object of provinces'
+      ),
     },
-    { path: `/markers?year=${String(year)}`, check: jsonCheck(Array.isArray, 'an array of markers') },
+    {
+      path: `/markers?year=${String(year)}`,
+      check: jsonCheck(Array.isArray, 'an array of markers'),
+    },
   ];
 }
 
@@ -188,20 +207,30 @@ export async function checkBasemapProvider(
   context: StepContext
 ): Promise<StepOutcome> {
   const problems: string[] = [];
-  const timed = async (url: string, what: string): Promise<Extract<Answer, { ok: true }> | null> => {
+  const timed = async (
+    url: string,
+    what: string
+  ): Promise<Extract<Answer, { ok: true }> | null> => {
     const answer = await get(url, config.providerTimeoutMs, context);
     if (!answer.ok) {
       problems.push(answer.problem);
       return null;
     }
     if (answer.tookMs > config.providerSlowMs) {
-      problems.push(`${url}: slow, ${String(answer.tookMs)} ms (limit ${String(config.providerSlowMs)} ms)`);
+      problems.push(
+        `${url}: slow, ${String(answer.tookMs)} ms (limit ${String(config.providerSlowMs)} ms)`
+      );
     }
     if (answer.body.byteLength === 0) problems.push(`${url}: empty ${what}`);
-    context.log(`[basemap-provider] ${what} ${url}: ${String(answer.body.byteLength)} bytes in ${String(answer.tookMs)} ms`);
+    context.log(
+      `[basemap-provider] ${what} ${url}: ${String(answer.body.byteLength)} bytes in ${String(answer.tookMs)} ms`
+    );
     return answer;
   };
-  const jsonOf = (answer: Extract<Answer, { ok: true }>, url: string): Record<string, unknown> | null => {
+  const jsonOf = (
+    answer: Extract<Answer, { ok: true }>,
+    url: string
+  ): Record<string, unknown> | null => {
     try {
       const value = parseJson(answer);
       if (isRecord(value)) return value;
@@ -218,7 +247,8 @@ export async function checkBasemapProvider(
   const sources = style && isRecord(style['sources']) ? style['sources'] : null;
   const vector = sources && isRecord(sources['openmaptiles']) ? sources['openmaptiles'] : null;
   const tileJsonUrl = vector && typeof vector['url'] === 'string' ? vector['url'] : null;
-  if (style && tileJsonUrl === null) problems.push(`${OPENFREEMAP_STYLE_URL}: no openmaptiles source URL`);
+  if (style && tileJsonUrl === null)
+    problems.push(`${OPENFREEMAP_STYLE_URL}: no openmaptiles source URL`);
 
   if (tileJsonUrl !== null) {
     const tileJsonAnswer = await timed(tileJsonUrl, 'TileJSON');
@@ -277,7 +307,12 @@ export interface MetricDatum {
 
 export function toMetricData(metrics: CanaryMetrics, timestamp: Date): MetricDatum[] {
   const data: MetricDatum[] = [
-    { MetricName: METRIC_NAMES.appFailure, Value: metrics.appFailure, Unit: 'Count', Timestamp: timestamp },
+    {
+      MetricName: METRIC_NAMES.appFailure,
+      Value: metrics.appFailure,
+      Unit: 'Count',
+      Timestamp: timestamp,
+    },
     {
       MetricName: METRIC_NAMES.basemapProviderFailure,
       Value: metrics.basemapProviderFailure,
@@ -338,7 +373,9 @@ export async function runCanary(deps: CanaryDeps): Promise<CanaryResult> {
   const failedSteps: string[] = [];
 
   if (blocked.length > 0) {
-    log(`[canary] TEST FLAG ${ENV_NAMES.block}=${config.block.join(',')}: blocking ${blocked.join(', ')}`);
+    log(
+      `[canary] TEST FLAG ${ENV_NAMES.block}=${config.block.join(',')}: blocking ${blocked.join(', ')}`
+    );
     await deps.page.context().route(
       (url) => blocked.includes(url.hostname),
       (route) => route.abort('blockedbyclient')
@@ -361,7 +398,10 @@ export async function runCanary(deps: CanaryDeps): Promise<CanaryResult> {
   let provider = NOT_RUN;
   let map: MapHealthReport | null = null;
   await runStep('api', async () => (api = await checkApi(config, context)));
-  await runStep('basemap-provider', async () => (provider = await checkBasemapProvider(config, context)));
+  await runStep(
+    'basemap-provider',
+    async () => (provider = await checkBasemapProvider(config, context))
+  );
   await runStep('map', async () => {
     const report = await checkMapHealth(deps.page, {
       baseUrl: config.siteUrl,
