@@ -94,16 +94,30 @@ function getLegacyUrlLocale(): string | undefined {
   return undefined;
 }
 
+/** Whether `code` is a language this app has texts for. */
+function isSupportedLocale(code: unknown): code is string {
+  return typeof code === 'string' && SUPPORTED_CODES.has(code);
+}
+
+/**
+ * Languages the app offers but does not choose for a visitor. Arabic is written
+ * from right to left and the layout is left-to-right only, so it stays a choice:
+ * Settings, `ar.chronas.org` or a legacy link. Remove it here once the layout
+ * follows the direction of the language.
+ */
+const NOT_DETECTED = new Set(['ar']);
+
 /**
  * The first of the browser's languages that this app supports
  * (`['pt-BR', 'en']` → `pt`). Regions and scripts are ignored: `zh-TW` → `zh`.
+ * Languages in `NOT_DETECTED` are skipped: `['ar-EG', 'fr']` → `fr`.
  */
 function getBrowserLocale(): string | undefined {
   try {
     const languages = navigator.languages.length > 0 ? navigator.languages : [navigator.language];
     for (const tag of languages) {
       const code = tag.toLowerCase().split(/[-_]/)[0];
-      if (code && SUPPORTED_CODES.has(code)) {
+      if (isSupportedLocale(code) && !NOT_DETECTED.has(code)) {
         return code;
       }
     }
@@ -117,14 +131,17 @@ function getBrowserLocale(): string | undefined {
  * Read the persisted locale from localStorage so i18next starts
  * with the correct language before React renders. uiStore only stores a
  * language the visitor picked in Settings (see its `partialize`).
+ *
+ * A stored code the app does not have (edited storage, a language that was
+ * removed) is not used: the next source decides.
  */
 function getPersistedLocale(): string | undefined {
   try {
     const raw = localStorage.getItem('chs_ui_preferences');
     if (raw) {
-      const parsed = JSON.parse(raw) as { state?: { locale?: string } };
+      const parsed = JSON.parse(raw) as { state?: { locale?: unknown } };
       const locale = parsed.state?.locale;
-      if (typeof locale === 'string' && locale.length > 0) {
+      if (isSupportedLocale(locale)) {
         return locale;
       }
     }
@@ -202,5 +219,5 @@ void i18n
     },
   });
 
-export { getSubdomainLocale, getInitialLocale, getBrowserLocale };
+export { getSubdomainLocale, getInitialLocale, getBrowserLocale, isSupportedLocale };
 export default i18n;

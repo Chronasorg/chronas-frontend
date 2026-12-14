@@ -108,6 +108,48 @@ test.describe('Language on the first visit', () => {
     });
   });
 
+  // Arabic is written from right to left and the layout is left-to-right only,
+  // so the app offers it in Settings but does not choose it for the visitor.
+  test.describe('Arabic browser', () => {
+    test.use({ locale: 'ar-EG' });
+
+    test('starts in English, and in Arabic once it is picked in Settings', async ({ page }) => {
+      await openApp(page);
+
+      await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Layers');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+      await page.getByTestId('nav-item-settings').click();
+      await page.getByTestId('language-select').selectOption('ar');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+      expect(await storedLocale(page)).toBe('ar');
+
+      await page.reload();
+      await page.waitForSelector('[data-testid="nav-item-layers"]', { timeout: 30_000 });
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    });
+  });
+
+  test.describe('stored language code the app does not have', () => {
+    test.use({ locale: 'de-DE' });
+
+    test('starts in the browser language', async ({ page }) => {
+      await page.addInitScript((key) => {
+        localStorage.setItem(
+          key,
+          JSON.stringify({ state: { theme: 'light', locale: 'xx', detailLevel: 'high' }, version: 2 })
+        );
+      }, STORAGE_KEY);
+
+      await openApp(page);
+
+      await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Ebenen');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+      await page.getByTestId('nav-item-settings').click();
+      await expect(page.getByTestId('language-select')).toHaveValue('de');
+    });
+  });
+
   test.describe('browser language the app does not have', () => {
     test.use({ locale: 'id-ID' });
 

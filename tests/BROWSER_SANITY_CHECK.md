@@ -109,6 +109,7 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 
 - [ ] Navigate to app with empty site data — the UI is in the browser's language if the app has it (the MCP browser uses the machine's language), otherwise in English; `<html lang>` and the page title match
 - [ ] A language picked in Settings is still there after a reload, also when it differs from the browser's
+- [ ] With an Arabic browser language and empty site data the UI is English (Arabic has no right-to-left layout yet); Arabic picked in Settings stays after a reload
 - [ ] If subdomain locale detection is testable, verify `de.chronas.org` sets German locale
 - [ ] Language dropdown in Settings shows available languages
 - [ ] Changing language updates UI text (nav labels, drawer headings, etc.)

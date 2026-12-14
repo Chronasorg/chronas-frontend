@@ -415,6 +415,37 @@ describe('uiStore', () => {
       expect(useUIStore.getState().locale).toBe('en');
       expect(useUIStore.getState().localeChosen).toBe(false);
     });
+
+    it('does not take a stored code the app does not have as a choice', async () => {
+      useUIStore.setState({ locale: 'de', localeChosen: false });
+      localStorage.setItem(
+        UI_STORAGE_KEY,
+        JSON.stringify({ state: { theme: 'dark', locale: 'xx' }, version: 2 })
+      );
+
+      await useUIStore.persist.rehydrate();
+
+      // The rest of the stored preferences is used, the language is not
+      expect(useUIStore.getState().theme).toBe('dark');
+      expect(useUIStore.getState().locale).toBe('de');
+      expect(useUIStore.getState().localeChosen).toBe(false);
+
+      // ...and it is not written back as a choice
+      useUIStore.getState().toggleSidebar();
+      const stored = JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? '{}') as {
+        state?: { locale?: string };
+      };
+      expect(stored.state?.locale).toBeUndefined();
+    });
+
+    it('ignores setLocale with a code the app does not have', () => {
+      useUIStore.setState({ locale: 'de', localeChosen: false });
+
+      useUIStore.getState().setLocale('xx');
+
+      expect(useUIStore.getState().locale).toBe('de');
+      expect(useUIStore.getState().localeChosen).toBe(false);
+    });
   });
 
   describe('validation helpers', () => {
@@ -436,11 +467,18 @@ describe('uiStore', () => {
     });
 
     describe('isValidLocale', () => {
-      it('should return true for valid locales', () => {
+      it('should return true for the languages the app has', () => {
         expect(isValidLocale('en')).toBe(true);
         expect(isValidLocale('de')).toBe(true);
-        expect(isValidLocale('fr-FR')).toBe(true);
-        expect(isValidLocale('zh-Hans')).toBe(true);
+        expect(isValidLocale('zh')).toBe(true);
+        expect(isValidLocale('ar')).toBe(true);
+      });
+
+      it('should return false for codes the app does not have', () => {
+        expect(isValidLocale('xx')).toBe(false);
+        expect(isValidLocale('fr-FR')).toBe(false);
+        expect(isValidLocale('zh-Hans')).toBe(false);
+        expect(isValidLocale('id')).toBe(false);
       });
 
       it('should return false for invalid locales', () => {

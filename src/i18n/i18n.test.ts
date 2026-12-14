@@ -102,6 +102,16 @@ describe('getBrowserLocale', () => {
     expect(getBrowserLocale()).toBe('en');
   });
 
+  // Arabic needs a right-to-left layout the app does not have: it is offered
+  // in Settings, but not chosen for the visitor.
+  it('does not choose Arabic', () => {
+    setBrowserLanguages(['ar-EG', 'ar']);
+    expect(getBrowserLocale()).toBeUndefined();
+
+    setBrowserLanguages(['ar-SA', 'fr-FR', 'en']);
+    expect(getBrowserLocale()).toBe('fr');
+  });
+
   it('returns undefined when no language is supported', () => {
     setBrowserLanguages(['id-ID', 'fa-IR']);
     expect(getBrowserLocale()).toBeUndefined();
@@ -145,6 +155,20 @@ describe('getInitialLocale', () => {
   it('starts in English when the browser has no language the app supports', () => {
     setBrowserLanguages(['id-ID', 'id']);
     expect(getInitialLocale()).toBe('en');
+  });
+
+  it('starts in English with an Arabic browser, and in Arabic once it was chosen', () => {
+    setBrowserLanguages(['ar-EG', 'ar']);
+    expect(getInitialLocale()).toBe('en');
+
+    storeLocale('ar');
+    expect(getInitialLocale()).toBe('ar');
+  });
+
+  it('does not use a stored code the app does not have', () => {
+    storeLocale('xx');
+    setBrowserLanguages(['de-DE', 'de']);
+    expect(getInitialLocale()).toBe('de');
   });
 
   it('keeps the stored choice over the browser language', () => {
