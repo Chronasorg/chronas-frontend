@@ -3,6 +3,7 @@
     "layers": "Katmanlar",
     "discover": "Keşfet",
     "random": "Rastgele makale",
+    "search": "Ara",
     "configuration": "Yapılandırma",
     "settings": "Yapılandırma",
     "pro": "PRO Sürüm",
@@ -11,7 +12,20 @@
     "help": "Yardım",
     "logout": "Çıkış yap",
     "community": "Topluluk forumu",
-    "account": "Hesabı yönet"
+    "account": "Hesabı yönet",
+    "support": "Chronas'ı Destekleyin"
+  },
+  "search": {
+    "placeholder": "Yer, şehir, bölge ara…",
+    "hint": "İlleri, şehirleri ve tarihi yerleri bulmak için bir yer adı yazın. Bir sonuç seçtiğinizde harita oraya gider.",
+    "inView": "Görünümde",
+    "acrossHistory": "Tarih boyunca",
+    "empty": "Sonuç bulunamadı.",
+    "province": "İl",
+    "marker": "İşaretçi",
+    "otherYear": "Başka yıl",
+    "close": "Aramayı kapat",
+    "clear": "Aramayı temizle"
   },
   "auth": {
     "signIn": "Giriş yap",
@@ -98,12 +112,28 @@
     "language": "Dil",
     "fullscreen": "Tam ekran",
     "toggle": "Değiştir",
+    "enterFullscreen": "Tam ekrana geç",
+    "exitFullscreen": "Tam ekrandan çık",
+    "share": "Bu görünümü paylaş",
+    "copyLink": "Bağlantıyı kopyala",
+    "linkCopied": "Bağlantı kopyalandı!",
     "fontType": "Yazı tipi",
     "markerType": "İşaretçi türü",
     "themes": {
       "light": "Açık",
       "dark": "Koyu",
       "luther": "Luther"
+    },
+    "detailLevel": "Ayrıntı düzeyi",
+    "detailLevels": {
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek"
+    },
+    "detailLevelCaptions": {
+      "low": "Yalnızca sınırlar ve etiketler — eski veya mobil cihazlar için en iyisi.",
+      "medium": "En fazla 2.000 gruplanmış işaretçi — önerilen ayar.",
+      "high": "Tüm işaretçiler görünür, gruplama yok — daha hızlı bir bilgisayar gerektirir."
     }
   },
   "timeline": {
@@ -125,7 +155,13 @@
   "drawer": {
     "noContent": "İçerik seçilmedi",
     "closePanel": "Paneli kapat",
-    "provinceDataNotAvailable": "Bu seçim için il verileri mevcut değil."
+    "expandPanel": "Paneli genişlet",
+    "shrinkPanel": "Paneli küçült",
+    "provinceDataNotAvailable": "Bu seçim için il verileri mevcut değil.",
+    "contentUnavailable": "Bu içerik gösterilemedi.",
+    "tabs": {
+      "summary": "Özet"
+    }
   },
   "common": {
     "loading": "Yükleniyor...",
@@ -137,5 +173,26 @@
     "back": "Geri",
     "ad": "MS",
     "bc": "MÖ"
+  },
+  "support": {
+    "title": "Chronas'ı Destekleyin",
+    "subtitle": "Tarihi haritada tutun",
+    "intro": "Chronas herkes için ücretsiz ve reklamsızdır. Desteğiniz sunucuların çalışmasını ve haritanın büyümesini sağlar.",
+    "ctaBefore": "Hemen",
+    "ctaAfter": "sayfasına gidin ve dilediğiniz tutarda destek olun!",
+    "ctaEmphasis": "Chronas sizin için ne kadar değerliyse!",
+    "button": "Destekçi olun",
+    "supporter": "Chronas'ı zaten destekliyorsunuz, teşekkürler!",
+    "otherTitle": "Yardım etmenin diğer yolları",
+    "github": "Bir hata mı buldunuz ya da bir fikriniz mi var? GitHub'da bize bildirin",
+    "help": "Sorularınız varsa veya yardıma ihtiyacınız olursa",
+    "contact": "Bize ulaşın",
+    "close": "Kapat",
+    "opensInNewTab": "(yeni sekmede açılır)"
+  },
+  "errors": {
+    "appTitle": "Bir şeyler ters gitti",
+    "appMessage": "Chronas bu sayfayı gösteremedi. Sayfayı yeniden yüklemek genellikle işe yarar.",
+    "reload": "Yeniden yükle"
   }
 }

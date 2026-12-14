@@ -3,6 +3,7 @@
     "layers": "Lager",
     "discover": "Upptäck",
     "random": "Slumpmässig artikel",
+    "search": "Sök",
     "configuration": "Konfiguration",
     "settings": "Konfiguration",
     "pro": "PRO-version",
@@ -11,7 +12,20 @@
     "help": "Hjälp",
     "logout": "Logga ut",
     "community": "Gemenskapsforum",
-    "account": "Hantera konto"
+    "account": "Hantera konto",
+    "support": "Stöd Chronas"
+  },
+  "search": {
+    "placeholder": "Sök platser, städer, regioner…",
+    "hint": "Skriv ett ortnamn för att hitta provinser, städer och historiska platser. När du väljer ett resultat flyttas kartan dit.",
+    "inView": "I vyn",
+    "acrossHistory": "Genom historien",
+    "empty": "Inga träffar hittades.",
+    "province": "Provins",
+    "marker": "Markör",
+    "otherYear": "Annat år",
+    "close": "Stäng sökningen",
+    "clear": "Rensa sökningen"
   },
   "auth": {
     "signIn": "Logga in",
@@ -98,12 +112,28 @@
     "language": "Språk",
     "fullscreen": "Helskärm",
     "toggle": "Växla",
+    "enterFullscreen": "Öppna helskärm",
+    "exitFullscreen": "Avsluta helskärm",
+    "share": "Dela den här vyn",
+    "copyLink": "Kopiera länk",
+    "linkCopied": "Länken har kopierats!",
     "fontType": "Typsnitt",
     "markerType": "Markörtyp",
     "themes": {
       "light": "Ljust",
       "dark": "Mörkt",
       "luther": "Luther"
+    },
+    "detailLevel": "Detaljnivå",
+    "detailLevels": {
+      "low": "Låg",
+      "medium": "Medel",
+      "high": "Hög"
+    },
+    "detailLevelCaptions": {
+      "low": "Endast gränser och etiketter – bäst för äldre eller mobila enheter.",
+      "medium": "Upp till 2 000 grupperade markörer – rekommenderad standard.",
+      "high": "Alla markörer synliga, utan gruppering – kräver en snabbare dator."
     }
   },
   "timeline": {
@@ -125,7 +155,13 @@
   "drawer": {
     "noContent": "Inget innehåll valt",
     "closePanel": "Stäng panel",
-    "provinceDataNotAvailable": "Provinsdata inte tillgänglig för detta val."
+    "expandPanel": "Expandera panelen",
+    "shrinkPanel": "Minska panelen",
+    "provinceDataNotAvailable": "Provinsdata inte tillgänglig för detta val.",
+    "contentUnavailable": "Det här innehållet kunde inte visas.",
+    "tabs": {
+      "summary": "Sammanfattning"
+    }
   },
   "common": {
     "loading": "Laddar...",
@@ -137,5 +173,26 @@
     "back": "Tillbaka",
     "ad": "e.Kr.",
     "bc": "f.Kr."
+  },
+  "support": {
+    "title": "Stöd Chronas",
+    "subtitle": "Håll historien kvar på kartan",
+    "intro": "Chronas är gratis för alla och utan reklam. Ditt stöd håller servrarna igång och låter kartan växa.",
+    "ctaBefore": "Gå till",
+    "ctaAfter": "och bidra med valfritt belopp!",
+    "ctaEmphasis": "Det som Chronas är värt för dig!",
+    "button": "Bli patron",
+    "supporter": "Du stöder redan Chronas, tack!",
+    "otherTitle": "Andra sätt att hjälpa till",
+    "github": "Hittat en bugg eller har du en idé? Hör av dig på GitHub",
+    "help": "Om du har frågor eller behöver hjälp",
+    "contact": "Kontakta oss",
+    "close": "Stäng",
+    "opensInNewTab": "(öppnas i en ny flik)"
+  },
+  "errors": {
+    "appTitle": "Något gick fel",
+    "appMessage": "Chronas kunde inte visa den här sidan. Det brukar hjälpa att ladda om den.",
+    "reload": "Ladda om"
   }
 }

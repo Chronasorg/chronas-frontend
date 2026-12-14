@@ -3,6 +3,7 @@
     "layers": "Capes",
     "discover": "Descobrir",
     "random": "Article aleatori",
+    "search": "Cerca",
     "configuration": "Configuració",
     "settings": "Configuració",
     "pro": "Versió PRO",
@@ -11,7 +12,20 @@
     "help": "Ajuda",
     "logout": "Tancar sessió",
     "community": "Fòrum de la comunitat",
-    "account": "Gestionar compte"
+    "account": "Gestionar compte",
+    "support": "Doneu suport a Chronas"
+  },
+  "search": {
+    "placeholder": "Cerqueu llocs, ciutats, regions…",
+    "hint": "Escriviu un nom de lloc per trobar províncies, ciutats i llocs històrics. En seleccionar un resultat, el mapa s'hi desplaça.",
+    "inView": "A la vista actual",
+    "acrossHistory": "Al llarg de la història",
+    "empty": "No s'ha trobat cap resultat.",
+    "province": "Província",
+    "marker": "Marcador",
+    "otherYear": "Un altre any",
+    "close": "Tancar la cerca",
+    "clear": "Esborrar la cerca"
   },
   "auth": {
     "signIn": "Iniciar sessió",
@@ -98,12 +112,28 @@
     "language": "Idioma",
     "fullscreen": "Pantalla completa",
     "toggle": "Activar",
+    "enterFullscreen": "Entrar a pantalla completa",
+    "exitFullscreen": "Sortir de pantalla completa",
+    "share": "Compartir aquesta vista",
+    "copyLink": "Copiar l'enllaç",
+    "linkCopied": "Enllaç copiat!",
     "fontType": "Tipus de lletra",
     "markerType": "Tipus de marcador",
     "themes": {
       "light": "Clar",
       "dark": "Fosc",
       "luther": "Luther"
+    },
+    "detailLevel": "Nivell de detall",
+    "detailLevels": {
+      "low": "Baix",
+      "medium": "Mitjà",
+      "high": "Alt"
+    },
+    "detailLevelCaptions": {
+      "low": "Només fronteres i etiquetes: ideal per a dispositius antics o mòbils.",
+      "medium": "Fins a 2.000 marcadors agrupats: opció recomanada.",
+      "high": "Tots els marcadors visibles, sense agrupar: cal un ordinador més ràpid."
     }
   },
   "timeline": {
@@ -125,7 +155,13 @@
   "drawer": {
     "noContent": "Cap contingut seleccionat",
     "closePanel": "Tancar panell",
-    "provinceDataNotAvailable": "Dades de província no disponibles per a aquesta selecció."
+    "expandPanel": "Ampliar el panell",
+    "shrinkPanel": "Reduir el panell",
+    "provinceDataNotAvailable": "Dades de província no disponibles per a aquesta selecció.",
+    "contentUnavailable": "No s'ha pogut mostrar aquest contingut.",
+    "tabs": {
+      "summary": "Resum"
+    }
   },
   "common": {
     "loading": "Carregant...",
@@ -137,5 +173,26 @@
     "back": "Enrere",
     "ad": "dC",
     "bc": "aC"
+  },
+  "support": {
+    "title": "Doneu suport a Chronas",
+    "subtitle": "Mantinguem la història al mapa",
+    "intro": "Chronas és gratuït per a tothom i no té anuncis. El vostre suport manté els servidors en marxa i fa créixer el mapa.",
+    "ctaBefore": "Visiteu",
+    "ctaAfter": "i aporteu la quantitat que vulgueu!",
+    "ctaEmphasis": "El que Chronas valgui per a vosaltres!",
+    "button": "Feu-vos mecenes",
+    "supporter": "Ja doneu suport a Chronas, gràcies!",
+    "otherTitle": "Altres maneres d'ajudar",
+    "github": "Heu trobat un error o teniu una idea? Feu-nos-ho saber a GitHub",
+    "help": "Si teniu preguntes o necessiteu ajuda",
+    "contact": "Contacteu-nos",
+    "close": "Tancar",
+    "opensInNewTab": "(s'obre en una pestanya nova)"
+  },
+  "errors": {
+    "appTitle": "Alguna cosa ha anat malament",
+    "appMessage": "Chronas no ha pogut mostrar aquesta pàgina. Normalment n'hi ha prou amb tornar-la a carregar.",
+    "reload": "Tornar a carregar"
   }
 }
