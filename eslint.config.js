@@ -16,6 +16,9 @@ export default tseslint.config(
       'playwright-report',
       'test-results',
       '.playwright-mcp',
+      // Local agent state, including whole git worktrees (.claude/worktrees/).
+      '.claude',
+      '.local',
       '*.config.js',
       '*.config.mts',
       'playwright.deploy.config.ts',
