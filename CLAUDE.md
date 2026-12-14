@@ -71,6 +71,12 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
   2026-12: its overlay was never mounted).
 - **@turf/turf** for geospatial computations
 - Map theme config in `src/config/mapTheme.ts`
+- **`data-map-state`** on `[data-testid="map-container"]` (issue #95; `mapState.ts`, `useMapState.ts` next to MapView): `loading`, then `ready` once the style is parsed **and** a `provinces` layer has rendered features (it never waits for basemap tiles), or `error` when the area data or metadata failed (the error overlay) or MapLibre reported an error of our own (our sources, our origin, style errors). Provider errors (OpenFreeMap/EOX sources, tiles, sprites) don't count. MapView passes `onError` to `<Map>`, so `handleMapError` logs the error itself, as react-map-gl did. Checks and e2e waits should use this attribute.
+
+### Monitoring (issues #95, #96)
+
+- `checkMapHealth(page)` in `tests/monitoring/mapHealth.ts` is the one map smoke check, used by `tests/e2e/deployment.spec.ts` and bundled into the canary. Hard failures (our origin, the API, `text/html` for a same-origin file, our console errors, `error`/timeout) are separate from provider warnings (OpenFreeMap, EOX). Without `data-map-state` (a build from before it) it falls back to: container there, "Loading map..." gone, no error overlay, `/v1/areas/*` and `/v1/metadata` 200 JSON; the report names the mode. Its host lists are tested against `BASEMAP_ORIGINS`, the CSP and `.env.production`.
+- `infra/monitoring/` is a standalone CDK app (own `package.json`, `cdk.json`, tests; not in the frontend bundle, not `chronas-cdk`): the Synthetics canary `chronas-map-health` and the alarms "map broken", "slow load", "basemap provider down". Runbook: `docs/runbooks/monitoring.md`; commands: `infra/monitoring/README.md`. The alert address is passed at deploy time (`-c alertEmail=`), never committed. Root lint covers its sources; its tests run with `npm run check` in that folder.
 
 ### Analytics (`src/analytics/`)
 
@@ -130,7 +136,7 @@ Values from the API, from links and from the basemap providers are checked befor
 - **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-12: 426 tests in 23 files, all passing (17–21 minutes with `--workers=3`; the config default is 1 worker and 2 retries). `test:e2e` leaves out `deployment.spec.ts` (`--grep-invert deployment`).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.
   - Screenshot baselines are per platform (`*-chromium-darwin.png`) and not run in CI. After an intended visual change, regenerate with `--update-snapshots` and look at the new images before committing.
-  - **Deployed site:** `npm run test:deploy` runs `tests/e2e/deployment.spec.ts` (19 tests; the last checks what `infra/edge/` sets) against `https://chronas.org`; `BASE_URL` overrides the target.
+  - **Deployed site:** `npm run test:deploy` runs `tests/e2e/deployment.spec.ts` (20 tests; the last checks what `infra/edge/` sets, the map smoke check runs `checkMapHealth`) against `https://chronas.org`; `BASE_URL` overrides the target.
   - **Comprehensive UI suite:** `tests/e2e/comprehensive-ui.spec.ts` — navigation sidebar, layers panel (area dimensions, marker filters, epic filters, advanced section), settings panel, right drawer, timeline controls, announcement banner, keyboard accessibility, and section collapse/expand.
   - **Input checks:** `tests/e2e/input-checks.spec.ts` (15 tests): drawer links, also with a German UI; a `//` path; malformed API data and ids named like prototype members (route mocks); basemap content (provider JSON altered with `page.route`; requests to example.org are recorded and aborted).
   - **Other E2E suites:** `navigation.spec.ts`, `layer-controls.spec.ts`, `map-interactions.spec.ts`, `marker-features.spec.ts`, `timeline-interactions.spec.ts`, `basemap-maplibre.spec.ts`, etc.

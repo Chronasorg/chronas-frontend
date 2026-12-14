@@ -16,7 +16,13 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     // infra/: the pure parts of the CloudFront and Route 53 scripts.
-    include: ['src/**/*.{test,spec}.{ts,tsx}', 'infra/**/*.test.mjs'],
+    // tests/monitoring/: checkMapHealth, shared by the deploy check and the
+    // canary (infra/monitoring/ has its own dependencies and tests).
+    include: [
+      'src/**/*.{test,spec}.{ts,tsx}',
+      'infra/**/*.test.mjs',
+      'tests/monitoring/**/*.test.ts',
+    ],
     exclude: ['tests/e2e/**/*'],
     coverage: {
       provider: 'v8',

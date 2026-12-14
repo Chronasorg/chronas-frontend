@@ -27,6 +27,7 @@ import { updateURLState } from '../../../utils/urlStateUtils';
 import { trackEvent } from '../../../analytics/trackEvent';
 import { trackException } from '../../../analytics/trackExceptions';
 import { useIsMobile } from '../../../hooks/useIsMobile';
+import { useMapState } from './useMapState';
 import { ProvinceTooltip } from '../ProvinceTooltip/ProvinceTooltip';
 import type { ProvinceFeatureProperties } from '../ProvinceTooltip/ProvinceTooltip.utils';
 import styles from './MapView.module.css';
@@ -294,6 +295,8 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   // Requirement 12.1, 12.2, 12.3: Error handling UI
   const error = useMapStore((state) => state.error);
   const setError = useMapStore((state) => state.setError);
+  // `data-map-state` on the container: the map-ready signal of issue #95.
+  const { mapState, handleRender, handleMapError } = useMapState(isLoaded, error !== null);
   const isLoadingAreaData = useMapStore((state) => state.isLoadingAreaData);
   const currentAreaData = useMapStore((state) => state.currentAreaData);
 
@@ -1490,6 +1493,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       ref={containerRef}
       className={containerClassName}
       data-testid="map-container"
+      data-map-state={mapState}
       data-theme={theme}
       data-sidebar-open={drawerOpen}
       data-right-drawer-open={rightDrawerOpen}
@@ -1584,6 +1588,8 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         onMove={handleMove}
         onLoad={handleLoad}
         onStyleData={handleStyleData}
+        onRender={handleRender}
+        onError={handleMapError}
         onMoveEnd={handleMoveEnd}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
