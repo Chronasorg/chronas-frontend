@@ -157,11 +157,20 @@ function VisTimelineWrapperComponent(
   useEffect(() => {
     if (!itemsDataSetRef.current) return;
     itemsDataSetRef.current.clear();
-    const processedItems = items.map((item) => ({
-      ...item,
-      className: item.className ? `${item.className} ${EPIC_ITEM_CLASS}` : EPIC_ITEM_CLASS,
-      type: item.type ?? (item.end ? 'range' : 'point'),
-    }));
+    // The DataSet throws for a second item with the same id, which would take
+    // the timeline down with it: keep the first one.
+    const seenIds = new Set<TimelineItem['id']>();
+    const processedItems = items
+      .filter((item) => {
+        if (seenIds.has(item.id)) return false;
+        seenIds.add(item.id);
+        return true;
+      })
+      .map((item) => ({
+        ...item,
+        className: item.className ? `${item.className} ${EPIC_ITEM_CLASS}` : EPIC_ITEM_CLASS,
+        type: item.type ?? (item.end ? 'range' : 'point'),
+      }));
     if (processedItems.length > 0) {
       itemsDataSetRef.current.add(processedItems);
     }

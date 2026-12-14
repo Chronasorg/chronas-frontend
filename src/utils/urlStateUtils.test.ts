@@ -1,6 +1,12 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { updateURLState, clearURLParams, parseURLState } from './urlStateUtils';
-import { updateQueryStringParameter } from './mapUtils';
+import {
+  updateURLState,
+  clearURLParams,
+  parseURLState,
+  getForeignSearch,
+  isAppParam,
+} from './urlStateUtils';
+import { getYearFromURL, updateQueryStringParameter } from './mapUtils';
 
 /**
  * Regression tests for a visit to `chronas.org/` with no hash: mapUtils writes
@@ -51,5 +57,115 @@ describe('urlStateUtils with a plain query string (no hash)', () => {
 
     expect(window.location.search).toBe('');
     expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens');
+  });
+});
+
+/**
+ * Campaign tags and click IDs are in front of the hash (`/?utm_source=x#/`).
+ * Google Analytics reads them from there, so the functions that write the
+ * app's state behind the hash must not drop them.
+ */
+describe('parameters of others in front of the hash', () => {
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
+  });
+
+  describe('getForeignSearch', () => {
+    it('returns a query string without parameters of the app as it is', () => {
+      expect(getForeignSearch('?utm_source=newsletter&utm_medium=email')).toBe(
+        '?utm_source=newsletter&utm_medium=email'
+      );
+      // Not re-encoded: `%20` stays `%20`
+      expect(getForeignSearch('?utm_campaign=winter%20sale&gclid=Cj0_x-y')).toBe(
+        '?utm_campaign=winter%20sale&gclid=Cj0_x-y'
+      );
+    });
+
+    it('removes the parameters of this app and of the legacy app', () => {
+      expect(getForeignSearch('?utm_source=newsletter&year=1000&pos=1,2,3&gclid=abc')).toBe(
+        '?utm_source=newsletter&gclid=abc'
+      );
+      expect(getForeignSearch('?position=1,2,3&fill=ruler&locale=de&fbclid=abc')).toBe(
+        '?fbclid=abc'
+      );
+    });
+
+    it('returns an empty string when nothing is left', () => {
+      expect(getForeignSearch('')).toBe('');
+      expect(getForeignSearch('?')).toBe('');
+      expect(getForeignSearch('?year=1000&type=area&value=Athens')).toBe('');
+    });
+
+    it('reads the current URL by default', () => {
+      window.history.replaceState({}, '', '/?utm_source=newsletter#/?year=1000');
+
+      expect(getForeignSearch()).toBe('?utm_source=newsletter');
+    });
+  });
+
+  describe('isAppParam', () => {
+    it('knows the parameters of this app and of the legacy app', () => {
+      for (const name of [
+        'year',
+        'type',
+        'value',
+        'limit',
+        'pos',
+        'color',
+        'epics',
+        'markersOff',
+      ]) {
+        expect(isAppParam(name), name).toBe(true);
+      }
+      for (const name of ['position', 'fill', 'label', 'markers', 'locale', 'wiki']) {
+        expect(isAppParam(name), name).toBe(true);
+      }
+    });
+
+    it('does not claim campaign tags and click IDs', () => {
+      for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'gclid', 'fbclid', 'ref']) {
+        expect(isAppParam(name), name).toBe(false);
+      }
+    });
+  });
+
+  it('are kept by updateURLState and clearURLParams', () => {
+    window.history.replaceState({}, '', '/?utm_source=newsletter&gclid=abc#/?year=1000');
+
+    updateURLState({ type: 'area', value: 'Athens' });
+    expect(window.location.search).toBe('?utm_source=newsletter&gclid=abc');
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens');
+
+    clearURLParams(['type', 'value']);
+    expect(window.location.search).toBe('?utm_source=newsletter&gclid=abc');
+    expect(window.location.hash).toBe('#/?year=1000');
+  });
+
+  it('are kept by updateQueryStringParameter', () => {
+    window.history.replaceState({}, '', '/?utm_source=newsletter#/');
+
+    updateQueryStringParameter('year', '800');
+    updateQueryStringParameter('pos', '1,2,3');
+
+    expect(window.location.search).toBe('?utm_source=newsletter');
+    expect(parseURLState()).toMatchObject({ year: 800, pos: '1,2,3' });
+  });
+
+  // `/?year=1000` gets a hash when the visitor clicks the logo. The year in
+  // front of the hash is read first, so it must go with the first update.
+  it('a parameter of the app left in front of the hash is dropped with the next update', () => {
+    window.history.replaceState({}, '', '/?utm_source=newsletter&year=1000#/');
+
+    updateQueryStringParameter('year', '1200');
+
+    expect(window.location.search).toBe('?utm_source=newsletter');
+    expect(getYearFromURL()).toBe(1200);
+
+    window.history.replaceState({}, '', '/?year=1000#/');
+
+    updateURLState({ year: 1300 });
+
+    expect(window.location.search).toBe('');
+    expect(getYearFromURL()).toBe(1300);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { getLegacyLocaleParam, migrateLegacyUrl, translateLegacyUrl } from './legacyUrl';
-import { parseURLState } from './urlStateUtils';
-import { getPositionFromURL, updateQueryStringParameter } from './mapUtils';
+import { clearURLParams, parseURLState, updateURLState } from './urlStateUtils';
+import { getPositionFromURL, getYearFromURL, updateQueryStringParameter } from './mapUtils';
 
 /** Splits a URL like `/?a=1#/article` into the parts of `window.location`. */
 function parts(url: string) {
@@ -111,6 +111,38 @@ describe('translateLegacyUrl', () => {
       expect(translateLegacyUrl(parts(url)), url).toBeNull();
     }
   });
+
+  // Google Analytics reads campaign tags and click IDs from the query string.
+  // Moved behind the hash, a visit from a newsletter would count as "direct".
+  describe('parameters of others in front of the hash', () => {
+    it('stay there when the parameters of the app move behind the hash', () => {
+      const url = translateLegacyUrl(
+        parts('/?utm_source=newsletter&year=1789&utm_medium=email&fill=religion#/article')
+      );
+
+      expect(url).toBe(
+        '/?utm_source=newsletter&utm_medium=email#/article?year=1789&color=religion'
+      );
+    });
+
+    it('stay there when a parameter behind the hash is renamed', () => {
+      const url = translateLegacyUrl(parts('/?gclid=Cj0KCQ_x-y#/?year=1789&position=10,20,3'));
+
+      expect(url?.startsWith('/?gclid=Cj0KCQ_x-y#/?')).toBe(true);
+      expect(hashQuery(url)).toEqual({ year: '1789', pos: '10,20,3' });
+    });
+
+    it('are no reason to rewrite the URL', () => {
+      for (const url of [
+        '/?utm_source=newsletter&utm_medium=email#/',
+        '/?gclid=Cj0KCQ_x-y#/?year=1000&pos=37,37,2.5',
+        '/?fbclid=IwAR0abc#/article',
+        '/?utm_source=newsletter',
+      ]) {
+        expect(translateLegacyUrl(parts(url)), url).toBeNull();
+      }
+    });
+  });
 });
 
 describe('getLegacyLocaleParam', () => {
@@ -171,5 +203,27 @@ describe('migrateLegacyUrl', () => {
 
     expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens');
     expect(window.history.state).toEqual({ kept: true });
+  });
+
+  it('keeps campaign parameters in the query string, also after the app has updated the URL', () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/?utm_source=newsletter&utm_medium=email&year=1789&type=area&value=France#/article'
+    );
+
+    migrateLegacyUrl();
+    expect(window.location.search).toBe('?utm_source=newsletter&utm_medium=email');
+
+    // What the app does once it runs: the map writes its position, the year
+    // changes, the drawer is closed
+    updateQueryStringParameter('pos', '1,2,3');
+    updateQueryStringParameter('year', '1800');
+    clearURLParams(['type', 'value']);
+    updateURLState({ type: 'marker', value: 'm1' });
+
+    expect(window.location.search).toBe('?utm_source=newsletter&utm_medium=email');
+    expect(parseURLState()).toEqual({ year: 1800, type: 'marker', value: 'm1', pos: '1,2,3' });
+    expect(getYearFromURL()).toBe(1800);
   });
 });

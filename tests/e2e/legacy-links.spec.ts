@@ -98,6 +98,37 @@ test.describe('Legacy links', () => {
     await expect(page.getByTestId('language-select')).toHaveValue('de');
   });
 
+  // Google Analytics reads campaign tags and click IDs from the query string in
+  // front of the hash. They must still be there after the app has started and
+  // has written its own state behind the hash.
+  for (const [name, url] of [
+    [
+      'a legacy link',
+      '/?utm_source=newsletter&utm_medium=email&year=1789&type=area&value=France#/article',
+    ],
+    [
+      'a link of this app',
+      '/?utm_source=newsletter&utm_medium=email#/?year=1789&type=area&value=France',
+    ],
+  ] as const) {
+    test(`keeps campaign parameters in the query string of ${name}`, async ({ page }) => {
+      await page.goto(url);
+      await waitForMap(page);
+
+      // Wait for the app's own URL update: the map writes `pos` once it has settled
+      await expect.poll(() => hashParams(page)['pos']).toBeTruthy();
+
+      expect(new URL(page.url()).search).toBe('?utm_source=newsletter&utm_medium=email');
+      expect(hashParams(page)).toMatchObject({ year: '1789', type: 'area', value: 'France' });
+      await expect(page.getByTestId('right-drawer-title')).toContainText('France');
+
+      // A later update keeps them too: closing the drawer removes type and value
+      await page.keyboard.press('Escape');
+      await expect.poll(() => hashParams(page)['type']).toBeUndefined();
+      expect(new URL(page.url()).search).toBe('?utm_source=newsletter&utm_medium=email');
+    });
+  }
+
   // The map takes its start position when it mounts. On the home route it mounts
   // with the first render, so the position must be known before that.
   for (const [name, url] of [

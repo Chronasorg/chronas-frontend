@@ -149,6 +149,7 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] `/?year=1789&type=area&value=France#/article` shows the map in 1789 with the right drawer open on "France", not a placeholder page; the URL becomes `/#/?year=1789&type=area&value=France…`
 - [ ] `/?year=1789&fill=religion&locale=de&position=48.5,2.3,4.5#/` with empty site data: the map is centred on Paris at zoom 4.5 with religion colours and a German UI; the URL has `pos` and `color` and no `position`, `fill` or `locale`
 - [ ] `/#/discover` and `/#/configuration` show the map
+- [ ] `/?utm_source=test&year=1789&type=area&value=France#/article`: after the map has loaded and after closing the drawer, the URL still starts with `/?utm_source=test#/?`
 
 ---
 

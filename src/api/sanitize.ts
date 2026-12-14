@@ -1,0 +1,308 @@
+/**
+ * Checks for the data the public API returns: area data, metadata, markers.
+ *
+ * The stores take a response as `unknown` and keep only what has the shape the
+ * map and the panels rely on. One record of the wrong type costs that record
+ * (or one field of it), not the page: a marker type that is not a string, a
+ * province without geometry or a color MapLibre can't parse used to stop the
+ * map or the whole app. For the data the API returns today these functions
+ * change nothing.
+ *
+ * Dictionaries keyed by API values are built without a prototype (see
+ * createDictionary), so `__proto__` or `constructor` are ordinary keys.
+ */
+
+import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
+import type { MapAreaData, Marker, MetadataEntry, ProvinceData } from './types';
+import { createDictionary, hasOwnKey } from '../utils/ownProperty';
+
+/** A non-null object that is not an array, such as a parsed JSON object. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** Whether `value` is a longitude/latitude pair a map can show. */
+export function isLngLat(value: unknown): value is [number, number] {
+  if (!Array.isArray(value) || value.length < 2) return false;
+  const [lng, lat] = value as unknown[];
+  return (
+    isFiniteNumber(lng) &&
+    isFiniteNumber(lat) &&
+    lng >= -180 &&
+    lng <= 180 &&
+    lat >= -90 &&
+    lat <= 90
+  );
+}
+
+/** The longitude/latitude pair of `value`, or undefined (see isLngLat). */
+export function toLngLat(value: unknown): [number, number] | undefined {
+  return isLngLat(value) ? [value[0], value[1]] : undefined;
+}
+
+const HEX_COLOR = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
+const RGB_COLOR =
+  /^rgba?\(\s*(\d{1,3}(?:\.\d+)?)\s*,\s*(\d{1,3}(?:\.\d+)?)\s*,\s*(\d{1,3}(?:\.\d+)?)\s*(?:,\s*(\d*\.?\d+)\s*)?\)$/i;
+const HSL_COLOR =
+  /^hsla?\(\s*(\d{1,3}(?:\.\d+)?)(?:deg)?\s*,\s*(\d{1,3}(?:\.\d+)?)%\s*,\s*(\d{1,3}(?:\.\d+)?)%\s*(?:,\s*(\d*\.?\d+)\s*)?\)$/i;
+
+function inRange(text: string | undefined, max: number): boolean {
+  return text === undefined || Number(text) <= max;
+}
+
+/**
+ * Whether `value` is a color of one of these forms, which MapLibre accepts in
+ * a paint property: hex, `rgb()`/`rgba()` or `hsl()`/`hsla()` with
+ * comma-separated values in range. MapLibre accepts more (named colors,
+ * space-separated values), which this refuses. A single color MapLibre can't
+ * parse makes it refuse the whole `fill-color` expression, which left every
+ * province of that layer without color.
+ */
+export function isSafeColor(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 64) return false;
+  if (HEX_COLOR.test(value)) return true;
+  const rgb = RGB_COLOR.exec(value);
+  if (rgb) {
+    return (
+      inRange(rgb[1], 255) && inRange(rgb[2], 255) && inRange(rgb[3], 255) && inRange(rgb[4], 1)
+    );
+  }
+  const hsl = HSL_COLOR.exec(value);
+  if (hsl) {
+    return (
+      inRange(hsl[1], 360) && inRange(hsl[2], 100) && inRange(hsl[3], 100) && inRange(hsl[4], 1)
+    );
+  }
+  return false;
+}
+
+/** A non-empty string, or undefined. */
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Area data: /v1/areas/:year
+// ---------------------------------------------------------------------------
+
+/**
+ * One province of the area data: `[ruler, culture, religion, capital, population]`.
+ * Entity ids that are not strings become '' (no entity, as the API sends for
+ * an empty field), a capital that is not a string becomes null. Population is
+ * a number; a string is kept as it is (the map and the panels treat it as no
+ * population, as they did before), anything else becomes 0.
+ */
+function sanitizeProvinceData(value: unknown): ProvinceData | null {
+  if (!Array.isArray(value)) return null;
+  const fields = value as unknown[];
+  const text = (field: unknown): string => (typeof field === 'string' ? field : '');
+  const population = fields[4];
+  return [
+    text(fields[0]),
+    text(fields[1]),
+    text(fields[2]),
+    typeof fields[3] === 'string' ? fields[3] : null,
+    isFiniteNumber(population) || typeof population === 'string' ? (population as number) : 0,
+  ];
+}
+
+/**
+ * The area data of a year, keyed by province id, or null if the response is
+ * not an object. Provinces whose value is not an array are left out.
+ */
+export function sanitizeAreaData(data: unknown): MapAreaData | null {
+  if (!isRecord(data)) return null;
+  const result = createDictionary<ProvinceData>();
+  for (const [provinceId, value] of Object.entries(data)) {
+    const province = sanitizeProvinceData(value);
+    if (province) result[provinceId] = province;
+  }
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// Metadata: /v1/metadata?type=g
+// ---------------------------------------------------------------------------
+
+export interface MetadataDimensionOptions {
+  /** Whether index 3 of an entry is its parent (religions: their religionGeneral) */
+  hasParent?: boolean;
+  /** Names in the UI language, by entity id (see sanitizeLocalizedNames) */
+  localizedNames?: Readonly<Record<string, string>> | undefined;
+  /** Color for an entry whose color isSafeColor refuses */
+  fallbackColor: string;
+}
+
+/**
+ * One dimension of the metadata (ruler, culture, religion, religionGeneral):
+ * `{ id: [name, color, wiki?, parent|icon?, icon?] }` becomes `{ id: { name, color, wiki?, parent? } }`.
+ * Entries that are not arrays of at least two values are left out. A name that
+ * is not a string falls back to the id, a color that is not safe to draw to
+ * `fallbackColor`, a wiki or parent that is not a non-empty string is dropped.
+ * A localized name replaces the API's name, which is then kept as `baseName`.
+ */
+export function sanitizeMetadataDimension(
+  record: unknown,
+  { hasParent = false, localizedNames, fallbackColor }: MetadataDimensionOptions
+): Record<string, MetadataEntry> {
+  const result = createDictionary<MetadataEntry>();
+  if (!isRecord(record)) return result;
+  for (const [key, value] of Object.entries(record)) {
+    if (!Array.isArray(value) || value.length < 2) continue;
+    const fields = value as unknown[];
+    const localName = hasOwnKey(localizedNames, key)
+      ? nonEmptyString(localizedNames?.[key])
+      : undefined;
+    const apiName = nonEmptyString(fields[0]);
+    const wiki = nonEmptyString(fields[2]);
+    const parent = hasParent ? nonEmptyString(fields[3]) : undefined;
+    result[key] = {
+      name: localName ?? apiName ?? key,
+      ...(localName && apiName && apiName !== localName ? { baseName: apiName } : {}),
+      color: isSafeColor(fields[1]) ? fields[1] : fallbackColor,
+      ...(wiki ? { wiki } : {}),
+      ...(parent ? { parent } : {}),
+    };
+  }
+  return result;
+}
+
+/** Localized entity names, `{ id: name }`: string values only. */
+export function sanitizeLocalizedNames(record: unknown): Record<string, string> {
+  const result = createDictionary<string>();
+  if (!isRecord(record)) return result;
+  for (const [key, value] of Object.entries(record)) {
+    if (typeof value === 'string' && value !== '') result[key] = value;
+  }
+  return result;
+}
+
+/** A linear ring: at least four positions of two or more finite numbers, latitude within ±90. */
+function isLinearRing(ring: unknown): boolean {
+  if (!Array.isArray(ring) || ring.length < 4) return false;
+  for (const position of ring as unknown[]) {
+    if (!Array.isArray(position) || position.length < 2) return false;
+    const [x, y] = position as unknown[];
+    if (!isFiniteNumber(x) || !isFiniteNumber(y) || y < -90 || y > 90 || x < -540 || x > 540)
+      return false;
+  }
+  return true;
+}
+
+function isPolygonCoordinates(coordinates: unknown): boolean {
+  return Array.isArray(coordinates) && coordinates.length > 0 && coordinates.every(isLinearRing);
+}
+
+/** A province: a Feature with a non-empty string `name` and a valid Polygon or MultiPolygon. */
+function isProvinceFeature(value: unknown): value is Feature<Polygon | MultiPolygon> {
+  if (!isRecord(value) || value['type'] !== 'Feature') return false;
+  const properties = value['properties'];
+  const geometry = value['geometry'];
+  if (!isRecord(properties) || !nonEmptyString(properties['name']) || !isRecord(geometry))
+    return false;
+  const coordinates = geometry['coordinates'];
+  if (geometry['type'] === 'Polygon') return isPolygonCoordinates(coordinates);
+  if (geometry['type'] === 'MultiPolygon') {
+    return (
+      Array.isArray(coordinates) &&
+      coordinates.length > 0 &&
+      coordinates.every(isPolygonCoordinates)
+    );
+  }
+  return false;
+}
+
+/**
+ * The province shapes of the metadata, without features the map or the label
+ * and outline computations can't use (no name, no or malformed geometry).
+ * Null if there is no feature list at all.
+ */
+export function sanitizeProvincesGeoJSON(
+  data: unknown
+): FeatureCollection<Polygon | MultiPolygon> | null {
+  if (!isRecord(data) || !Array.isArray(data['features'])) return null;
+  const features = (data['features'] as unknown[]).filter(isProvinceFeature);
+  return { type: 'FeatureCollection', features };
+}
+
+// ---------------------------------------------------------------------------
+// Markers: /v1/markers
+// ---------------------------------------------------------------------------
+
+function isOptionalYear(value: unknown): boolean {
+  return value === null || isFiniteNumber(value);
+}
+
+/**
+ * A marker, or null if it lacks what every marker has: a non-empty string
+ * `_id`, a string `name` and `type`, and a finite `year`. Optional fields with
+ * the wrong shape are removed (coordinates outside the map, an `end` that is
+ * not a year, non-string `wiki` or description, `names` or `capital` that are
+ * not lists); other fields are kept as they are.
+ */
+export function sanitizeMarker(value: unknown): Marker | null {
+  if (!isRecord(value)) return null;
+  const { _id: id, name, type, year } = value;
+  if (
+    typeof id !== 'string' ||
+    id === '' ||
+    typeof name !== 'string' ||
+    typeof type !== 'string' ||
+    !isFiniteNumber(year)
+  ) {
+    return null;
+  }
+
+  const marker: Record<string, unknown> = { ...value };
+
+  const coo = toLngLat(marker['coo']);
+  if (coo) marker['coo'] = coo;
+  else delete marker['coo'];
+  const coo2 = toLngLat(marker['coo2']);
+  if (coo2) marker['coo2'] = coo2;
+  else delete marker['coo2'];
+  if ('end' in marker && !isOptionalYear(marker['end'])) delete marker['end'];
+  if ('wiki' in marker && typeof marker['wiki'] !== 'string') delete marker['wiki'];
+
+  if ('data' in marker) {
+    const data = marker['data'];
+    if (isRecord(data)) {
+      const cleanData: Record<string, unknown> = { ...data };
+      if ('description' in cleanData && typeof cleanData['description'] !== 'string')
+        delete cleanData['description'];
+      if ('image' in cleanData && typeof cleanData['image'] !== 'string') delete cleanData['image'];
+      marker['data'] = cleanData;
+    } else {
+      delete marker['data'];
+    }
+  }
+
+  // A name history and capital years are read entry by entry, and entries of
+  // the wrong shape are skipped there (see utils/cityNames.ts); only a value
+  // that is not a list at all is removed.
+  if ('names' in marker && !Array.isArray(marker['names'])) delete marker['names'];
+  if ('capital' in marker && !Array.isArray(marker['capital'])) delete marker['capital'];
+
+  return marker as unknown as Marker;
+}
+
+/**
+ * The markers of a response, or null if it is not an array. Entries that are
+ * not markers are left out, and so is a second marker with the same `_id`.
+ */
+export function sanitizeMarkers(data: unknown): Marker[] | null {
+  if (!Array.isArray(data)) return null;
+  const seen = new Set<string>();
+  const markers: Marker[] = [];
+  for (const value of data as unknown[]) {
+    const marker = sanitizeMarker(value);
+    if (!marker || seen.has(marker._id)) continue;
+    seen.add(marker._id);
+    markers.push(marker);
+  }
+  return markers;
+}

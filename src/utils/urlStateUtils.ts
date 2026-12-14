@@ -7,6 +7,8 @@
  * Requirements: 9.1, 9.2, 9.3, 9.5
  */
 
+import { replaceUrl } from './historyUrl';
+
 /**
  * URL state interface representing the parameters stored in the URL.
  */
@@ -27,6 +29,62 @@ export interface URLState {
   epics?: string;
   /** Comma-separated list of marker filter keys that are OFF (opt-out, keeps URL short) */
   markersOff?: string;
+}
+
+/**
+ * The query parameters this app keeps its state in, and the ones the legacy app
+ * used. With a hash route they belong behind the hash (`/#/?year=1000`).
+ *
+ * Anything else in front of the hash belongs to whoever wrote the link:
+ * campaign tags (`utm_source`), click IDs (`gclid`, `fbclid`). Google Analytics
+ * reads those from the query string, so the app leaves them where they are.
+ */
+const APP_PARAMS: ReadonlySet<string> = new Set([
+  // This app (see URLState)
+  'year',
+  'type',
+  'value',
+  'limit',
+  'pos',
+  'color',
+  'epics',
+  'markersOff',
+  // The legacy app only (see legacyUrl.ts)
+  'position',
+  'fill',
+  'label',
+  'markers',
+  'locale',
+  'wiki',
+]);
+
+/** Whether a query parameter belongs to this app or to the legacy app. */
+export function isAppParam(name: string): boolean {
+  return APP_PARAMS.has(name);
+}
+
+/**
+ * The query string in front of the hash without the app's own parameters:
+ * `?utm_source=mail&year=1000` → `?utm_source=mail`, `?year=1000` → ''.
+ *
+ * The functions that write the hash keep this part of the URL. They drop the
+ * app's parameters from it, because a `year` left in front of the hash would be
+ * read before the one behind it.
+ */
+export function getForeignSearch(search: string = window.location.search): string {
+  const params = new URLSearchParams(search);
+  const appKeys = [...new Set(params.keys())].filter(isAppParam);
+
+  if (appKeys.length === 0) {
+    // Returned as it is, so that a click ID keeps its exact encoding
+    return params.toString() === '' ? '' : search;
+  }
+
+  for (const key of appKeys) {
+    params.delete(key);
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
 }
 
 /**
@@ -129,9 +187,12 @@ export function parseURLState(): URLState {
  * and plain `/?year=1000` on a visit to `chronas.org/` with no hash. Writing
  * the hash in the second case would replace the query string and drop `year`
  * and `pos` from a shared link.
+ *
+ * In the first case, parameters of others in front of the hash (`utm_source`,
+ * `gclid`) stay where they are, see `getForeignSearch`.
  */
 function replaceQueryParams(mutate: (params: URLSearchParams) => void): void {
-  const { hash, pathname, search } = window.location;
+  const { hash, search } = window.location;
 
   if (hash.startsWith('#/')) {
     const queryIndex = hash.indexOf('?');
@@ -139,14 +200,14 @@ function replaceQueryParams(mutate: (params: URLSearchParams) => void): void {
     const params = new URLSearchParams(queryIndex === -1 ? '' : hash.slice(queryIndex + 1));
     mutate(params);
     const query = params.toString();
-    window.history.replaceState({}, '', `${pathname}${query ? `${path}?${query}` : path}`);
+    replaceUrl({ search: getForeignSearch(search), hash: query ? `${path}?${query}` : path });
     return;
   }
 
   const params = new URLSearchParams(search);
   mutate(params);
   const query = params.toString();
-  window.history.replaceState({}, '', `${pathname}${query ? `?${query}` : ''}${hash}`);
+  replaceUrl({ search: query ? `?${query}` : '' });
 }
 
 /**
