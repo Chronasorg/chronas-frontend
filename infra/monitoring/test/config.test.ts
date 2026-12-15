@@ -33,11 +33,11 @@ describe('readMonitoringConfig', () => {
     ).toBe('ctx@example.org');
   });
 
-  it('defaults to no test flag and a 10 s slow-load threshold', () => {
+  it('defaults to no test flag and a 25 s slow-load threshold', () => {
     const config = readMonitoringConfig(context({ alertEmail: 'a@example.org' }), {}, undefined);
     expect(config.block).toEqual([]);
     expect(config.slowLoadThresholdMs).toBe(DEFAULT_SLOW_LOAD_THRESHOLD_MS);
-    expect(DEFAULT_SLOW_LOAD_THRESHOLD_MS).toBe(10_000);
+    expect(DEFAULT_SLOW_LOAD_THRESHOLD_MS).toBe(25_000);
   });
 
   it('reads the test flag and a lowered threshold from context', () => {

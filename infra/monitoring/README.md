@@ -51,7 +51,7 @@ npx cdk destroy -c alertEmail=<address>
 | `alertEmail` (or env `ALERT_EMAIL`) | none: synth fails without it | Gets the alarm and OK emails. Not stored in the repo, which is public. Confirm the SNS subscription email after the first deploy. |
 | `expectedAccount` | none | Synth refuses other accounts. |
 | `block` | empty | Test flag `CHRONAS_CANARY_BLOCK`: `openfreemap`, `eox`, `api`, comma-separated. Blocks those hosts in the browser and the steps. |
-| `slowLoadThresholdMs` | `10000` | Threshold of the slow-load alarm. |
+| `slowLoadThresholdMs` | `25000` | Threshold of the slow-load alarm. Why 25 s: [runbook, "Slow load"](../../docs/runbooks/monitoring.md#slow-load). |
 
 Every `cdk deploy` sets all of them, so a deploy without `-c block=…` turns the
 test flag off again.
