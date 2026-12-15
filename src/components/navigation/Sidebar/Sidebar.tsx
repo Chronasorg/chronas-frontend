@@ -11,6 +11,7 @@ import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Logo } from '../Logo';
 import { NavItem } from '../NavItem';
+import { SocialLinks } from '../SocialLinks';
 import { getNavItemsBySection, type NavItemConfig } from '../navConfig';
 import { useUIStore } from '../../../stores/uiStore';
 import { useNavigationStore, type DrawerContent } from '../../../stores/navigationStore';
@@ -226,6 +227,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           {bottomItems.map(renderNavItem)}
         </nav>
+
+        {/* Social channels (Instagram, Facebook), below the navigation */}
+        <SocialLinks />
       </div>
 
       {/* Mobile toggle button */}

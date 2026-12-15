@@ -1,0 +1,116 @@
+/**
+ * Social links at the foot of the rail.
+ *
+ * 34×34 targets with 17px glyphs: a step below the 40px nav items, so they read
+ * as a colophon rather than as part of the navigation. Muted ink at rest; the
+ * network's own color on hover and focus. 44×44 on phones.
+ */
+
+.social {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  margin: 6px 0 0;
+  padding: 9px 0 2px;
+  list-style: none;
+  flex-shrink: 0;
+}
+
+/* Gold hairline, the same rule that sits under the logo */
+.social::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 18px;
+  height: 1px;
+  background: rgba(173, 135, 27, 0.5);
+  transform: translateX(-50%);
+}
+
+.link {
+  --brand: #78736a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  /* 3.3:1 on the darkest part of the rail (#efeae0): an icon-only link needs 3:1 */
+  color: #847e73;
+  text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 120ms ease;
+}
+
+.link[data-network='instagram'] {
+  --brand: #c13584;
+}
+.link[data-network='facebook'] {
+  --brand: #1877f2;
+}
+
+.link:hover,
+.link:focus-visible {
+  color: var(--brand);
+  background-color: color-mix(in srgb, var(--brand) 10%, transparent);
+}
+
+.link:active {
+  transform: scale(0.94);
+}
+
+.link:focus-visible {
+  /* A real outline (kept in forced-colors mode), dark gold for 4:1 on the rail */
+  outline: 2px solid #8a6a1f;
+  outline-offset: 1px;
+}
+
+@media (max-width: 767px) {
+  .link {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
+  }
+
+  .link:active {
+    transform: none;
+  }
+}
+
+/* Dark theme — lighter brand tints keep their contrast on charcoal */
+[data-theme='dark'] .link {
+  color: #8f897d;
+}
+[data-theme='dark'] .link:focus-visible {
+  outline-color: #d4a93a;
+}
+[data-theme='dark'] .link[data-network='instagram'] {
+  --brand: #f06ba8;
+}
+[data-theme='dark'] .link[data-network='facebook'] {
+  --brand: #6aa7ff;
+}
+
+/* Luther theme — cream on navy; brand colors would fight the palette */
+[data-theme='luther'] .social::before {
+  background: rgba(255, 243, 211, 0.4);
+}
+[data-theme='luther'] .link {
+  color: rgba(255, 243, 211, 0.7);
+}
+[data-theme='luther'] .link[data-network] {
+  --brand: #fff3d3;
+}
+[data-theme='luther'] .link:focus-visible {
+  outline-color: #fff3d3;
+}

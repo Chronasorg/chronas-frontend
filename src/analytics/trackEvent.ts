@@ -29,6 +29,7 @@ export type AnalyticsEvent =
   | 'language_change'
   | 'support_open'
   | 'patreon_click'
+  | 'social_click'
   | 'exception';
 
 /**
