@@ -126,9 +126,11 @@
   flex: 1;
   /* The timeline covers the bottom of the drawer (it has the higher z-index).
      End the scroll area above it so the last controls stay reachable. A margin,
-     not a padding: a padding is part of the scroll area, so a panel a little
-     higher than the room above the timeline would reach into it, under the
-     timeline, and nothing would scroll. */
+     not a padding: a padding is part of the scroll area, so the browser takes
+     a control that lies in it for visible and leaves it under the timeline
+     when it gets the keyboard focus or is scrolled into view. A panel with a
+     fixed height would also overflow into a padding without the area
+     scrolling at all. */
   box-sizing: border-box;
   margin-bottom: var(--timeline-height, 0px);
   overflow-y: auto;

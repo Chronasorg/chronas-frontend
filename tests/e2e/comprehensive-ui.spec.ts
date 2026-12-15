@@ -401,12 +401,27 @@ test.describe('Settings Panel — window 720px high', () => {
   // has to scroll: "Copy link", the last control, starts out below that room.
   test.use({ viewport: { width: 1280, height: 720 } });
 
+  /** Whether "Copy link" ends above the timeline's top edge or reaches below it. */
+  async function copyLinkPosition(page: Page): Promise<string> {
+    const button = await page.getByTestId('share-copy-link').boundingBox();
+    const timeline = await page.getByTestId('timeline').boundingBox();
+    if (!button || !timeline) return 'no box';
+    return button.y + button.height <= timeline.y ? 'above the timeline' : 'below its top edge';
+  }
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await waitForMap(page);
     await expect(page.getByRole('banner')).toBeVisible();
     await expect(page.getByTestId('timeline')).toBeVisible();
     await openSettings(page);
+    // Should the settings ever fit above the timeline, these tests would pass
+    // without testing anything: make the window lower then.
+    await expect
+      .poll(() => copyLinkPosition(page), {
+        message: 'the settings fit above the timeline, so nothing has to scroll',
+      })
+      .toBe('below its top edge');
   });
 
   test('"Copy link" can be clicked', async ({ page, context }) => {
@@ -427,14 +442,7 @@ test.describe('Settings Panel — window 720px high', () => {
     await page.keyboard.press('Tab');
 
     await expect(copyLink).toBeFocused();
-    await expect
-      .poll(async () => {
-        const button = await copyLink.boundingBox();
-        const timeline = await page.getByTestId('timeline').boundingBox();
-        if (!button || !timeline) return 'no box';
-        return button.y + button.height <= timeline.y ? 'above the timeline' : 'under the timeline';
-      })
-      .toBe('above the timeline');
+    await expect.poll(() => copyLinkPosition(page)).toBe('above the timeline');
   });
 });
 
