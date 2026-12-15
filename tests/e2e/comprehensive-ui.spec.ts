@@ -392,6 +392,53 @@ test.describe('Settings Panel', () => {
 });
 
 // ---------------------------------------------------------------------------
+// 6b. Settings Panel in a window 720px high
+// ---------------------------------------------------------------------------
+
+test.describe('Settings Panel — window 720px high', () => {
+  // A common laptop viewport. With the banner showing, the settings are higher
+  // than the room between the drawer's header and the timeline, so the drawer
+  // has to scroll: "Copy link", the last control, starts out below that room.
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await waitForMap(page);
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByTestId('timeline')).toBeVisible();
+    await openSettings(page);
+  });
+
+  test('"Copy link" can be clicked', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const copyLink = page.getByTestId('share-copy-link');
+
+    await copyLink.click();
+
+    await expect(copyLink).toHaveText('Link copied!');
+  });
+
+  test('"Copy link" comes into view above the timeline when it gets the keyboard focus', async ({
+    page,
+  }) => {
+    const copyLink = page.getByTestId('share-copy-link');
+    await page.getByTestId('fullscreen-toggle').focus();
+
+    await page.keyboard.press('Tab');
+
+    await expect(copyLink).toBeFocused();
+    await expect
+      .poll(async () => {
+        const button = await copyLink.boundingBox();
+        const timeline = await page.getByTestId('timeline').boundingBox();
+        if (!button || !timeline) return 'no box';
+        return button.y + button.height <= timeline.y ? 'above the timeline' : 'under the timeline';
+      })
+      .toBe('above the timeline');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // 7. Right Drawer
 // ---------------------------------------------------------------------------
 

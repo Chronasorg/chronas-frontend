@@ -15,7 +15,11 @@
   font-family: 'Inter', system-ui, sans-serif;
   font-size: 13.5px;
   line-height: 1.5;
-  height: 100%;
+  /* A minimum, not a fixed height: in a short window the sections are higher
+     than the drawer's scroll area. With a fixed height they would overflow
+     this box, and the drawer's scroll would end without the padding below
+     the last section. */
+  min-height: 100%;
 }
 
 .section {
