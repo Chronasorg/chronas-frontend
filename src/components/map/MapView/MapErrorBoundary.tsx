@@ -8,6 +8,7 @@
  */
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { trackRenderError } from '../../../analytics/trackExceptions';
 import styles from './MapView.module.css';
 
 /**
@@ -57,6 +58,8 @@ export class MapErrorBoundary extends Component<MapErrorBoundaryProps, MapErrorB
   override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('Map component error:', error);
     console.error('Error info:', errorInfo);
+    // The failure analytics most needs to see: the map did not start (e.g. no WebGL)
+    trackRenderError(error, 'map', true);
 
     // Call optional error callback
     this.props.onError?.(error, errorInfo);

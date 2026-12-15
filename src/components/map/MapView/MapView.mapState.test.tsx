@@ -1,0 +1,138 @@
+/**
+ * MapView sets `data-map-state` on the map container (issue #95).
+ *
+ * react-map-gl is replaced by a stub that keeps the props MapView passes to
+ * `<Map>`, so the test can fire the map's events itself.
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import type * as MapViewUtils from './MapView.utils';
+
+const mapStub = vi.hoisted(() => {
+  const state = {
+    props: {} as Record<string, unknown>,
+    features: 0,
+    layers: [] as { id: string; type: string; source?: string }[],
+  };
+  const map = {
+    getStyle: () => ({ layers: state.layers }),
+    getLayer: (id: string) => state.layers.find((layer) => layer.id === id),
+    queryRenderedFeatures: () => Array.from({ length: state.features }, () => ({})),
+    getSource: () => undefined,
+    getProjection: () => ({ type: 'globe' }),
+    setProjection: () => undefined,
+    setLayoutProperty: () => undefined,
+    setMissingStyleImageResolver: () => undefined,
+    hasImage: () => false,
+    // MapView listens for a lost WebGL context on the map itself.
+    on: () => undefined,
+  };
+  return { state, map };
+});
+
+vi.mock('react-map-gl/maplibre', async () => {
+  const { forwardRef, useImperativeHandle } = await import('react');
+  const Map = forwardRef<unknown, { children?: ReactNode }>(function StubMap(props, ref) {
+    mapStub.state.props = props;
+    useImperativeHandle(ref, () => ({
+      getMap: () => mapStub.map,
+      flyTo: () => undefined,
+      resize: () => undefined,
+    }));
+    return <div data-testid="stub-map">{props.children}</div>;
+  });
+  return {
+    default: Map,
+    Map,
+    Source: ({ children }: { children?: ReactNode }) => <>{children}</>,
+    Layer: () => null,
+  };
+});
+
+vi.mock('./MapView.utils', async (importOriginal) => {
+  const actual = await importOriginal<typeof MapViewUtils>();
+  // jsdom has no WebGL; MapView would render its fallback instead of the map.
+  return { ...actual, checkWebGLSupport: () => true };
+});
+
+import { MapView } from './MapView';
+import { useMapStore, initialState as mapInitialState } from '../../../stores/mapStore';
+import { READY_CHECK_INTERVAL_MS } from './useMapState';
+
+function fire(name: 'onStyleData' | 'onRender' | 'onError', event: object = {}): void {
+  const handler = mapStub.state.props[name] as ((event: object) => void) | undefined;
+  if (!handler) throw new Error(`MapView passed no ${name} to <Map>`);
+  act(() => {
+    handler({ target: mapStub.map, ...event });
+  });
+}
+
+describe('MapView data-map-state', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mapStub.state.features = 0;
+    mapStub.state.layers = [];
+    // No network: the loads MapView starts on mount do nothing.
+    useMapStore.setState({
+      ...mapInitialState,
+      loadAreaData: vi.fn(() => Promise.resolve(null)),
+      loadMarkers: vi.fn(() => Promise.resolve([])),
+      loadCities: vi.fn(() => Promise.resolve()),
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('goes from loading to ready once the style is parsed and provinces are drawn', () => {
+    render(<MapView />);
+    const container = screen.getByTestId('map-container');
+    expect(container).toHaveAttribute('data-map-state', 'loading');
+
+    // The parsed basemap style lifts the "Loading map..." overlay...
+    mapStub.state.layers = [
+      { id: 'background', type: 'background' },
+      { id: 'ruler-fill', type: 'fill', source: 'provinces' },
+      { id: 'provinces-outline', type: 'line', source: 'provinces' },
+    ];
+    fire('onStyleData');
+    expect(screen.queryByText('Loading map...')).not.toBeInTheDocument();
+    // ...but no province is drawn yet.
+    fire('onRender');
+    act(() => {
+      vi.advanceTimersByTime(READY_CHECK_INTERVAL_MS);
+    });
+    expect(container).toHaveAttribute('data-map-state', 'loading');
+
+    mapStub.state.features = 40;
+    fire('onRender');
+    act(() => {
+      vi.advanceTimersByTime(READY_CHECK_INTERVAL_MS);
+    });
+    expect(container).toHaveAttribute('data-map-state', 'ready');
+  });
+
+  it('shows error when the area data failed to load', () => {
+    render(<MapView />);
+    act(() => {
+      useMapStore.setState({ error: new Error('Network Error') });
+    });
+    expect(screen.getByTestId('map-container')).toHaveAttribute('data-map-state', 'error');
+    expect(screen.getByText('Error Loading Data')).toBeInTheDocument();
+  });
+
+  it('shows error for a map error of our own, not for a provider tile error', () => {
+    render(<MapView />);
+    const container = screen.getByTestId('map-container');
+    fire('onError', { sourceId: 'openmaptiles', error: new Error('AJAXError: Failed to fetch') });
+    expect(container).toHaveAttribute('data-map-state', 'loading');
+    fire('onError', { sourceId: 'provinces', error: new Error('worker failed') });
+    expect(container).toHaveAttribute('data-map-state', 'error');
+  });
+});

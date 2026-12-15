@@ -5,6 +5,7 @@ import { useUIStore, type DetailLevel, type Theme } from '@/stores/uiStore';
 import { useMapStore, type LabelNameMode } from '@/stores/mapStore';
 import { SUPPORTED_LANGUAGES } from '@/i18n/i18n';
 import { getShareableURL } from '@/utils/urlStateUtils';
+import { trackEvent } from '@/analytics/trackEvent';
 import styles from './SettingsContent.module.css';
 
 interface SettingsContentProps {
@@ -50,6 +51,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({ onClose: _onCl
   };
 
   const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    trackEvent('language_change', { language: e.target.value, previous_language: locale });
     setLocale(e.target.value);
   };
 
@@ -69,6 +71,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({ onClose: _onCl
     const url = getShareableURL();
     try {
       await navigator.clipboard.writeText(url);
+      trackEvent('share_copy');
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch (err) {

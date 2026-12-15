@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import styles from './SupportDialog.module.css';
+import { trackEvent } from '@/analytics/trackEvent';
 
 export const PATREON_URL = 'https://www.patreon.com/chronas';
 export const GITHUB_ISSUES_URL = 'https://github.com/Chronasorg/chronas-frontend/issues';
@@ -122,6 +123,7 @@ function SupportDialogContent({ onClose, onRequestContact }: Omit<SupportDialogP
               rel="noopener noreferrer"
               className={styles['patreonInline']}
               data-testid="support-patreon-link"
+              onClick={() => { trackEvent('patreon_click', { link: 'text' }); }}
             >
               <span className={styles['patreonBadge']} aria-hidden="true">
                 <PatreonMark size={12} />
@@ -140,6 +142,7 @@ function SupportDialogContent({ onClose, onRequestContact }: Omit<SupportDialogP
             rel="noopener noreferrer"
             className={styles['ctaButton']}
             data-testid="support-patreon-button"
+            onClick={() => { trackEvent('patreon_click', { link: 'button' }); }}
           >
             <PatreonMark />
             {t('support.button')}

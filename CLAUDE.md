@@ -71,6 +71,23 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
   2026-12: its overlay was never mounted).
 - **@turf/turf** for geospatial computations
 - Map theme config in `src/config/mapTheme.ts`
+- **`data-map-state`** on `[data-testid="map-container"]` (issue #95; `mapState.ts`, `useMapState.ts` next to MapView): `loading`, then `ready` once the style is parsed **and** a `provinces` layer has rendered features (it never waits for basemap tiles), or `error` when the area data or metadata failed (the error overlay) or MapLibre reported an error of our own (our sources, our origin, style errors). Provider errors (OpenFreeMap/EOX sources, tiles, sprites) don't count. MapView passes `onError` to `<Map>`, so `handleMapError` logs the error itself, as react-map-gl did. Checks and e2e waits should use this attribute.
+
+### Monitoring (issues #95, #96)
+
+- The post-deploy check (`npm run test:deploy`, run by `deploy-prod.yml`; see Testing) gates each deploy: new build live, asset contract and Cache-Control, map smoke check, legacy link.
+- `checkMapHealth(page)` in `tests/monitoring/mapHealth.ts` is the one map smoke check, used by `tests/e2e/deployment.spec.ts` and bundled into the canary. Hard failures (our origin, the API, `text/html` for a same-origin file, our console errors, `error`/timeout) are separate from provider warnings (OpenFreeMap, EOX). Without `data-map-state` (a build from before it) it falls back to: container there, "Loading map..." gone, no error overlay, `/v1/areas/*` and `/v1/metadata` 200 JSON; the report names the mode. Its host lists are tested against `BASEMAP_ORIGINS`, the CSP and `.env.production`.
+- `infra/monitoring/` is a standalone CDK app (own `package.json`, `cdk.json`, tests; not in the frontend bundle, not `chronas-cdk`): the Synthetics canary `chronas-map-health` and the alarms "map broken", "slow load", "basemap provider down". Runbook: `docs/runbooks/monitoring.md`; commands: `infra/monitoring/README.md`. The alert address is passed at deploy time (`-c alertEmail=`), never committed. Root lint covers its sources; its tests run with `npm run check` in that folder.
+
+### Analytics (`src/analytics/`)
+
+Google Analytics is loaded only when `VITE_GA_MEASUREMENT_ID` is set (`googleAnalytics.ts`). Page views come from `useAnalytics`; everything else goes through `trackEvent(name, params)` in `trackEvent.ts`, which does nothing while `window.gtag` is missing (dev server, unit tests).
+
+- Events, sent where the action happens: `select_area`, `select_marker` (map click, label click or search result, see `source`), `year_change`, `search`, `layer_change`, `autoplay_start`, `share_copy`, `language_change`, `support_open`, `patreon_click`, `exception`. A new event name goes into the `AnalyticsEvent` type.
+- **No personal data and no text a visitor typed** in the parameters: `search` sends the length of the query and the number of results, not the query. IDs and names from the Chronas dataset, years, counts and setting values are fine.
+- Actions that come in bursts use `trackEventBundled` (one event after a pause of 1 s, or at once when the page is hidden or closed): `year_change`, `search` and the marker limit slider. A burst of year changes that ends on the year it started from sends nothing. Autoplay sets the year without `setYear`, so it sends one `autoplay_start` and no `year_change` per step.
+- `trackExceptions.ts` reports uncaught errors, unhandled rejections, render errors caught by the error boundaries (`trackRenderError`) and a lost or restored WebGL context of the map as `exception` (error name and message, file and line; each description once, at most 5 per page load). Errors from scripts of another origin (browser extensions, third parties), `Script error.` and the ResizeObserver notice are left out; URLs in a message become `<url>` and a thrown string is not passed on.
+- `tests/e2e/analytics-events.spec.ts` defines `window.gtag` itself and checks the events of the real UI.
 
 ### Drawers, search and phone layout
 
@@ -124,7 +141,10 @@ Values from the API, from links and from the basemap providers are checked befor
 - **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-12: 426 tests in 23 files, all passing (17–21 minutes with `--workers=3`; the config default is 1 worker and 2 retries). `test:e2e` leaves out `deployment.spec.ts` (`--grep-invert deployment`).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.
   - Screenshot baselines are per platform (`*-chromium-darwin.png`) and not run in CI. After an intended visual change, regenerate with `--update-snapshots` and look at the new images before committing.
-  - **Deployed site:** `npm run test:deploy` runs `tests/e2e/deployment.spec.ts` (19 tests; the last checks what `infra/edge/` sets) against `https://chronas.org`; `BASE_URL` overrides the target.
+  - **Deployed site (the post-deploy check, issue #95):** `npm run test:deploy` runs `playwright.deploy.config.ts` against `https://chronas.org` (`BASE_URL` overrides the target), in this order:
+    1. `tests/e2e/deployment.setup.ts` (project `build-live`): waits up to 10 minutes until the deployed `/` and `/index.html` are byte-identical to `$DIST_DIR/index.html`, then fails. Without `DIST_DIR` it is skipped and the rest tests whatever build is deployed.
+    2. `tests/e2e/deployment.spec.ts` (project `deployment`, 20 tests, only after step 1): the asset contract first (a HEAD to every file of `$DIST_DIR`, or of `public/` without it, plus the `/assets/*` the deployed `index.html` names: 200, the content type of the extension, the built size, the Cache-Control of the "Cache strategy" below), then `checkMapHealth`, a legacy link, the older checks, and last what `infra/edge/` sets.
+    - The rules are in `tests/monitoring/deployContract.ts`; `deployContract.test.ts` shows each failure (a missing file, `text/html`, a wrong Cache-Control, a stale `index.html`). A new kind of file in `public/` needs an entry in `CONTENT_TYPES` (a unit test checks it). `tests/e2e/map-health.spec.ts` (dev server) shows `checkMapHealth` warns when OpenFreeMap is blocked and fails when no province renders.
   - **Comprehensive UI suite:** `tests/e2e/comprehensive-ui.spec.ts` — navigation sidebar, layers panel (area dimensions, marker filters, epic filters, advanced section), settings panel, right drawer, timeline controls, announcement banner, keyboard accessibility, and section collapse/expand.
   - **Input checks:** `tests/e2e/input-checks.spec.ts` (15 tests): drawer links, also with a German UI; a `//` path; malformed API data and ids named like prototype members (route mocks); basemap content (provider JSON altered with `page.route`; requests to example.org are recorded and aborted).
   - **Other E2E suites:** `navigation.spec.ts`, `layer-controls.spec.ts`, `map-interactions.spec.ts`, `marker-features.spec.ts`, `timeline-interactions.spec.ts`, `basemap-maplibre.spec.ts`, etc.
@@ -207,7 +227,7 @@ When a user visits e.g. `de.chronas.org`, the app's subdomain locale detection (
 
 ### CI/CD (GitHub Actions)
 
-Both workflows use Node 24. Neither runs E2E tests.
+Both workflows use Node 24. `ci.yml` runs no E2E tests; `deploy-prod.yml` runs the post-deploy check against `https://chronas.org` after each deploy.
 
 Workflow at `.github/workflows/ci.yml`:
 - **Trigger:** Pull requests to `main`
@@ -216,7 +236,8 @@ Workflow at `.github/workflows/ci.yml`:
 
 Workflow at `.github/workflows/deploy-prod.yml`:
 - **Trigger:** Push to `main` branch
-- **Steps:** `npm ci` → `npm run lint` → `npm test` → `npm run deploy:prod` (which runs the build)
+- **Steps:** `npm ci` → `npm run lint` → `npm test` → `npm run deploy:prod` (which runs the build) → `npx playwright install --with-deps chromium` → `npm run test:deploy` with `DIST_DIR=dist` (the post-deploy check, issue #95) → on failure, the Playwright report, traces and screenshots are uploaded as the artifact `post-deploy-check-<run>-<attempt>`
+- **A red post-deploy check means the deploy is live but broken** (no automatic rollback): fix forward or revert the commit on `main`
 - **Concurrency:** Group `deploy-prod` with `cancel-in-progress: true` — a newer push cancels a deploy that is still running
 - **Secrets required:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (static keys in GitHub repo secrets, written to a `chronas-prod` profile in `eu-west-1`; no OIDC)
 

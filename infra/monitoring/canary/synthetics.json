@@ -1,0 +1,42 @@
+{
+  "step": {
+    "screenshotOnStepStart": false,
+    "screenshotOnStepSuccess": false,
+    "screenshotOnStepFailure": true,
+    "stepSuccessMetric": true,
+    "stepDurationMetric": true,
+    "continueOnStepFailure": true,
+    "stepsReport": true
+  },
+  "report": {
+    "includeRequestHeaders": false,
+    "includeResponseHeaders": true,
+    "includeUrlPassword": false,
+    "includeRequestBody": false,
+    "includeResponseBody": false
+  },
+  "logging": {
+    "logRequest": false,
+    "logResponse": false,
+    "logResponseBody": false,
+    "logRequestBody": false,
+    "logRequestHeaders": false,
+    "logResponseHeaders": false
+  },
+  "httpMetrics": {
+    "metric_2xx": true,
+    "metric_4xx": true,
+    "metric_5xx": true,
+    "failedRequestsMetric": true,
+    "aggregatedFailedRequestsMetric": false,
+    "aggregated2xxMetric": false,
+    "aggregated4xxMetric": false,
+    "aggregated5xxMetric": false
+  },
+  "canaryMetrics": {
+    "failedCanaryMetric": true,
+    "aggregatedFailedCanaryMetric": false
+  },
+  "userAgent": "",
+  "har": true
+}

@@ -16,9 +16,17 @@ export default tseslint.config(
       'playwright-report',
       'test-results',
       '.playwright-mcp',
+      // Local agent state, including whole git worktrees (.claude/worktrees/).
+      '.claude',
+      '.local',
       '*.config.js',
       '*.config.mts',
       'playwright.deploy.config.ts',
+      // The canary (infra/monitoring) is a standalone CDK app with its own
+      // dependencies; `npm run check` there typechecks and tests it. Root lint
+      // can't resolve its types without those dependencies, and with them it
+      // type-loads aws-cdk-lib and runs out of memory.
+      'infra/monitoring',
     ],
   },
 

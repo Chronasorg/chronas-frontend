@@ -420,5 +420,27 @@ describe('Sidebar', () => {
       fireEvent.click(supportItem);
       expect(openSupportDialog).toHaveBeenCalledTimes(1);
     });
+
+    it('sends the support_open analytics event', () => {
+      const gtag = vi.fn<(...args: unknown[]) => void>();
+      window.gtag = gtag;
+      (mockUseUIStore as unknown as { getState: () => unknown }).getState = () => ({
+        openSupportDialog: vi.fn(),
+      });
+
+      try {
+        render(
+          <MemoryRouter>
+            <Sidebar />
+          </MemoryRouter>
+        );
+        fireEvent.click(screen.getByTestId('nav-item-support'));
+
+        expect(gtag).toHaveBeenCalledTimes(1);
+        expect(gtag).toHaveBeenCalledWith('event', 'support_open', {});
+      } finally {
+        delete window.gtag;
+      }
+    });
   });
 });
