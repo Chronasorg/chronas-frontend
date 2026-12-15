@@ -128,6 +128,7 @@ Values from the API, from links and from the basemap providers are checked befor
 
 - **API data** is checked where the stores take it in (`src/api/sanitize.ts`). A malformed record loses that record or that field, never the whole response. New API fields should go through these checks.
   - `sanitizeAreaData`, `sanitizeLocalizedNames`, `sanitizeProvincesGeoJSON`, and `sanitizeMarkers` (also used for cities).
+  - `sanitizeMarker` decodes a marker name the API stored URL-encoded (`%C3%8D%C3%B1igo of O%C3%B1a` for "Íñigo of Oña", about 7 % of the persons), so the drawer title and the search have the name as it is written. The `_id` of such a marker is not encoded.
   - `sanitizeMetadataDimension`: colors must pass `isSafeColor`, because one color MapLibre can't parse makes it refuse the whole fill expression. When a localized name replaces the API's name, the API's name is kept as `baseName`.
   - Epics in `timelineStore`: years clamped to ±10000 with end >= start, duplicate ids skipped. `VisTimelineWrapper` skips duplicate ids too.
 - **Lookups by API or URL values** (ids, types, subtypes) use own properties or null-prototype dictionaries: `getOwn`, `hasOwnKey` and `createDictionary` in `src/utils/ownProperty.ts`, and `getOwnProvinceData` for area data. Never index a plain object with such a value.
@@ -153,7 +154,7 @@ Values from the API, from links and from the basemap providers are checked befor
 
 ## Testing
 
-- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-15: 93 files, 2643 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
+- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-15: 93 files, 2648 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
 - **Property-based:** fast-check library, files named `*.property.test.ts` / `*.property.test.tsx`.
 - **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-12: 426 tests in 23 files, all passing (17–21 minutes with `--workers=3`; the config default is 1 worker and 2 retries). `test:e2e` leaves out `deployment.spec.ts` (`--grep-invert deployment`).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.

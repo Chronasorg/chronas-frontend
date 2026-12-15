@@ -239,9 +239,14 @@ test.describe('Drawer links', () => {
     );
     await openMap(page, `${BASE_URL}/#/?year=1000`);
     const markers = (await (await markersResponse).json()) as { _id?: unknown; name?: unknown }[];
+    // A name without a percent sign: one the API stored URL-encoded is shown
+    // decoded (see "a name the API stored URL-encoded" below)
     const marker = markers.find(
       (entry) =>
-        typeof entry._id === 'string' && typeof entry.name === 'string' && entry.name !== ''
+        typeof entry._id === 'string' &&
+        typeof entry.name === 'string' &&
+        entry.name !== '' &&
+        !entry.name.includes('%')
     );
     expect(marker, 'a marker of the year 1000').toBeDefined();
     await expect.poll(() => featureCount(page, 'markers'), { timeout: 30_000 }).toBeGreaterThan(0);
@@ -428,6 +433,40 @@ test.describe('API data', () => {
     // The data that is fine still works: a province opens its drawer
     await setHash(page, `#/?year=1000&${ALL_EPICS_QUERY}&type=area&value=Athens`);
     await expect(page.getByTestId('right-drawer-title')).toHaveText('Athens');
+    await expectNoErrorPage(page, watch);
+  });
+
+  test('a name the API stored URL-encoded is shown and found as it is written', async ({
+    page,
+  }) => {
+    const watch = await watchPage(page);
+    // As the API has it for some persons: the id as it is written, the name encoded
+    await mutateJson(page, /\/v1\/markers\?year=1000&limit=\d+$/, (data: unknown[]) => {
+      data.push({
+        _id: 'Zoë_of_Ñandú',
+        name: 'Zo%C3%AB of %C3%91and%C3%BA',
+        type: 'p',
+        year: 1000,
+        coo: [10, 45],
+      });
+      return data;
+    });
+
+    await openMap(
+      page,
+      `${BASE_URL}/#/?year=1000&type=marker&value=${encodeURIComponent('Zoë_of_Ñandú')}`
+    );
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Zoë of Ñandú');
+
+    // The search finds it by its name, with or without the accents
+    await page.getByTestId('nav-item-search').click();
+    const result = page.getByTestId('search-marker-Zoë_of_Ñandú');
+    await page.getByTestId('search-input').fill('zoe of nandu');
+    await expect(result).toContainText('Zoë of Ñandú');
+    await page.getByTestId('search-input').fill('Ñandú');
+    await expect(result).toContainText('Zoë of Ñandú');
+    // No text of the page shows the escapes
+    await expect(page.getByText('%C3%', { exact: false })).toHaveCount(0);
     await expectNoErrorPage(page, watch);
   });
 });

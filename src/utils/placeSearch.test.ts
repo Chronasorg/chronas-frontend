@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import type { Marker } from '../api/types';
 import type { AreaData } from '../stores/mapStore';
+import { sanitizeMarkers } from '../api/sanitize';
 import { searchProvinces, searchMarkers, normalizeForSearch } from './placeSearch';
 
 function provinceFeature(name: string): Feature<Polygon | MultiPolygon> {
@@ -106,6 +107,26 @@ describe('searchMarkers', () => {
     const results = searchMarkers('rom', markers);
     const names = results.map((r) => r.marker.name);
     expect(names[0]).toBe('Romulus');
+  });
+
+  it('finds a person whose name the API stored URL-encoded', () => {
+    // The markers the store keeps went through sanitizeMarkers
+    const loaded = sanitizeMarkers([
+      {
+        _id: 'Íñigo_of_Oña',
+        name: '%C3%8D%C3%B1igo of O%C3%B1a',
+        type: 'p',
+        year: 1000,
+        coo: [0, 0],
+      },
+    ]);
+    expect(loaded).not.toBeNull();
+    for (const query of ['Íñigo', 'inigo', 'oña', 'ona']) {
+      const names = searchMarkers(query, loaded ?? []).map((r) => r.marker.name);
+      expect(names, query).toEqual(['Íñigo of Oña']);
+    }
+    // The escapes are no longer part of the name
+    expect(searchMarkers('c3', loaded ?? [])).toEqual([]);
   });
 
   it('skips markers without a name', () => {

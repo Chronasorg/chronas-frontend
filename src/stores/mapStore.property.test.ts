@@ -5417,8 +5417,14 @@ describe('Markers API Response Processing', () => {
 
     const state = useMapStore.getState();
     
-    // Verify markers are stored correctly
-    expect(state.markers).toEqual(SAMPLE_MARKERS_RESPONSE);
+    // Verify markers are stored correctly: as the API sent them, except that a
+    // name the API stored URL-encoded is decoded (sanitizeMarker)
+    expect(state.markers).toEqual(
+      SAMPLE_MARKERS_RESPONSE.map((marker) =>
+        marker._id === 'Şehzade_Murad' ? { ...marker, name: 'Şehzade Murad' } : marker
+      )
+    );
+    expect(state.markers.map((marker) => marker.name)).not.toContain('%C5%9Eehzade Murad');
     expect(state.isLoadingMarkers).toBe(false);
   });
 

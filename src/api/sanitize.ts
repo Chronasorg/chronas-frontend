@@ -237,12 +237,40 @@ function isOptionalYear(value: unknown): boolean {
   return value === null || isFiniteNumber(value);
 }
 
+/** A percent escape as `encodeURIComponent` writes it. */
+const PERCENT_ESCAPE = /%[0-9A-Fa-f]{2}/;
+
+/** A control character (a line break, a NUL): never part of a name. */
+const CONTROL_CHARACTER = /\p{Cc}/u;
+
+/**
+ * A marker name as it is written. The API has names of persons that were
+ * stored URL-encoded: "%C3%8D%C3%B1igo of O%C3%B1a" for "Íñigo of Oña" (about
+ * 7 % of the persons, 2026-12). The drawer title and the search result showed
+ * the escapes, and a search for the name did not find the marker.
+ *
+ * The name is decoded once. It stays as the API sent it when it has no
+ * escape, when its escapes are not UTF-8 ("Caf%E9") or when the decoded text
+ * has a control character.
+ */
+function decodeMarkerName(name: string): string {
+  if (!PERCENT_ESCAPE.test(name)) return name;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+  return CONTROL_CHARACTER.test(decoded) ? name : decoded;
+}
+
 /**
  * A marker, or null if it lacks what every marker has: a non-empty string
- * `_id`, a string `name` and `type`, and a finite `year`. Optional fields with
- * the wrong shape are removed (coordinates outside the map, an `end` that is
- * not a year, non-string `wiki` or description, `names` or `capital` that are
- * not lists); other fields are kept as they are.
+ * `_id`, a string `name` and `type`, and a finite `year`. A URL-encoded name
+ * is decoded (see decodeMarkerName). Optional fields with the wrong shape are
+ * removed (coordinates outside the map, an `end` that is not a year,
+ * non-string `wiki` or description, `names` or `capital` that are not lists);
+ * other fields are kept as they are.
  */
 export function sanitizeMarker(value: unknown): Marker | null {
   if (!isRecord(value)) return null;
@@ -257,7 +285,7 @@ export function sanitizeMarker(value: unknown): Marker | null {
     return null;
   }
 
-  const marker: Record<string, unknown> = { ...value };
+  const marker: Record<string, unknown> = { ...value, name: decodeMarkerName(name) };
 
   const coo = toLngLat(marker['coo']);
   if (coo) marker['coo'] = coo;
