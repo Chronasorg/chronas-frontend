@@ -261,6 +261,11 @@
   color: #4267b2;
 }
 
+.socialLinkInstagram {
+  composes: socialLink;
+  color: #d62976;
+}
+
 /* ── How To tab ── */
 
 .howtoWrapper {

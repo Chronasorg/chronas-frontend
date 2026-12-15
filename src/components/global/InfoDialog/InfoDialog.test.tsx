@@ -120,8 +120,15 @@ describe('InfoDialog', () => {
     it('shows Facebook social link', () => {
       render(<InfoDialog isOpen={true} onClose={onClose} />);
       const facebookLink = screen.getByTestId('social-facebook');
-      expect(facebookLink).toHaveAttribute('href', 'https://www.facebook.com/chronasorg');
+      expect(facebookLink).toHaveAttribute('href', 'https://www.facebook.com/profile.php?id=61597263405869');
       expect(facebookLink).toHaveTextContent('Follow us on Facebook');
+    });
+
+    it('shows Instagram social link', () => {
+      render(<InfoDialog isOpen={true} onClose={onClose} />);
+      const instagramLink = screen.getByTestId('social-instagram');
+      expect(instagramLink).toHaveAttribute('href', 'https://www.instagram.com/chronas.map/');
+      expect(instagramLink).toHaveTextContent('Follow us on Instagram');
     });
   });
 
