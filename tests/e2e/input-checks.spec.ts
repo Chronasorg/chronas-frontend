@@ -93,6 +93,24 @@ async function featureCount(page: Page, sourceId: string): Promise<number> {
   }, sourceId);
 }
 
+/** The `name` of the marker `id` in the map's `markers` source, which its label shows. */
+async function markerFeatureName(page: Page, id: string): Promise<unknown> {
+  return page.evaluate((markerId) => {
+    const map = (window as MapWindow).__chronasMap;
+    try {
+      const data = map?.getSource('markers')?.serialize().data;
+      const features = (
+        data as { features?: { properties?: Record<string, unknown> }[] } | undefined
+      )?.features;
+      const feature = features?.find((entry) => entry.properties?.['id'] === markerId);
+      return feature?.properties?.['name'] ?? null;
+    } catch {
+      // The style is being swapped
+      return null;
+    }
+  }, id);
+}
+
 /** Opens `url` and waits for the shell, the map and the provinces of the year. */
 async function openMap(page: Page, url: string): Promise<void> {
   await page.goto(url, { waitUntil: 'load' });
@@ -465,8 +483,10 @@ test.describe('API data', () => {
     await expect(result).toContainText('Zoë of Ñandú');
     await page.getByTestId('search-input').fill('Ñandú');
     await expect(result).toContainText('Zoë of Ñandú');
-    // No text of the page shows the escapes
-    await expect(page.getByText('%C3%', { exact: false })).toHaveCount(0);
+    // The marker on the map has the name too: its label reads it
+    await expect
+      .poll(() => markerFeatureName(page, 'Zoë_of_Ñandú'), { timeout: 30_000 })
+      .toBe('Zoë of Ñandú');
     await expectNoErrorPage(page, watch);
   });
 });

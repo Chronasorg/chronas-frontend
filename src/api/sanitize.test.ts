@@ -376,6 +376,8 @@ describe('sanitizeMarker(s)', () => {
       '%',
       '%4',
       '%zz',
+      // A percent sign that starts no escape next to an escape: not URL-encoded text
+      '50% of %C3%96l',
       // Escapes that are not UTF-8 (Latin-1 "é", a lone continuation byte)
       'Caf%E9',
       '%80',

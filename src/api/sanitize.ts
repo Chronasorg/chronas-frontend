@@ -6,7 +6,8 @@
  * (or one field of it), not the page: a marker type that is not a string, a
  * province without geometry or a color MapLibre can't parse used to stop the
  * map or the whole app. For the data the API returns today these functions
- * change nothing.
+ * change one thing: a marker name the API stored URL-encoded is decoded (see
+ * decodeMarkerName).
  *
  * Dictionaries keyed by API values are built without a prototype (see
  * createDictionary), so `__proto__` or `constructor` are ordinary keys.
@@ -237,21 +238,23 @@ function isOptionalYear(value: unknown): boolean {
   return value === null || isFiniteNumber(value);
 }
 
-/** A percent escape as `encodeURIComponent` writes it. */
+/** A percent escape ("%C3"), in upper or lower case. */
 const PERCENT_ESCAPE = /%[0-9A-Fa-f]{2}/;
 
-/** A control character (a line break, a NUL): never part of a name. */
+/** A control character (a NUL, a tab, a line feed): never part of a name. */
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
 /**
  * A marker name as it is written. The API has names of persons that were
  * stored URL-encoded: "%C3%8D%C3%B1igo of O%C3%B1a" for "Íñigo of Oña" (about
- * 7 % of the persons, 2026-12). The drawer title and the search result showed
- * the escapes, and a search for the name did not find the marker.
+ * 7 % of the persons, 2026-12). The drawer title, the search result and the
+ * label on the map showed the escapes, and a search for the name did not find
+ * the marker.
  *
- * The name is decoded once. It stays as the API sent it when it has no
- * escape, when its escapes are not UTF-8 ("Caf%E9") or when the decoded text
- * has a control character.
+ * The name is decoded once, as a whole. It stays as the API sent it when it
+ * is not URL-encoded text: it has no escape, it has a percent sign that starts
+ * no escape next to one ("50% of %C3%96l"), or its escapes are not UTF-8
+ * ("Caf%E9"). It also stays when the decoded text has a control character.
  */
 function decodeMarkerName(name: string): string {
   if (!PERCENT_ESCAPE.test(name)) return name;

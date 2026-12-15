@@ -5424,7 +5424,6 @@ describe('Markers API Response Processing', () => {
         marker._id === 'Şehzade_Murad' ? { ...marker, name: 'Şehzade Murad' } : marker
       )
     );
-    expect(state.markers.map((marker) => marker.name)).not.toContain('%C5%9Eehzade Murad');
     expect(state.isLoadingMarkers).toBe(false);
   });
 
