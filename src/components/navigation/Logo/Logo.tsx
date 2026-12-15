@@ -16,6 +16,7 @@
  */
 
 import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import styles from './Logo.module.css';
 import { LOGO_SVG_PATHS } from './logoSvgPaths';
 import { useUIStore } from '../../../stores/uiStore';
@@ -44,6 +45,7 @@ export interface LogoProps {
  * Uses inline SVG so CSS can style the fill color for light/dark themes.
  */
 export function Logo({ className, testId }: LogoProps) {
+  const { t } = useTranslation();
   const { theme } = useUIStore();
   const openInfoDialog = useUIStore((s) => s.openInfoDialog);
   const themeClass = themeClassMap[theme] ?? 'lightTheme';
@@ -59,7 +61,7 @@ export function Logo({ className, testId }: LogoProps) {
     <Link
       to="/info"
       className={combinedClassName}
-      aria-label="Chronas - Go to info page"
+      aria-label={t('nav.logo')}
       data-testid={testId}
       onClick={(event) => {
         // Without this the router follows /info, finds no route and sends the

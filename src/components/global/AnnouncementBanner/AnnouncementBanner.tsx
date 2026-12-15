@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useUIStore } from '../../../stores/uiStore';
 
 /** Height of the visible banner, for layers that start at the top edge. */
@@ -6,6 +7,7 @@ export const BANNER_HEIGHT_VAR = '--banner-height';
 import styles from './AnnouncementBanner.module.css';
 
 export const AnnouncementBanner: React.FC = () => {
+  const { t } = useTranslation();
   const bannerVisible = useUIStore((s) => s.bannerVisible);
   const toggleBanner = useUIStore((s) => s.toggleBanner);
 
@@ -39,8 +41,12 @@ export const AnnouncementBanner: React.FC = () => {
   return (
     <div ref={bannerRef} className={styles['banner']} role="banner">
       <span className={styles['message']}>
-        <span className={styles['optional']}>Welcome to Chronas! </span>
-        Found a bug<span className={styles['optional']}> or have an idea</span>?
+        {/* The parts in <optional> are left out on narrow screens */}
+        <Trans
+          t={t}
+          i18nKey="banner.message"
+          components={{ optional: <span className={styles['optional']} /> }}
+        />
       </span>{' '}
       <a
         className={styles['link']}
@@ -48,12 +54,12 @@ export const AnnouncementBanner: React.FC = () => {
         target="_blank"
         rel="noopener noreferrer"
       >
-        Let us know on GitHub
+        {t('banner.link')}
       </a>
       <button
         className={styles['closeButton']}
         onClick={toggleBanner}
-        aria-label="Dismiss banner"
+        aria-label={t('banner.dismiss')}
       >
         &times;
       </button>

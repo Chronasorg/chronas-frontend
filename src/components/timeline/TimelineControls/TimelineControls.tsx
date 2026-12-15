@@ -198,11 +198,11 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
       style={containerStyle}
       data-testid="timeline-controls"
       role="group"
-      aria-label="Timeline controls"
+      aria-label={t('timeline.controls')}
     >
       {/* Expand/Collapse Button (Requirement 6.2, 6.3) */}
       <ControlButton
-        label={isExpanded ? t('timeline.collapseTimeline', 'Collapse timeline') : t('timeline.expandTimeline', 'Expand timeline')}
+        label={isExpanded ? t('timeline.collapseTimeline', 'Collapse Timeline') : t('timeline.expandTimeline', 'Expand Timeline')}
         onClick={onToggleExpand}
         icon={<ExpandIcon isExpanded={isExpanded} />}
         testId="expand-button"
@@ -210,7 +210,7 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
 
       {/* Reset Button (Requirement 6.4, 6.5) */}
       <ControlButton
-        label={t('timeline.resetView', 'Reset timeline view')}
+        label={t('timeline.resetView', 'Reset Timeline View')}
         onClick={onReset}
         disabled={isDefaultView}
         icon={<ResetIcon />}
@@ -219,7 +219,7 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
 
       {/* Search Button (Requirement 6.6) */}
       <ControlButton
-        label={t('timeline.searchEpics', 'Search epics')}
+        label={t('timeline.searchEpics', 'Search Epics')}
         onClick={onSearchOpen}
         icon={<SearchIcon />}
         testId="search-button"
@@ -227,7 +227,7 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
 
       {/* Autoplay Button (Requirement 6.7) */}
       <ControlButton
-        label={isAutoplayActive ? t('timeline.stopAutoplay', 'Stop autoplay') : t('timeline.autoplay', 'Start autoplay')}
+        label={isAutoplayActive ? t('timeline.stopAutoplay', 'Stop Autoplay') : t('timeline.autoplay', 'Start Autoplay')}
         onClick={onAutoplayOpen}
         icon={<AutoplayIcon isActive={isAutoplayActive} />}
         testId="autoplay-button"

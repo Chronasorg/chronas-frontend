@@ -16,7 +16,16 @@
     "logout": "Logga ut",
     "community": "Gemenskapsforum",
     "account": "Hantera konto",
-    "support": "Stöd Chronas"
+    "support": "Stöd Chronas",
+    "mainNavigation": "Huvudnavigering",
+    "primaryNavigation": "Primär navigering",
+    "secondaryNavigation": "Sekundär navigering",
+    "openSidebar": "Öppna sidofältet",
+    "closeSidebar": "Stäng sidofältet",
+    "menuDrawer": "Menypanel",
+    "closeDrawer": "Stäng panelen",
+    "logo": "Chronas - Gå till informationssidan",
+    "collectionsSoon": "Här kommer dina sparade samlingar och bokmärken att finnas. Funktionen kommer snart, under migreringen."
   },
   "search": {
     "placeholder": "Sök platser, städer, regioner…",
@@ -51,7 +60,22 @@
     "religion": "Religion",
     "religionGeneral": "Tro",
     "capital": "Huvudstad",
-    "population": "Befolkning"
+    "population": "Befolkning",
+    "unknownEntity": "Okänd",
+    "provinceInfo": "Information om provinsen {{name}}",
+    "webglTitle": "WebGL stöds inte",
+    "webglMessage": "Din webbläsare stöder inte WebGL, som krävs för den interaktiva kartan.",
+    "webglHint": "Prova en modern webbläsare som Chrome, Firefox eller Edge.",
+    "errorTitle": "Fel vid inläsning av data",
+    "errorNetwork": "Det gick inte att ansluta till servern. Kontrollera din internetanslutning och försök igen.",
+    "errorTimeout": "Begäran tog för lång tid. Försök igen.",
+    "errorNotFound": "De begärda uppgifterna hittades inte. Det kanske inte finns historiska data för det här året.",
+    "errorServer": "Ett serverfel inträffade. Försök igen senare.",
+    "errorUnexpected": "Ett oväntat fel inträffade. Försök igen.",
+    "retrying": "Försöker igen...",
+    "dismiss": "Avfärda",
+    "noDataTitle": "Inga data tillgängliga",
+    "noDataText": "Det finns inga historiska data för år {{year}}."
   },
   "layers": {
     "title": "Lager",
@@ -86,7 +110,13 @@
       "religious": "Religiös",
       "athlete": "Idrottsman",
       "unclassified": "Oklassificerad",
-      "unknown": "Okänd"
+      "unknown": "Okänd",
+      "person": "Person",
+      "scholar": "Lärd",
+      "artwork": "Konstverk",
+      "event": "Händelse",
+      "organization": "Organisation",
+      "architecture": "Arkitektur"
     },
     "basemapTypes": {
       "topographic": "Topografisk",
@@ -107,7 +137,20 @@
       "culture": "Kultur",
       "people": "Personer",
       "other": "Övrigt"
-    }
+    },
+    "uncheckAllMarkers": "Avmarkera alla markörtyper",
+    "checkAllMarkers": "Markera alla markörtyper",
+    "uncheckAllEpics": "Avmarkera alla epostyper",
+    "checkAllEpics": "Markera alla epostyper",
+    "collapsePanel": "Fäll ihop lagerpanelen",
+    "showProvinceBorders": "Visa provinsgränser",
+    "lockSelection": "Koppla ihop valet av område och etikett",
+    "unlockSelection": "Koppla isär valet av område och etikett",
+    "toggleControls": "Lagerval för kartvisningen",
+    "areaDescription": "Välj vilken dimension som färgar kartans områden",
+    "labelDescription": "Välj vilken dimension som används för kartans etiketter",
+    "dimensionSelection": "Val av lagerdimension",
+    "dimension": "Dimension"
   },
   "settings": {
     "title": "Konfiguration",
@@ -153,7 +196,48 @@
     "stepSize": "Stegstorlek i år",
     "delay": "Fördröjning i sekunder",
     "repeat": "Upprepa",
-    "startSlideshow": "STARTA BILDSPEL"
+    "startSlideshow": "STARTA BILDSPEL",
+    "navigation": "Navigering i tidslinjen",
+    "controls": "Tidslinjens kontroller",
+    "zoomHint": "skrolla för att zooma · dra för att panorera",
+    "selectExactYear": "Klicka för att välja ett exakt år",
+    "centuryNav": "Snabbnavigering per århundrade",
+    "jumpToYear": "Gå till år {{year}}",
+    "eras": {
+      "ancient": "Forntiden",
+      "classical": "Antiken",
+      "earlyMedieval": "Tidig medeltid",
+      "highMedieval": "Högmedeltid",
+      "lateMedieval": "Senmedeltid",
+      "renaissance": "Renässansen",
+      "modern": "Nyare tid"
+    },
+    "autoplayConfig": "Inställningar för automatisk uppspelning",
+    "closeAutoplayMenu": "Stäng menyn för automatisk uppspelning",
+    "direction": "Riktning",
+    "playbackDirection": "Uppspelningsriktning",
+    "forward": "Framåt",
+    "reverse": "Bakåt",
+    "speed": "Hastighet",
+    "playbackSpeed": "Uppspelningshastighet",
+    "startSlideshowLabel": "Starta bildspel",
+    "epicSearch": {
+      "placeholder": "Sök epos...",
+      "label": "Sök epos",
+      "results": "Sökresultat",
+      "noResults": "Inga epos hittades för ”{{query}}”",
+      "showingFirst": "Visar de första {{number}} resultaten",
+      "oneResult": "1 resultat",
+      "resultCount": "{{number}} resultat"
+    },
+    "yearDialog": {
+      "label": "Dialogruta för att söka år",
+      "close": "Stäng dialogrutan",
+      "enterYear": "Ange år",
+      "submit": "Gå till året",
+      "invalid": "Ange ett giltigt år",
+      "validRange": "Giltigt intervall: {{min}} till {{max}}"
+    }
   },
   "drawer": {
     "noContent": "Inget innehåll valt",
@@ -164,6 +248,26 @@
     "contentUnavailable": "Det här innehållet kunde inte visas.",
     "tabs": {
       "summary": "Sammanfattning"
+    },
+    "detailsPanel": "Panel med detaljer",
+    "resizePanel": "Ändra panelens storlek",
+    "province": "Provins: {{name}}",
+    "provinceTabs": "Flikar med information om provinsen",
+    "entityDetails": "Detaljer: {{label}}",
+    "markerDetails": "Detaljer om markören",
+    "markerType": "Typ:",
+    "markerYear": "År:",
+    "markerDescription": "Beskrivning:",
+    "wikiArticle": "Wikipedia-artikel",
+    "wikiArticleFor": "Wikipedia-artikel om {{name}}",
+    "wikiArticleEpic": "Wikipedia-artikel: {{name}}",
+    "article": {
+      "loading": "Laddar artikeln...",
+      "loadFailed": "Det gick inte att ladda Wikipedia-artikeln",
+      "loadFailedShort": "Det gick inte att ladda artikeln",
+      "retryLabel": "Försök ladda artikeln igen",
+      "none": "Ingen Wikipedia-artikel tillgänglig",
+      "invalidUrl": "Ogiltig artikel-URL. Endast Wikipedia-artiklar stöds."
     }
   },
   "common": {
@@ -175,7 +279,11 @@
     "delete": "Ta bort",
     "back": "Tillbaka",
     "ad": "e.Kr.",
-    "bc": "f.Kr."
+    "bc": "f.Kr.",
+    "retry": "Försök igen",
+    "loadingBar": "Laddar",
+    "yearBce": "{{year}} f.Kr.",
+    "yearCe": "{{year}} e.Kr."
   },
   "support": {
     "title": "Stöd Chronas",
@@ -196,6 +304,45 @@
   "errors": {
     "appTitle": "Något gick fel",
     "appMessage": "Chronas kunde inte visa den här sidan. Det brukar hjälpa att ladda om den.",
-    "reload": "Ladda om"
+    "reload": "Ladda om",
+    "mapMessage": "Kartan kunde inte laddas. Det kan bero på ett tillfälligt problem.",
+    "unexpected": "Ett oväntat fel inträffade.",
+    "tryAgain": "Försök igen",
+    "refreshPage": "Uppdatera sidan"
+  },
+  "banner": {
+    "message": "<optional>Välkommen till Chronas! </optional>Hittat en bugg<optional> eller har du en idé</optional>?",
+    "link": "Hör av dig på GitHub",
+    "dismiss": "Stäng meddelandet"
+  },
+  "info": {
+    "label": "Information",
+    "tabsLabel": "Informationsflikar",
+    "tabs": {
+      "welcome": "Välkommen",
+      "howto": "Så gör du",
+      "contact": "Kontakt"
+    },
+    "welcomeTitle": "Välkommen till Chronas",
+    "welcomeIntro": "Chronas är en historisk kartapplikation med över <highlight>50 miljoner datapunkter</highlight> som användarna kan granska och bidra till (ungefär som Wikipedia).",
+    "welcomeTutorial": "Titta gärna på den korta <tutorial>introduktionsvideon</tutorial> under Så gör du innan du sätter i gång.",
+    "welcomeContact": "Har du frågor eller synpunkter? Använd sidan <contact>Kontakt</contact>.",
+    "followTwitter": "Följ oss på Twitter",
+    "followFacebook": "Följ oss på Facebook",
+    "howToUseTitle": "Så använder du Chronas, på cirka 5 minuter",
+    "howToUseVideo": "Chronas - Så använder du Chronas",
+    "howToEditTitle": "Så redigerar du data, på cirka 6 minuter (med engelsk kommentar)",
+    "howToEditVideo": "Chronas - Så redigerar du data",
+    "githubTitle": "Lämna synpunkter på GitHub",
+    "githubText": "Rapportera buggar, föreslå funktioner eller bidra till utvecklingen av Chronas.",
+    "githubButton": "Öppna GitHub",
+    "developers": "Utvecklare",
+    "roles": {
+      "founder": "Grundare, frontend- och backendutveckling",
+      "coFounder": "Medgrundare och teknisk ledare"
+    },
+    "emailDeveloper": "Skicka e-post till {{name}}",
+    "translations": "Översättningar av <profile>Ilya Vorontsov</profile> (ryska), Michel Gansmann (franska), Yáser I. Mejías (spanska), Dietmar Aumann (tyska) och Peiqi Shen (kinesiska)",
+    "emailHint": "Skicka e-post direkt till oss: håll muspekaren över e-postikonen bredvid en utvecklare för att se adressen."
   }
 }

@@ -16,7 +16,16 @@
     "logout": "Wyloguj",
     "community": "Forum społeczności",
     "account": "Zarządzaj kontem",
-    "support": "Wesprzyj Chronas"
+    "support": "Wesprzyj Chronas",
+    "mainNavigation": "Nawigacja główna",
+    "primaryNavigation": "Nawigacja podstawowa",
+    "secondaryNavigation": "Nawigacja dodatkowa",
+    "openSidebar": "Otwórz pasek boczny",
+    "closeSidebar": "Zamknij pasek boczny",
+    "menuDrawer": "Panel menu",
+    "closeDrawer": "Zamknij panel",
+    "logo": "Chronas - Przejdź do strony informacyjnej",
+    "collectionsSoon": "Tutaj pojawią się zapisane kolekcje i zakładki. Ta funkcja będzie dostępna wkrótce, w trakcie migracji."
   },
   "search": {
     "placeholder": "Szukaj miejsc, miast, regionów…",
@@ -51,7 +60,22 @@
     "religion": "Religia",
     "religionGeneral": "Wiara",
     "capital": "Stolica",
-    "population": "Populacja"
+    "population": "Populacja",
+    "unknownEntity": "Nieznane",
+    "provinceInfo": "Informacje o prowincji {{name}}",
+    "webglTitle": "Brak obsługi WebGL",
+    "webglMessage": "Twoja przeglądarka nie obsługuje WebGL, który jest potrzebny do działania interaktywnej mapy.",
+    "webglHint": "Użyj nowoczesnej przeglądarki, na przykład Chrome, Firefox lub Edge.",
+    "errorTitle": "Błąd ładowania danych",
+    "errorNetwork": "Nie można połączyć się z serwerem. Sprawdź połączenie z internetem i spróbuj ponownie.",
+    "errorTimeout": "Przekroczono czas oczekiwania na odpowiedź. Spróbuj ponownie.",
+    "errorNotFound": "Nie znaleziono żądanych danych. Dla tego roku może nie być danych historycznych.",
+    "errorServer": "Wystąpił błąd serwera. Spróbuj ponownie później.",
+    "errorUnexpected": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
+    "retrying": "Ponawianie...",
+    "dismiss": "Odrzuć",
+    "noDataTitle": "Brak danych",
+    "noDataText": "Dla roku {{year}} nie ma danych historycznych."
   },
   "layers": {
     "title": "Warstwy",
@@ -86,7 +110,13 @@
       "religious": "Duchowny",
       "athlete": "Sportowiec",
       "unclassified": "Niesklasyfikowane",
-      "unknown": "Nieznane"
+      "unknown": "Nieznane",
+      "person": "Osoba",
+      "scholar": "Uczony",
+      "artwork": "Dzieło sztuki",
+      "event": "Wydarzenie",
+      "organization": "Organizacja",
+      "architecture": "Architektura"
     },
     "basemapTypes": {
       "topographic": "Topograficzna",
@@ -107,7 +137,20 @@
       "culture": "Kultura",
       "people": "Ludzie",
       "other": "Inne"
-    }
+    },
+    "uncheckAllMarkers": "Odznacz wszystkie typy znaczników",
+    "checkAllMarkers": "Zaznacz wszystkie typy znaczników",
+    "uncheckAllEpics": "Odznacz wszystkie typy epopei",
+    "checkAllEpics": "Zaznacz wszystkie typy epopei",
+    "collapsePanel": "Zwiń panel warstw",
+    "showProvinceBorders": "Pokaż granice prowincji",
+    "lockSelection": "Połącz wybór obszaru i etykiety",
+    "unlockSelection": "Rozłącz wybór obszaru i etykiety",
+    "toggleControls": "Wybór warstw widoku mapy",
+    "areaDescription": "Wybierz wymiar, według którego kolorowane są obszary mapy",
+    "labelDescription": "Wybierz wymiar używany do etykiet mapy",
+    "dimensionSelection": "Wybór wymiaru warstw",
+    "dimension": "Wymiar"
   },
   "settings": {
     "title": "Konfiguracja",
@@ -153,7 +196,48 @@
     "stepSize": "Krok w latach",
     "delay": "Opóźnienie w sekundach",
     "repeat": "Powtarzaj",
-    "startSlideshow": "ROZPOCZNIJ POKAZ SLAJDÓW"
+    "startSlideshow": "ROZPOCZNIJ POKAZ SLAJDÓW",
+    "navigation": "Nawigacja po osi czasu",
+    "controls": "Sterowanie osią czasu",
+    "zoomHint": "przewiń, aby powiększyć · przeciągnij, aby przesunąć",
+    "selectExactYear": "Kliknij, aby wybrać dokładny rok",
+    "centuryNav": "Szybka nawigacja po stuleciach",
+    "jumpToYear": "Przejdź do roku {{year}}",
+    "eras": {
+      "ancient": "Wczesna starożytność",
+      "classical": "Antyk",
+      "earlyMedieval": "Wczesne średniowiecze",
+      "highMedieval": "Pełne średniowiecze",
+      "lateMedieval": "Późne średniowiecze",
+      "renaissance": "Renesans",
+      "modern": "Nowożytność"
+    },
+    "autoplayConfig": "Ustawienia automatycznego odtwarzania",
+    "closeAutoplayMenu": "Zamknij menu automatycznego odtwarzania",
+    "direction": "Kierunek",
+    "playbackDirection": "Kierunek odtwarzania",
+    "forward": "Do przodu",
+    "reverse": "Wstecz",
+    "speed": "Szybkość",
+    "playbackSpeed": "Szybkość odtwarzania",
+    "startSlideshowLabel": "Rozpocznij pokaz slajdów",
+    "epicSearch": {
+      "placeholder": "Szukaj epopei...",
+      "label": "Szukaj epopei",
+      "results": "Wyniki wyszukiwania",
+      "noResults": "Nie znaleziono epopei dla „{{query}}”",
+      "showingFirst": "Pierwsze wyniki: {{number}}",
+      "oneResult": "1 wynik",
+      "resultCount": "Wyniki: {{number}}"
+    },
+    "yearDialog": {
+      "label": "Okno wyszukiwania roku",
+      "close": "Zamknij okno",
+      "enterYear": "Wpisz rok",
+      "submit": "Przejdź do roku",
+      "invalid": "Wpisz prawidłowy rok",
+      "validRange": "Dozwolony zakres: od {{min}} do {{max}}"
+    }
   },
   "drawer": {
     "noContent": "Nie wybrano treści",
@@ -164,6 +248,26 @@
     "contentUnavailable": "Nie udało się wyświetlić tej treści.",
     "tabs": {
       "summary": "Podsumowanie"
+    },
+    "detailsPanel": "Panel szczegółów",
+    "resizePanel": "Zmień rozmiar panelu",
+    "province": "Prowincja: {{name}}",
+    "provinceTabs": "Karty z informacjami o prowincji",
+    "entityDetails": "Szczegóły: {{label}}",
+    "markerDetails": "Szczegóły znacznika",
+    "markerType": "Typ:",
+    "markerYear": "Rok:",
+    "markerDescription": "Opis:",
+    "wikiArticle": "Artykuł w Wikipedii",
+    "wikiArticleFor": "Artykuł w Wikipedii: {{name}}",
+    "wikiArticleEpic": "Artykuł w Wikipedii: {{name}}",
+    "article": {
+      "loading": "Ładowanie artykułu...",
+      "loadFailed": "Nie udało się załadować artykułu z Wikipedii",
+      "loadFailedShort": "Nie udało się załadować artykułu",
+      "retryLabel": "Załaduj artykuł ponownie",
+      "none": "Brak artykułu w Wikipedii",
+      "invalidUrl": "Nieprawidłowy adres artykułu. Obsługiwane są tylko artykuły z Wikipedii."
     }
   },
   "common": {
@@ -175,7 +279,11 @@
     "delete": "Usuń",
     "back": "Wstecz",
     "ad": "n.e.",
-    "bc": "p.n.e."
+    "bc": "p.n.e.",
+    "retry": "Spróbuj ponownie",
+    "loadingBar": "Ładowanie",
+    "yearBce": "{{year}} p.n.e.",
+    "yearCe": "{{year}} n.e."
   },
   "support": {
     "title": "Wesprzyj Chronas",
@@ -196,6 +304,45 @@
   "errors": {
     "appTitle": "Coś poszło nie tak",
     "appMessage": "Chronas nie mógł wyświetlić tej strony. Zwykle pomaga jej ponowne załadowanie.",
-    "reload": "Załaduj ponownie"
+    "reload": "Załaduj ponownie",
+    "mapMessage": "Nie udało się załadować mapy. Może to być chwilowy problem.",
+    "unexpected": "Wystąpił nieoczekiwany błąd.",
+    "tryAgain": "Spróbuj ponownie",
+    "refreshPage": "Odśwież stronę"
+  },
+  "banner": {
+    "message": "<optional>Witaj w Chronas! </optional>Znalazłeś błąd<optional> lub masz pomysł</optional>?",
+    "link": "Daj nam znać na GitHubie",
+    "dismiss": "Zamknij komunikat"
+  },
+  "info": {
+    "label": "Informacje",
+    "tabsLabel": "Karty informacyjne",
+    "tabs": {
+      "welcome": "Witaj",
+      "howto": "Jak używać",
+      "contact": "Kontakt"
+    },
+    "welcomeTitle": "Witaj w Chronas",
+    "welcomeIntro": "Chronas to aplikacja z mapami historycznymi, zawierająca ponad <highlight>50 milionów punktów danych</highlight>, które użytkownicy mogą poprawiać i uzupełniać (podobnie jak w Wikipedii).",
+    "welcomeTutorial": "Zanim zaczniesz, obejrzyj krótki <tutorial>film instruktażowy</tutorial> w sekcji Jak używać.",
+    "welcomeContact": "Jeśli masz pytania lub uwagi, skorzystaj ze strony <contact>Kontakt</contact>.",
+    "followTwitter": "Obserwuj nas na Twitterze",
+    "followFacebook": "Obserwuj nas na Facebooku",
+    "howToUseTitle": "Jak używać – w około 5 minut",
+    "howToUseVideo": "Chronas - Jak używać",
+    "howToEditTitle": "Jak edytować dane – w około 6 minut (z komentarzem po angielsku)",
+    "howToEditVideo": "Chronas - Jak edytować dane",
+    "githubTitle": "Podziel się opinią na GitHubie",
+    "githubText": "Zgłaszaj błędy, proponuj funkcje albo pomóż w rozwoju Chronas.",
+    "githubButton": "Otwórz GitHub",
+    "developers": "Twórcy",
+    "roles": {
+      "founder": "Założyciel, rozwój frontendu i backendu",
+      "coFounder": "Współzałożyciel i kierownik techniczny"
+    },
+    "emailDeveloper": "Napisz e-mail do: {{name}}",
+    "translations": "Tłumaczenia: <profile>Ilya Vorontsov</profile> (rosyjski), Michel Gansmann (francuski), Yáser I. Mejías (hiszpański), Dietmar Aumann (niemiecki) i Peiqi Shen (chiński)",
+    "emailHint": "Napisz do nas e-mail: najedź kursorem na ikonę poczty obok twórcy, aby zobaczyć jego adres."
   }
 }

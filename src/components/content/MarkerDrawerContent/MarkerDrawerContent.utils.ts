@@ -5,6 +5,7 @@
  * Extracted from MarkerDrawerContent.tsx to satisfy react-refresh/only-export-components.
  */
 
+import i18n from '../../../i18n/i18n';
 import { getOwn } from '../../../utils/ownProperty';
 
 /**
@@ -38,29 +39,29 @@ const MARKER_TYPE_ICONS: Record<string, string> = {
 
 /**
  * Marker type display name mapping
- * Maps marker type codes to human-readable names
+ * Maps marker type codes to the key of their name in the language files
  */
-const MARKER_TYPE_NAMES: Record<string, string> = {
-  battle: 'Battle',
-  b: 'Battle',
-  city: 'City',
-  c: 'City',
-  capital: 'Capital',
-  person: 'Person',
-  p: 'Person',
-  scholar: 'Scholar',
-  s: 'Scholar',
-  artist: 'Artist',
-  a: 'Artist',
-  artwork: 'Artwork',
-  ar: 'Artwork',
-  artifact: 'Artifact',
-  event: 'Event',
-  e: 'Event',
-  organization: 'Organization',
-  o: 'Organization',
-  architecture: 'Architecture',
-  ai: 'Architecture',
+const MARKER_TYPE_NAME_KEYS: Record<string, string> = {
+  battle: 'layers.markerTypes.battle',
+  b: 'layers.markerTypes.battle',
+  city: 'layers.markerTypes.city',
+  c: 'layers.markerTypes.city',
+  capital: 'layers.markerTypes.capital',
+  person: 'layers.markerTypes.person',
+  p: 'layers.markerTypes.person',
+  scholar: 'layers.markerTypes.scholar',
+  s: 'layers.markerTypes.scholar',
+  artist: 'layers.markerTypes.artist',
+  a: 'layers.markerTypes.artist',
+  artwork: 'layers.markerTypes.artwork',
+  ar: 'layers.markerTypes.artwork',
+  artifact: 'layers.markerTypes.artifact',
+  event: 'layers.markerTypes.event',
+  e: 'layers.markerTypes.event',
+  organization: 'layers.markerTypes.organization',
+  o: 'layers.markerTypes.organization',
+  architecture: 'layers.markerTypes.architecture',
+  ai: 'layers.markerTypes.architecture',
 };
 
 /**
@@ -87,7 +88,7 @@ export function getMarkerIcon(type: string): string {
 }
 
 /**
- * Gets the display name for a marker type
+ * Gets the display name for a marker type, in the language of the UI
  *
  * @param type - The marker type string
  * @returns The human-readable name for the marker type
@@ -95,18 +96,19 @@ export function getMarkerIcon(type: string): string {
 export function getMarkerTypeName(type: string): string {
   if (typeof type !== 'string') return '';
   // Own keys only: the type comes from the API
-  return getOwn(MARKER_TYPE_NAMES, type.toLowerCase()) ?? capitalizeFirst(type);
+  const key = getOwn(MARKER_TYPE_NAME_KEYS, type.toLowerCase());
+  return key ? i18n.t(key) : capitalizeFirst(type);
 }
 
 /**
- * Formats a year for display, handling BCE years
+ * Formats a year for display, handling BCE years, in the language of the UI
  *
  * @param year - The year to format (negative for BCE)
  * @returns Formatted year string (e.g., "31 BCE" or "1066 CE")
  */
 export function formatYear(year: number): string {
   if (year < 0) {
-    return `${String(Math.abs(year))} BCE`;
+    return i18n.t('common.yearBce', { year: Math.abs(year) });
   }
-  return `${String(year)} CE`;
+  return i18n.t('common.yearCe', { year });
 }

@@ -9,6 +9,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { trackRenderError } from '../../../analytics/trackExceptions';
+import i18n from '../../../i18n/i18n';
 import styles from './MapView.module.css';
 
 /**
@@ -84,10 +85,10 @@ export class MapErrorBoundary extends Component<MapErrorBoundaryProps, MapErrorB
       return (
         <div className={styles['container']}>
           <div className={styles['webglError']}>
-            <h2>Something went wrong</h2>
-            <p>The map failed to load. This could be due to a temporary issue.</p>
+            <h2>{i18n.t('errors.appTitle')}</h2>
+            <p>{i18n.t('errors.mapMessage')}</p>
             <p>
-              {this.state.error?.message ?? 'An unexpected error occurred.'}
+              {this.state.error?.message ?? i18n.t('errors.unexpected')}
             </p>
             <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
               <button
@@ -102,7 +103,7 @@ export class MapErrorBoundary extends Component<MapErrorBoundaryProps, MapErrorB
                   borderRadius: '4px',
                 }}
               >
-                Try Again
+                {i18n.t('errors.tryAgain')}
               </button>
               <button
                 onClick={this.handleRefresh}
@@ -116,7 +117,7 @@ export class MapErrorBoundary extends Component<MapErrorBoundaryProps, MapErrorB
                   borderRadius: '4px',
                 }}
               >
-                Refresh Page
+                {i18n.t('errors.refreshPage')}
               </button>
             </div>
           </div>

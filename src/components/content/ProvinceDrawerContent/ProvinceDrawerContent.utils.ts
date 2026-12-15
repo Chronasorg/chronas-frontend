@@ -15,9 +15,11 @@ import { getOwn } from '@/utils/ownProperty';
 const FALLBACK_COLOR = 'rgba(128, 128, 128, 0.5)';
 
 /**
- * Fallback name for entities when metadata is not available
+ * Fallback name for entities when metadata is not available. It also names the
+ * Wikipedia article of such an entity, so it stays English here; the drawer
+ * shows `map.unknownEntity` of the language files in its place.
  */
-const FALLBACK_NAME = 'Unknown';
+export const FALLBACK_NAME = 'Unknown';
 
 /**
  * Gets entity metadata entry for a given entity ID

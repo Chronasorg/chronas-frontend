@@ -60,7 +60,7 @@ describe('LayerToggle', () => {
       expect(screen.getByText('Ruler')).toBeInTheDocument();
       expect(screen.getByText('Culture')).toBeInTheDocument();
       expect(screen.getByText('Religion')).toBeInTheDocument();
-      expect(screen.getByText('Religion Gen.')).toBeInTheDocument();
+      expect(screen.getByText('Faith')).toBeInTheDocument();
       expect(screen.getByText('Population')).toBeInTheDocument();
     });
 

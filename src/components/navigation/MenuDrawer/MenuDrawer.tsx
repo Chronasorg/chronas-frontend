@@ -107,7 +107,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
       className={drawerClass}
       role="dialog"
       aria-modal="true"
-      aria-label={title || 'Menu drawer'}
+      aria-label={title || t('nav.menuDrawer')}
       aria-hidden={!isOpen}
       data-testid={testId}
     >
@@ -120,7 +120,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
           type="button"
           className={styles['closeButton']}
           onClick={onClose}
-          aria-label="Close drawer"
+          aria-label={t('nav.closeDrawer')}
           data-testid={`${testId}-close`}
         >
           <svg

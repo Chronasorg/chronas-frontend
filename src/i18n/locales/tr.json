@@ -16,7 +16,16 @@
     "logout": "Çıkış yap",
     "community": "Topluluk forumu",
     "account": "Hesabı yönet",
-    "support": "Chronas'ı Destekleyin"
+    "support": "Chronas'ı Destekleyin",
+    "mainNavigation": "Ana gezinme",
+    "primaryNavigation": "Birincil gezinme",
+    "secondaryNavigation": "İkincil gezinme",
+    "openSidebar": "Kenar çubuğunu aç",
+    "closeSidebar": "Kenar çubuğunu kapat",
+    "menuDrawer": "Menü paneli",
+    "closeDrawer": "Paneli kapat",
+    "logo": "Chronas - Bilgi sayfasına git",
+    "collectionsSoon": "Kayıtlı koleksiyonlarınız ve yer imleriniz burada yer alacak. Bu özellik, geçiş sürecinde yakında gelecek."
   },
   "search": {
     "placeholder": "Yer, şehir, bölge ara…",
@@ -51,7 +60,22 @@
     "religion": "Din",
     "religionGeneral": "İnanç",
     "capital": "Başkent",
-    "population": "Nüfus"
+    "population": "Nüfus",
+    "unknownEntity": "Bilinmiyor",
+    "provinceInfo": "{{name}} ili hakkında bilgi",
+    "webglTitle": "WebGL Desteklenmiyor",
+    "webglMessage": "Tarayıcınız, etkileşimli harita için gereken WebGL'i desteklemiyor.",
+    "webglHint": "Lütfen Chrome, Firefox veya Edge gibi güncel bir tarayıcı deneyin.",
+    "errorTitle": "Veriler Yüklenirken Hata Oluştu",
+    "errorNetwork": "Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edip yeniden deneyin.",
+    "errorTimeout": "İstek zaman aşımına uğradı. Lütfen yeniden deneyin.",
+    "errorNotFound": "İstenen veriler bulunamadı. Bu yıl için tarihsel veri olmayabilir.",
+    "errorServer": "Bir sunucu hatası oluştu. Lütfen daha sonra yeniden deneyin.",
+    "errorUnexpected": "Beklenmeyen bir hata oluştu. Lütfen yeniden deneyin.",
+    "retrying": "Yeniden deneniyor...",
+    "dismiss": "Kapat",
+    "noDataTitle": "Veri Yok",
+    "noDataText": "{{year}} yılı için tarihsel veri yok."
   },
   "layers": {
     "title": "Katmanlar",
@@ -86,7 +110,13 @@
       "religious": "Din adamı",
       "athlete": "Sporcu",
       "unclassified": "Sınıflandırılmamış",
-      "unknown": "Bilinmeyen"
+      "unknown": "Bilinmeyen",
+      "person": "Kişi",
+      "scholar": "Bilgin",
+      "artwork": "Sanat eseri",
+      "event": "Olay",
+      "organization": "Kuruluş",
+      "architecture": "Mimari"
     },
     "basemapTypes": {
       "topographic": "Topografik",
@@ -107,7 +137,20 @@
       "culture": "Kültür",
       "people": "Kişiler",
       "other": "Diğer"
-    }
+    },
+    "uncheckAllMarkers": "Tüm işaretçi türlerinin seçimini kaldır",
+    "checkAllMarkers": "Tüm işaretçi türlerini seç",
+    "uncheckAllEpics": "Tüm destan türlerinin seçimini kaldır",
+    "checkAllEpics": "Tüm destan türlerini seç",
+    "collapsePanel": "Katmanlar panelini daralt",
+    "showProvinceBorders": "İl sınırlarını göster",
+    "lockSelection": "Alan ve etiket seçimini birbirine bağla",
+    "unlockSelection": "Alan ve etiket seçimini birbirinden ayır",
+    "toggleControls": "Harita görünümü için katman seçenekleri",
+    "areaDescription": "Harita alanlarını renklendirmek için kullanılacak boyutu seçin",
+    "labelDescription": "Harita etiketleri için kullanılacak boyutu seçin",
+    "dimensionSelection": "Katman boyutu seçimi",
+    "dimension": "Boyut"
   },
   "settings": {
     "title": "Yapılandırma",
@@ -153,7 +196,48 @@
     "stepSize": "Yıl cinsinden adım boyutu",
     "delay": "Saniye cinsinden gecikme",
     "repeat": "Tekrarla",
-    "startSlideshow": "SLAYT GÖSTERİSİNİ BAŞLAT"
+    "startSlideshow": "SLAYT GÖSTERİSİNİ BAŞLAT",
+    "navigation": "Zaman çizelgesinde gezinme",
+    "controls": "Zaman çizelgesi denetimleri",
+    "zoomHint": "yakınlaştırmak için kaydır · gezinmek için sürükle",
+    "selectExactYear": "Tam yılı seçmek için tıklayın",
+    "centuryNav": "Yüzyıllar arasında hızlı gezinme",
+    "jumpToYear": "{{year}} yılına git",
+    "eras": {
+      "ancient": "Eski Çağ",
+      "classical": "Klasik Çağ",
+      "earlyMedieval": "Erken Orta Çağ",
+      "highMedieval": "Yüksek Orta Çağ",
+      "lateMedieval": "Geç Orta Çağ",
+      "renaissance": "Rönesans",
+      "modern": "Modern Çağ"
+    },
+    "autoplayConfig": "Otomatik oynatma ayarları",
+    "closeAutoplayMenu": "Otomatik oynatma menüsünü kapat",
+    "direction": "Yön",
+    "playbackDirection": "Oynatma yönü",
+    "forward": "İleri",
+    "reverse": "Geri",
+    "speed": "Hız",
+    "playbackSpeed": "Oynatma hızı",
+    "startSlideshowLabel": "Slayt gösterisini başlat",
+    "epicSearch": {
+      "placeholder": "Destanları ara...",
+      "label": "Destanları ara",
+      "results": "Arama sonuçları",
+      "noResults": "“{{query}}” ile eşleşen destan bulunamadı",
+      "showingFirst": "İlk {{number}} sonuç gösteriliyor",
+      "oneResult": "1 sonuç",
+      "resultCount": "{{number}} sonuç"
+    },
+    "yearDialog": {
+      "label": "Yıl arama penceresi",
+      "close": "Pencereyi kapat",
+      "enterYear": "Yıl girin",
+      "submit": "Yıla git",
+      "invalid": "Lütfen geçerli bir yıl girin",
+      "validRange": "Geçerli aralık: {{min}} ile {{max}} arası"
+    }
   },
   "drawer": {
     "noContent": "İçerik seçilmedi",
@@ -164,6 +248,26 @@
     "contentUnavailable": "Bu içerik gösterilemedi.",
     "tabs": {
       "summary": "Özet"
+    },
+    "detailsPanel": "İçerik ayrıntıları paneli",
+    "resizePanel": "Paneli yeniden boyutlandır",
+    "province": "İl: {{name}}",
+    "provinceTabs": "İl bilgisi sekmeleri",
+    "entityDetails": "{{label}} ayrıntıları",
+    "markerDetails": "İşaretçi ayrıntıları",
+    "markerType": "Tür:",
+    "markerYear": "Yıl:",
+    "markerDescription": "Açıklama:",
+    "wikiArticle": "Wikipedia maddesi",
+    "wikiArticleFor": "Wikipedia maddesi: {{name}}",
+    "wikiArticleEpic": "Wikipedia maddesi: {{name}}",
+    "article": {
+      "loading": "Madde yükleniyor...",
+      "loadFailed": "Wikipedia maddesi yüklenemedi",
+      "loadFailedShort": "Madde yüklenemedi",
+      "retryLabel": "Maddeyi yeniden yüklemeyi dene",
+      "none": "Wikipedia maddesi yok",
+      "invalidUrl": "Geçersiz madde adresi. Yalnızca Wikipedia maddeleri desteklenir."
     }
   },
   "common": {
@@ -175,7 +279,11 @@
     "delete": "Sil",
     "back": "Geri",
     "ad": "MS",
-    "bc": "MÖ"
+    "bc": "MÖ",
+    "retry": "Yeniden dene",
+    "loadingBar": "Yükleniyor",
+    "yearBce": "MÖ {{year}}",
+    "yearCe": "MS {{year}}"
   },
   "support": {
     "title": "Chronas'ı Destekleyin",
@@ -196,6 +304,45 @@
   "errors": {
     "appTitle": "Bir şeyler ters gitti",
     "appMessage": "Chronas bu sayfayı gösteremedi. Sayfayı yeniden yüklemek genellikle işe yarar.",
-    "reload": "Yeniden yükle"
+    "reload": "Yeniden yükle",
+    "mapMessage": "Harita yüklenemedi. Bu geçici bir sorundan kaynaklanıyor olabilir.",
+    "unexpected": "Beklenmeyen bir hata oluştu.",
+    "tryAgain": "Yeniden Dene",
+    "refreshPage": "Sayfayı Yenile"
+  },
+  "banner": {
+    "message": "<optional>Chronas'a hoş geldiniz! </optional>Bir hata mı buldunuz<optional> ya da bir fikriniz mi var</optional>?",
+    "link": "GitHub'da bize bildirin",
+    "dismiss": "Duyuruyu kapat"
+  },
+  "info": {
+    "label": "Bilgi",
+    "tabsLabel": "Bilgi sekmeleri",
+    "tabs": {
+      "welcome": "Hoş Geldiniz",
+      "howto": "Nasıl Kullanılır",
+      "contact": "İletişim"
+    },
+    "welcomeTitle": "Chronas'a Hoş Geldiniz",
+    "welcomeIntro": "Chronas, kullanıcıların düzenleyip katkıda bulunabildiği (Wikipedia'ya benzer şekilde), <highlight>50 milyondan fazla veri noktası</highlight> içeren bir tarih haritası uygulamasıdır.",
+    "welcomeTutorial": "Başlamadan önce Nasıl Kullanılır bölümündeki kısa <tutorial>tanıtım videosunu</tutorial> izleyin.",
+    "welcomeContact": "Sorularınız, yorumlarınız veya talepleriniz için <contact>İletişim</contact> sayfasını kullanın.",
+    "followTwitter": "Bizi Twitter'da takip edin",
+    "followFacebook": "Bizi Facebook'ta takip edin",
+    "howToUseTitle": "Yaklaşık 5 dakikada kullanım",
+    "howToUseVideo": "Chronas - Nasıl kullanılır",
+    "howToEditTitle": "Yaklaşık 6 dakikada veri düzenleme (İngilizce anlatımlı)",
+    "howToEditVideo": "Chronas - Veriler nasıl düzenlenir",
+    "githubTitle": "GitHub'da Geri Bildirim Paylaşın",
+    "githubText": "Hata bildirin, özellik isteyin veya Chronas'ın geliştirilmesine katkıda bulunun.",
+    "githubButton": "GitHub'ı Aç",
+    "developers": "Geliştiriciler",
+    "roles": {
+      "founder": "Kurucu, ön yüz ve arka yüz geliştirme",
+      "coFounder": "Kurucu ortak ve teknik lider"
+    },
+    "emailDeveloper": "E-posta gönder: {{name}}",
+    "translations": "Çeviriler: <profile>Ilya Vorontsov</profile> (Rusça), Michel Gansmann (Fransızca), Yáser I. Mejías (İspanyolca), Dietmar Aumann (Almanca) ve Peiqi Shen (Çince)",
+    "emailHint": "Bize doğrudan e-posta gönderin: adresini görmek için geliştiricinin yanındaki e-posta simgesinin üzerine gelin."
   }
 }

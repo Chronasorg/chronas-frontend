@@ -55,6 +55,13 @@ Object.defineProperty(window, 'localStorage', {
   value: localStorageMock,
 });
 
+// The UI texts are in the language files (src/i18n/locales/). Without an
+// i18next instance react-i18next returns the key instead of the text, so every
+// test file gets the instance the app uses. Loaded here and not with an
+// `import` at the top: i18n.ts reads the browser language and localStorage when
+// it loads, and both are set above.
+await import('../src/i18n/i18n');
+
 // Mock atob and btoa for Node.js environment (jsdom)
 if (typeof globalThis.atob === 'undefined') {
   globalThis.atob = (str: string): string => {

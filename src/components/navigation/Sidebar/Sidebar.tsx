@@ -196,7 +196,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       className={sidebarClass}
-      aria-label="Main navigation"
+      aria-label={t('nav.mainNavigation')}
       data-testid={testId}
       data-theme={theme}
     >
@@ -209,7 +209,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Top navigation items */}
         <nav
           className={styles['topSection']}
-          aria-label="Primary navigation"
+          aria-label={t('nav.primaryNavigation')}
           data-testid="nav-section-top"
         >
           {topItems.map(renderNavItem)}
@@ -221,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Bottom navigation items */}
         <nav
           className={styles['bottomSection']}
-          aria-label="Secondary navigation"
+          aria-label={t('nav.secondaryNavigation')}
           data-testid="nav-section-bottom"
         >
           {bottomItems.map(renderNavItem)}
@@ -234,7 +234,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           className={styles['toggleButton']}
           onClick={onToggle}
-          aria-label={isOpen ? 'Close sidebar' : 'Open sidebar'}
+          aria-label={isOpen ? t('nav.closeSidebar') : t('nav.openSidebar')}
           data-testid="sidebar-toggle"
         >
           <svg

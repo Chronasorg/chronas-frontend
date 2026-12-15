@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './ArticleIframe.module.css';
 import { isValidWikiUrl } from './ArticleIframe.utils';
 
@@ -36,6 +37,7 @@ const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups';
  * Loading spinner component for iframe loading state
  */
 const LoadingSpinner: React.FC = () => {
+  const { t } = useTranslation();
   const spinnerClass = styles['spinner'] ?? '';
   const spinnerInnerClass = styles['spinnerInner'] ?? '';
   const loadingTextClass = styles['loadingText'] ?? '';
@@ -43,7 +45,7 @@ const LoadingSpinner: React.FC = () => {
   return (
     <div className={spinnerClass} role="status" aria-live="polite">
       <div className={spinnerInnerClass} aria-hidden="true" />
-      <span className={loadingTextClass}>Loading article...</span>
+      <span className={loadingTextClass}>{t('drawer.article.loading')}</span>
     </div>
   );
 };
@@ -57,6 +59,7 @@ interface ErrorDisplayProps {
 }
 
 const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
+  const { t } = useTranslation();
   const errorContainerClass = styles['errorContainer'] ?? '';
   const errorIconClass = styles['errorIcon'] ?? '';
   const errorMessageClass = styles['errorMessage'] ?? '';
@@ -73,15 +76,15 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
         ⚠️
       </span>
       <p className={errorMessageClass}>
-        {error.message || 'Failed to load article'}
+        {error.message || t('drawer.article.loadFailedShort')}
       </p>
       <button
         type="button"
         className={retryButtonClass}
         onClick={onRetry}
-        aria-label="Retry loading article"
+        aria-label={t('drawer.article.retryLabel')}
       >
-        Retry
+        {t('common.retry')}
       </button>
     </div>
   );
@@ -91,6 +94,7 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
  * No article available display component
  */
 const NoArticleDisplay: React.FC = () => {
+  const { t } = useTranslation();
   const noArticleClass = styles['noArticle'] ?? '';
   const noArticleIconClass = styles['noArticleIcon'] ?? '';
   const noArticleTextClass = styles['noArticleText'] ?? '';
@@ -104,7 +108,7 @@ const NoArticleDisplay: React.FC = () => {
       <span className={noArticleIconClass} aria-hidden="true">
         📄
       </span>
-      <p className={noArticleTextClass}>No Wikipedia article available</p>
+      <p className={noArticleTextClass}>{t('drawer.article.none')}</p>
     </div>
   );
 };
@@ -113,6 +117,7 @@ const NoArticleDisplay: React.FC = () => {
  * Invalid URL display component
  */
 const InvalidUrlDisplay: React.FC = () => {
+  const { t } = useTranslation();
   const invalidUrlClass = styles['invalidUrl'] ?? '';
   const invalidUrlIconClass = styles['invalidUrlIcon'] ?? '';
   const invalidUrlTextClass = styles['invalidUrlText'] ?? '';
@@ -126,9 +131,7 @@ const InvalidUrlDisplay: React.FC = () => {
       <span className={invalidUrlIconClass} aria-hidden="true">
         🔒
       </span>
-      <p className={invalidUrlTextClass}>
-        Invalid article URL. Only Wikipedia articles are supported.
-      </p>
+      <p className={invalidUrlTextClass}>{t('drawer.article.invalidUrl')}</p>
     </div>
   );
 };
@@ -149,6 +152,7 @@ export const ArticleIframe: React.FC<ArticleIframeProps> = ({
   title,
   onLoadStateChange,
 }) => {
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -173,11 +177,11 @@ export const ArticleIframe: React.FC<ArticleIframeProps> = ({
     setError(null);
   }, []);
 
-  // Handle iframe load error
+  // Handle iframe load error. The message is shown in the drawer (ErrorDisplay).
   const handleError = useCallback(() => {
     setIsLoading(false);
-    setError(new Error('Failed to load Wikipedia article'));
-  }, []);
+    setError(new Error(t('drawer.article.loadFailed')));
+  }, [t]);
 
   // Handle retry button click
   const handleRetry = useCallback(() => {

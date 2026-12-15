@@ -62,18 +62,18 @@ describe('TimelineControls', () => {
   });
 
   describe('Expand Button (Requirement 6.2, 6.3)', () => {
-    it('shows "Expand timeline" label when collapsed', () => {
+    it('shows "Expand Timeline" label when collapsed', () => {
       render(<TimelineControls {...defaultProps} isExpanded={false} />);
       
       const expandButton = screen.getByTestId('expand-button');
-      expect(expandButton).toHaveAttribute('aria-label', 'Expand timeline');
+      expect(expandButton).toHaveAttribute('aria-label', 'Expand Timeline');
     });
 
-    it('shows "Collapse timeline" label when expanded', () => {
+    it('shows "Collapse Timeline" label when expanded', () => {
       render(<TimelineControls {...defaultProps} isExpanded={true} />);
       
       const expandButton = screen.getByTestId('expand-button');
-      expect(expandButton).toHaveAttribute('aria-label', 'Collapse timeline');
+      expect(expandButton).toHaveAttribute('aria-label', 'Collapse Timeline');
     });
 
     it('calls onToggleExpand when clicked', () => {
@@ -150,7 +150,7 @@ describe('TimelineControls', () => {
       render(<TimelineControls {...defaultProps} />);
       
       const resetButton = screen.getByTestId('reset-button');
-      expect(resetButton).toHaveAttribute('aria-label', 'Reset timeline view');
+      expect(resetButton).toHaveAttribute('aria-label', 'Reset Timeline View');
     });
   });
 
@@ -169,7 +169,7 @@ describe('TimelineControls', () => {
       render(<TimelineControls {...defaultProps} />);
       
       const searchButton = screen.getByTestId('search-button');
-      expect(searchButton).toHaveAttribute('aria-label', 'Search epics');
+      expect(searchButton).toHaveAttribute('aria-label', 'Search Epics');
     });
 
     it('renders search icon', () => {
@@ -186,18 +186,18 @@ describe('TimelineControls', () => {
   });
 
   describe('Autoplay Button (Requirement 6.7)', () => {
-    it('shows "Start autoplay" label when inactive', () => {
+    it('shows "Start Autoplay" label when inactive', () => {
       render(<TimelineControls {...defaultProps} isAutoplayActive={false} />);
       
       const autoplayButton = screen.getByTestId('autoplay-button');
-      expect(autoplayButton).toHaveAttribute('aria-label', 'Start autoplay');
+      expect(autoplayButton).toHaveAttribute('aria-label', 'Start Autoplay');
     });
 
-    it('shows "Stop autoplay" label when active', () => {
+    it('shows "Stop Autoplay" label when active', () => {
       render(<TimelineControls {...defaultProps} isAutoplayActive={true} />);
       
       const autoplayButton = screen.getByTestId('autoplay-button');
-      expect(autoplayButton).toHaveAttribute('aria-label', 'Stop autoplay');
+      expect(autoplayButton).toHaveAttribute('aria-label', 'Stop Autoplay');
     });
 
     it('calls onAutoplayOpen when clicked', () => {
@@ -244,7 +244,7 @@ describe('TimelineControls', () => {
       
       // Find tooltip by role
       const tooltip = screen.getByRole('tooltip');
-      expect(tooltip).toHaveTextContent('Expand timeline');
+      expect(tooltip).toHaveTextContent('Expand Timeline');
       expect(tooltip.className).toContain('visible');
     });
 
@@ -269,7 +269,7 @@ describe('TimelineControls', () => {
       
       // Find the tooltip associated with search button
       const tooltips = screen.getAllByRole('tooltip');
-      const searchTooltip = tooltips.find(t => t.textContent === 'Search epics');
+      const searchTooltip = tooltips.find(t => t.textContent === 'Search Epics');
       expect(searchTooltip?.className).toContain('visible');
     });
 

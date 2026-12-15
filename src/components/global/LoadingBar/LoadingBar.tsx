@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLoadingStore } from '../../../stores/loadingStore';
 import styles from './LoadingBar.module.css';
 
@@ -16,6 +17,7 @@ export interface LoadingBarProps {
 }
 
 export function LoadingBar({ testId = 'loading-bar' }: LoadingBarProps) {
+  const { t } = useTranslation();
   const { isLoading } = useLoadingStore();
   const [visible, setVisible] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -51,7 +53,7 @@ export function LoadingBar({ testId = 'loading-bar' }: LoadingBarProps) {
     <div
       className={containerClass}
       role="progressbar"
-      aria-label="Loading"
+      aria-label={t('common.loadingBar')}
       aria-busy={isLoading}
       data-testid={testId}
     >

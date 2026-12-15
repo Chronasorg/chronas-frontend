@@ -11,6 +11,7 @@
 import type React from 'react';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { useTimelineStore, fetchEpicCoordinates, getEpicItemClassName } from '../../../stores/timelineStore';
 import type { EpicItem } from '../../../stores/timelineStore';
 import { useUIStore } from '../../../stores/uiStore';
@@ -29,14 +30,6 @@ import styles from './Timeline.module.css';
 import { escapeHtml } from '../../../utils/escapeHtml';
 import { getOwn } from '../../../utils/ownProperty';
 
-/**
- * Timeline groups configuration - matches production MapTimeline.js
- */
-const TIMELINE_GROUPS: TimelineGroup[] = [{
-  id: 1,
-  content: 'Epics',
-  className: 'timelineGroup_epics',
-}];
 
 /**
  * Timeline component props
@@ -115,6 +108,17 @@ export const Timeline: React.FC<TimelineProps> = ({
   const layersDrawerOpen = useNavigationStore((state) => state.drawerOpen);
   const sidebarOpen = useUIStore((state) => state.sidebarOpen);
   const isMobile = useIsMobile();
+  const { t } = useTranslation();
+
+  /**
+   * Timeline groups configuration - matches production MapTimeline.js.
+   * The label of the group is shown at the left edge of the bar.
+   */
+  const timelineGroups = useMemo((): TimelineGroup[] => [{
+    id: 1,
+    content: t('layers.epics'),
+    className: 'timelineGroup_epics',
+  }], [t]);
 
   // Ref for the vis-timeline wrapper
   const timelineRef = useRef<VisTimelineRef>(null);
@@ -522,7 +526,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       aria-hidden={hiddenBehindDrawer || undefined}
       inert={hiddenBehindDrawer}
       role="navigation"
-      aria-label="Timeline navigation"
+      aria-label={t('timeline.navigation')}
     >
       <div className={styles['content']}>
         {/* Century quick-nav bar */}
@@ -548,7 +552,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           ref={timelineRef}
           options={timelineOptions}
           items={timelineItems}
-          groups={TIMELINE_GROUPS}
+          groups={timelineGroups}
           customTimes={customTimes}
           onClick={handleEpicClick}
           onTimelineClick={handleTimelineClick}
@@ -558,7 +562,7 @@ export const Timeline: React.FC<TimelineProps> = ({
         {/* Zoom hint — fades after a few seconds */}
         {showZoomHint && (
           <div className={styles['zoomHint']} aria-hidden="true">
-            scroll to zoom &middot; drag to pan
+            {t('timeline.zoomHint')}
           </div>
         )}
 

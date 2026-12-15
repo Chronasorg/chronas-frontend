@@ -42,6 +42,17 @@ function placeholders(text: unknown): string[] {
     : [];
 }
 
+/**
+ * The tags of a text, sorted: `<highlight>`, `</highlight>`. <Trans> puts a
+ * component where the text has such a tag, so a text without it loses the
+ * link or the highlight, and a misspelled one shows the tag itself.
+ */
+function tags(text: unknown): string[] {
+  return typeof text === 'string'
+    ? [...text.matchAll(/<\/?[A-Za-z][^>]*>/g)].map((m) => m[0]).sort()
+    : [];
+}
+
 const english = flatten(en);
 const codes = [...locales.keys()].filter((code) => code !== 'en').sort();
 
@@ -78,5 +89,26 @@ describe('language files', () => {
     );
 
     expect(different).toEqual([]);
+  });
+
+  it.each(codes)('%s keeps the <Trans> tags of the English text', (code) => {
+    const texts = flatten(locales.get(code));
+    const different = Object.keys(english).filter(
+      (key) => tags(texts[key]).join() !== tags(english[key]).join()
+    );
+
+    expect(different).toEqual([]);
+  });
+
+  it('has tags only in the texts that <Trans> shows', () => {
+    const tagged = Object.keys(english).filter((key) => tags(english[key]).length > 0);
+
+    expect(tagged.sort()).toEqual([
+      'banner.message',
+      'info.translations',
+      'info.welcomeContact',
+      'info.welcomeIntro',
+      'info.welcomeTutorial',
+    ]);
   });
 });

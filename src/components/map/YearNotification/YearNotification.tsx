@@ -9,6 +9,7 @@
 
 import type React from 'react';
 import { useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './YearNotification.module.css';
 import { formatYearWithEra } from './YearNotification.utils';
 
@@ -50,6 +51,9 @@ export const YearNotification: React.FC<YearNotificationProps> = ({
   onHide,
   className,
 }) => {
+  // formatYearWithEra takes the era from the language files; the hook renders
+  // the notification again when the language changes.
+  useTranslation();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Clear timer on unmount

@@ -261,7 +261,7 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
       className={`${drawerClass} ${isOpen ? openClass : closedClass} ${isDragging ? draggingClass : ''} ${sheetExpanded ? styles['sheetExpanded'] ?? '' : ''}`}
       style={isOpen ? { width: drawerWidth } : undefined}
       role="complementary"
-      aria-label="Content details panel"
+      aria-label={t('drawer.detailsPanel')}
       aria-hidden={!isOpen}
     >
       {/* Drag handle for resizing (US-3.2) */}
@@ -272,7 +272,7 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
           data-testid="right-drawer-drag-handle"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize panel"
+          aria-label={t('drawer.resizePanel')}
         />
       )}
       {/* Bottom-sheet grab bar (shown on phones only) */}
@@ -345,13 +345,13 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
                   return (
                     <ArticleIframe
                       url={content.wikiUrl}
-                      title={`Wikipedia article for ${content.provinceName}`}
+                      title={t('drawer.wikiArticleFor', { name: content.provinceName })}
                     />
                   );
                 }
                 return (
                   <div className={placeholderClass}>
-                    <p>Province: {content.provinceName}</p>
+                    <p>{t('drawer.province', { name: content.provinceName })}</p>
                     <p className={placeholderNoteClass}>
                       {t('drawer.provinceDataNotAvailable', 'Province data not available for this selection.')}
                     </p>
@@ -366,7 +366,7 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
               {content.type === 'epic' && (
                 <ArticleIframe
                   url={content.wikiUrl}
-                  title={`Wikipedia article: ${content.epicName}`}
+                  title={t('drawer.wikiArticleEpic', { name: content.epicName })}
                 />
               )}
             </div>

@@ -8,6 +8,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import styles from './YearMarkerLabel.module.css';
 
 export interface YearMarkerLabelProps {
@@ -30,6 +31,7 @@ export const YearMarkerLabel: React.FC<YearMarkerLabelProps> = ({
   suggestedYear,
   onYearClick,
 }) => {
+  const { t } = useTranslation();
   const [markerElement, setMarkerElement] = useState<HTMLElement | null>(null);
   const [showSuggested, setShowSuggested] = useState(false);
 
@@ -85,7 +87,7 @@ export const YearMarkerLabel: React.FC<YearMarkerLabelProps> = ({
     <button
       className={styles['yearLabel']}
       onClick={handleClick}
-      title="Click to select exact year"
+      title={t('timeline.selectExactYear')}
       type="button"
     >
       {/* Suggested year indicator (shows on hover) */}

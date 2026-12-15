@@ -16,7 +16,16 @@
     "logout": "Выйти",
     "community": "Форум сообщества",
     "account": "Управление аккаунтом",
-    "support": "Поддержать Chronas"
+    "support": "Поддержать Chronas",
+    "mainNavigation": "Главная навигация",
+    "primaryNavigation": "Основная навигация",
+    "secondaryNavigation": "Дополнительная навигация",
+    "openSidebar": "Открыть боковую панель",
+    "closeSidebar": "Закрыть боковую панель",
+    "menuDrawer": "Панель меню",
+    "closeDrawer": "Закрыть панель",
+    "logo": "Chronas - Перейти на страницу с информацией",
+    "collectionsSoon": "Здесь появятся ваши сохранённые коллекции и закладки. Эта функция станет доступна в ближайшее время, в ходе миграции."
   },
   "search": {
     "placeholder": "Поиск мест, городов, регионов…",
@@ -51,7 +60,22 @@
     "religion": "Религия",
     "religionGeneral": "Вера",
     "capital": "Столица",
-    "population": "Население"
+    "population": "Население",
+    "unknownEntity": "Неизвестно",
+    "provinceInfo": "Сведения об области {{name}}",
+    "webglTitle": "WebGL не поддерживается",
+    "webglMessage": "Ваш браузер не поддерживает WebGL, который нужен для интерактивной карты.",
+    "webglHint": "Попробуйте современный браузер, например Chrome, Firefox или Edge.",
+    "errorTitle": "Ошибка загрузки данных",
+    "errorNetwork": "Не удалось подключиться к серверу. Проверьте подключение к интернету и повторите попытку.",
+    "errorTimeout": "Время ожидания запроса истекло. Повторите попытку.",
+    "errorNotFound": "Запрошенные данные не найдены. Возможно, для этого года нет исторических данных.",
+    "errorServer": "Произошла ошибка сервера. Повторите попытку позже.",
+    "errorUnexpected": "Произошла непредвиденная ошибка. Повторите попытку.",
+    "retrying": "Повторная попытка...",
+    "dismiss": "Скрыть",
+    "noDataTitle": "Нет данных",
+    "noDataText": "Для {{year}} года нет исторических данных."
   },
   "layers": {
     "title": "Слои",
@@ -86,7 +110,13 @@
       "religious": "Религиозный деятель",
       "athlete": "Спортсмен",
       "unclassified": "Не классифицировано",
-      "unknown": "Неизвестно"
+      "unknown": "Неизвестно",
+      "person": "Личность",
+      "scholar": "Учёный",
+      "artwork": "Произведение искусства",
+      "event": "Событие",
+      "organization": "Организация",
+      "architecture": "Архитектура"
     },
     "basemapTypes": {
       "topographic": "Топографическая",
@@ -107,7 +137,20 @@
       "culture": "Культура",
       "people": "Люди",
       "other": "Прочее"
-    }
+    },
+    "uncheckAllMarkers": "Снять выбор со всех типов меток",
+    "checkAllMarkers": "Выбрать все типы меток",
+    "uncheckAllEpics": "Снять выбор со всех типов эпопей",
+    "checkAllEpics": "Выбрать все типы эпопей",
+    "collapsePanel": "Свернуть панель слоёв",
+    "showProvinceBorders": "Показывать границы областей",
+    "lockSelection": "Связать выбор территории и подписи",
+    "unlockSelection": "Разделить выбор территории и подписи",
+    "toggleControls": "Выбор слоёв для отображения карты",
+    "areaDescription": "Выберите параметр, по которому раскрашиваются территории на карте",
+    "labelDescription": "Выберите параметр для подписей на карте",
+    "dimensionSelection": "Выбор параметра слоёв",
+    "dimension": "Параметр"
   },
   "settings": {
     "title": "Настройка",
@@ -153,7 +196,48 @@
     "stepSize": "Шаг в годах",
     "delay": "Задержка в секундах",
     "repeat": "Повторять",
-    "startSlideshow": "ЗАПУСТИТЬ СЛАЙДШОУ"
+    "startSlideshow": "ЗАПУСТИТЬ СЛАЙДШОУ",
+    "navigation": "Навигация по хронологии",
+    "controls": "Управление хронологией",
+    "zoomHint": "прокрутка — масштаб · перетаскивание — сдвиг",
+    "selectExactYear": "Нажмите, чтобы выбрать точный год",
+    "centuryNav": "Быстрый переход по векам",
+    "jumpToYear": "Перейти к году {{year}}",
+    "eras": {
+      "ancient": "Древний мир",
+      "classical": "Античность",
+      "earlyMedieval": "Раннее Средневековье",
+      "highMedieval": "Высокое Средневековье",
+      "lateMedieval": "Позднее Средневековье",
+      "renaissance": "Возрождение",
+      "modern": "Новое время"
+    },
+    "autoplayConfig": "Настройки автовоспроизведения",
+    "closeAutoplayMenu": "Закрыть меню автовоспроизведения",
+    "direction": "Направление",
+    "playbackDirection": "Направление воспроизведения",
+    "forward": "Вперёд",
+    "reverse": "Назад",
+    "speed": "Скорость",
+    "playbackSpeed": "Скорость воспроизведения",
+    "startSlideshowLabel": "Запустить слайдшоу",
+    "epicSearch": {
+      "placeholder": "Поиск эпопей...",
+      "label": "Поиск эпопей",
+      "results": "Результаты поиска",
+      "noResults": "Эпопеи по запросу «{{query}}» не найдены",
+      "showingFirst": "Показаны первые результаты: {{number}}",
+      "oneResult": "1 результат",
+      "resultCount": "Результатов: {{number}}"
+    },
+    "yearDialog": {
+      "label": "Окно поиска года",
+      "close": "Закрыть окно",
+      "enterYear": "Введите год",
+      "submit": "Перейти к году",
+      "invalid": "Введите правильный год",
+      "validRange": "Допустимый диапазон: от {{min}} до {{max}}"
+    }
   },
   "drawer": {
     "noContent": "Содержимое не выбрано",
@@ -164,6 +248,26 @@
     "contentUnavailable": "Не удалось показать это содержимое.",
     "tabs": {
       "summary": "Сводка"
+    },
+    "detailsPanel": "Панель с подробностями",
+    "resizePanel": "Изменить размер панели",
+    "province": "Область: {{name}}",
+    "provinceTabs": "Вкладки со сведениями об области",
+    "entityDetails": "Подробности: {{label}}",
+    "markerDetails": "Сведения о метке",
+    "markerType": "Тип:",
+    "markerYear": "Год:",
+    "markerDescription": "Описание:",
+    "wikiArticle": "Статья в Wikipedia",
+    "wikiArticleFor": "Статья в Wikipedia: {{name}}",
+    "wikiArticleEpic": "Статья в Wikipedia: {{name}}",
+    "article": {
+      "loading": "Загрузка статьи...",
+      "loadFailed": "Не удалось загрузить статью из Wikipedia",
+      "loadFailedShort": "Не удалось загрузить статью",
+      "retryLabel": "Загрузить статью ещё раз",
+      "none": "Статьи в Wikipedia нет",
+      "invalidUrl": "Неверный адрес статьи. Поддерживаются только статьи Wikipedia."
     }
   },
   "common": {
@@ -175,7 +279,11 @@
     "delete": "Удалить",
     "back": "Назад",
     "ad": "н.э.",
-    "bc": "до н.э."
+    "bc": "до н.э.",
+    "retry": "Повторить",
+    "loadingBar": "Загрузка",
+    "yearBce": "{{year}} до н.э.",
+    "yearCe": "{{year}} н.э."
   },
   "support": {
     "title": "Поддержать Chronas",
@@ -196,6 +304,45 @@
   "errors": {
     "appTitle": "Что-то пошло не так",
     "appMessage": "Chronas не смог показать эту страницу. Обычно помогает перезагрузка.",
-    "reload": "Перезагрузить"
+    "reload": "Перезагрузить",
+    "mapMessage": "Не удалось загрузить карту. Возможно, это временная неполадка.",
+    "unexpected": "Произошла непредвиденная ошибка.",
+    "tryAgain": "Повторить",
+    "refreshPage": "Обновить страницу"
+  },
+  "banner": {
+    "message": "<optional>Добро пожаловать в Chronas! </optional>Нашли ошибку<optional> или есть идея</optional>?",
+    "link": "Напишите нам на GitHub",
+    "dismiss": "Закрыть уведомление"
+  },
+  "info": {
+    "label": "Информация",
+    "tabsLabel": "Вкладки с информацией",
+    "tabs": {
+      "welcome": "Приветствие",
+      "howto": "Инструкция",
+      "contact": "Контакты"
+    },
+    "welcomeTitle": "Добро пожаловать в Chronas",
+    "welcomeIntro": "Chronas — это приложение с историческими картами, в котором более <highlight>50 миллионов точек данных</highlight>; пользователи могут их проверять и дополнять (как в Wikipedia).",
+    "welcomeTutorial": "Прежде чем начать, посмотрите короткое <tutorial>обучающее видео</tutorial> в разделе «Инструкция».",
+    "welcomeContact": "Если у вас есть вопросы или замечания, воспользуйтесь страницей <contact>Контакты</contact>.",
+    "followTwitter": "Подписывайтесь на нас в Twitter",
+    "followFacebook": "Подписывайтесь на нас в Facebook",
+    "howToUseTitle": "Как пользоваться: примерно за 5 минут",
+    "howToUseVideo": "Chronas - Как пользоваться",
+    "howToEditTitle": "Как редактировать данные: примерно за 6 минут (комментарий на английском)",
+    "howToEditVideo": "Chronas - Как редактировать данные",
+    "githubTitle": "Оставьте отзыв на GitHub",
+    "githubText": "Сообщайте об ошибках, предлагайте функции или участвуйте в разработке Chronas.",
+    "githubButton": "Открыть GitHub",
+    "developers": "Разработчики",
+    "roles": {
+      "founder": "Основатель, фронтенд- и бэкенд-разработка",
+      "coFounder": "Сооснователь и технический руководитель"
+    },
+    "emailDeveloper": "Написать письмо: {{name}}",
+    "translations": "Переводы: <profile>Ilya Vorontsov</profile> (русский), Michel Gansmann (французский), Yáser I. Mejías (испанский), Dietmar Aumann (немецкий) и Peiqi Shen (китайский)",
+    "emailHint": "Напишите нам по электронной почте: наведите курсор на значок почты рядом с разработчиком, чтобы увидеть адрес."
   }
 }
