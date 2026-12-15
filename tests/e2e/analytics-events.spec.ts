@@ -71,7 +71,7 @@ async function openApp(page: Page, url = '/#/?year=1000'): Promise<void> {
  */
 async function findMapPoint(
   page: Page,
-  kind: 'province' | 'marker'
+  kind: 'province' | 'marker' | 'label'
 ): Promise<{ x: number; y: number } | null> {
   return page.evaluate((wanted) => {
     const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
@@ -91,6 +91,21 @@ async function findMapPoint(
       return null;
     }
 
+    if (wanted === 'label') {
+      // The name of an empire, written across its territory. A finer grid than
+      // for provinces: a label is a narrow strip.
+      const labels = ['area-labels-layer', 'area-labels-points'];
+      for (let fx = 0.25; fx <= 0.75; fx += 0.02) {
+        for (let fy = 0.2; fy <= 0.6; fy += 0.02) {
+          const x = rect.width * fx;
+          const y = rect.height * fy;
+          const top = map.queryRenderedFeatures([x, y])[0]?.layer.id;
+          if (top !== undefined && labels.includes(top)) return toPage(x, y);
+        }
+      }
+      return null;
+    }
+
     for (let fx = 0.3; fx <= 0.7; fx += 0.05) {
       for (let fy = 0.25; fy <= 0.6; fy += 0.05) {
         const x = rect.width * fx;
@@ -103,6 +118,31 @@ async function findMapPoint(
     }
     return null;
   }, kind);
+}
+
+/**
+ * The markers arrive after the provinces, and the map draws them again when a
+ * second response replaces them. A point picked before that can have a marker
+ * on it at the click, and a marker can be gone for a moment. Wait until the
+ * same number of markers was drawn three looks in a row.
+ */
+async function waitForSettledMarkers(page: Page): Promise<void> {
+  let previous = -1;
+  let unchanged = 0;
+  await expect
+    .poll(
+      async () => {
+        const count = await page.evaluate(() => {
+          const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
+          return map?.queryRenderedFeatures(undefined, { layers: ['markers-layer'] }).length ?? 0;
+        });
+        unchanged = count > 0 && count === previous ? unchanged + 1 : 0;
+        previous = count;
+        return unchanged;
+      },
+      { timeout: 30_000, intervals: [400] }
+    )
+    .toBeGreaterThanOrEqual(2);
 }
 
 /** Every parameter of select_area, sorted: a misspelled or extra name fails the test. */
@@ -244,6 +284,7 @@ test.describe('Analytics events', () => {
 
   test('select_area for a click on a province', async ({ page }) => {
     await openApp(page);
+    await waitForSettledMarkers(page);
 
     await expect.poll(() => findMapPoint(page, 'province'), { timeout: 30_000 }).not.toBeNull();
     const point = await findMapPoint(page, 'province');
@@ -262,8 +303,31 @@ test.describe('Analytics events', () => {
     expect(String(selections[0]?.params['area_id'])).not.toBe('');
   });
 
+  test('select_area for a click on the label of an empire', async ({ page }) => {
+    await openApp(page);
+    await waitForSettledMarkers(page);
+
+    await expect.poll(() => findMapPoint(page, 'label'), { timeout: 30_000 }).not.toBeNull();
+    const point = await findMapPoint(page, 'label');
+    await page.mouse.click(point?.x ?? 0, point?.y ?? 0);
+    await expect(page.getByTestId('right-drawer-title')).toBeVisible();
+
+    // The label stands for the whole empire, not for the province under it
+    const selections = await trackedEvents(page, 'select_area');
+    expect(selections).toHaveLength(1);
+    expect(selections[0]?.params).toMatchObject({
+      area_type: 'entity',
+      dimension: 'ruler',
+      method: 'label',
+      year: 1000,
+    });
+    expect(Object.keys(selections[0]?.params ?? {}).sort()).toEqual(SELECT_AREA_PARAMS);
+    expect(String(selections[0]?.params['area_id'])).not.toBe('');
+  });
+
   test('select_marker for a click on a marker', async ({ page }) => {
     await openApp(page);
+    await waitForSettledMarkers(page);
 
     await expect.poll(() => findMapPoint(page, 'marker'), { timeout: 30_000 }).not.toBeNull();
     const point = await findMapPoint(page, 'marker');
