@@ -3,8 +3,80 @@ import i18n, {
   getBrowserLocale,
   getInitialLocale,
   getSubdomainLocale,
+  i18nReady,
   SUPPORTED_LANGUAGES,
 } from './i18n';
+
+/**
+ * Must stay the first block of this file: it needs the state in which no
+ * language but English was used yet, and the tests below load the others.
+ */
+describe('languages load on demand', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('starts with English only', async () => {
+    await i18nReady;
+
+    expect(i18n.language).toBe('en');
+    expect(i18n.hasResourceBundle('en', 'translation')).toBe(true);
+    for (const { code } of SUPPORTED_LANGUAGES) {
+      if (code !== 'en') {
+        expect(i18n.hasResourceBundle(code, 'translation'), code).toBe(false);
+      }
+    }
+  });
+
+  it('keeps the language until the file of the new one is there, then changes', async () => {
+    const changed = i18n.changeLanguage('de');
+
+    // Still English: the texts of the old language stay on the page meanwhile
+    expect(i18n.language).toBe('en');
+    expect(i18n.t('app.title')).toBe('Chronas - Interactive Historical Map');
+
+    await changed;
+
+    expect(i18n.language).toBe('de');
+    expect(i18n.hasResourceBundle('de', 'translation')).toBe(true);
+    expect(i18n.t('app.title')).toBe('Chronas - Interaktive Geschichtskarte');
+    // Only the language that was asked for
+    expect(i18n.hasResourceBundle('fr', 'translation')).toBe(false);
+  });
+
+  it('shows English, with <html lang="en">, for a language whose file does not load', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await i18n.changeLanguage('xx');
+
+    expect(consoleError).toHaveBeenCalledWith('[i18n] The language file for "xx" did not load');
+    expect(i18n.t('app.title')).toBe('Chronas - Interactive Historical Map');
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.title).toBe('Chronas - Interactive Historical Map');
+    consoleError.mockRestore();
+  });
+
+  it('names the language of the texts in <html lang> for a code with a region', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // The app passes two-letter codes only; i18next looks for `de-DE`, then `de`
+    await i18n.changeLanguage('de-DE');
+
+    expect(i18n.t('app.title')).toBe('Chronas - Interaktive Geschichtskarte');
+    expect(document.documentElement.lang).toBe('de');
+    consoleError.mockRestore();
+  });
+
+  it('does not take a file name from a language code', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await i18n.changeLanguage('../locales/de');
+
+    expect(i18n.hasResourceBundle('../locales/de', 'translation')).toBe(false);
+    expect(i18n.t('app.title')).toBe('Chronas - Interactive Historical Map');
+    consoleError.mockRestore();
+  });
+});
 
 describe('getSubdomainLocale', () => {
   const originalLocation = window.location;
