@@ -38,7 +38,8 @@
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  color: #9a948a;
+  /* 3.3:1 on the darkest part of the rail (#efeae0): an icon-only link needs 3:1 */
+  color: #847e73;
   text-decoration: none;
   transition:
     background-color 180ms ease,
@@ -64,8 +65,9 @@
 }
 
 .link:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(173, 135, 27, 0.45);
+  /* A real outline (kept in forced-colors mode), dark gold for 4:1 on the rail */
+  outline: 2px solid #8a6a1f;
+  outline-offset: 1px;
 }
 
 @media (max-width: 767px) {
@@ -89,6 +91,9 @@
 [data-theme='dark'] .link {
   color: #8f897d;
 }
+[data-theme='dark'] .link:focus-visible {
+  outline-color: #d4a93a;
+}
 [data-theme='dark'] .link[data-network='instagram'] {
   --brand: #f06ba8;
 }
@@ -105,4 +110,7 @@
 }
 [data-theme='luther'] .link[data-network] {
   --brand: #fff3d3;
+}
+[data-theme='luther'] .link:focus-visible {
+  outline-color: #fff3d3;
 }

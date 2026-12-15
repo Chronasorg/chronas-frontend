@@ -84,6 +84,27 @@ export function Tooltip({
     setAnchor(null);
   }, []);
 
+  // A fixed tooltip doesn't follow its trigger: hide it when anything scrolls
+  // (the rail itself), the window resizes, a pointer goes down elsewhere (a tap
+  // that closes the phone rail) or Escape is pressed (WCAG 1.4.13).
+  const isShown = anchor !== null;
+  useEffect(() => {
+    if (!isShown) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') hideTooltip();
+    };
+    window.addEventListener('scroll', hideTooltip, true);
+    window.addEventListener('resize', hideTooltip);
+    window.addEventListener('pointerdown', hideTooltip, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('scroll', hideTooltip, true);
+      window.removeEventListener('resize', hideTooltip);
+      window.removeEventListener('pointerdown', hideTooltip, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isShown, hideTooltip]);
+
   useEffect(
     () => () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);

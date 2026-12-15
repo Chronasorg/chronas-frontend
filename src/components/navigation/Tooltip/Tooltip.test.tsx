@@ -247,3 +247,52 @@ describe('Tooltip', () => {
     });
   });
 });
+
+describe('Tooltip hides when its fixed position goes stale', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const showTooltip = () => {
+    render(
+      <Tooltip content="Stale tooltip" delay={0} testId="stale">
+        <button type="button">Trigger</button>
+      </Tooltip>
+    );
+    fireEvent.mouseEnter(screen.getByTestId('stale'));
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+  };
+
+  it('is portalled to the body', () => {
+    showTooltip();
+    expect(screen.getByRole('tooltip').parentElement).toBe(document.body);
+  });
+
+  it.each([
+    ['Escape', () => fireEvent.keyDown(window, { key: 'Escape' })],
+    ['a scroll', () => fireEvent.scroll(document.body)],
+    ['a resize', () => fireEvent(window, new Event('resize'))],
+    ['a pointer down', () => fireEvent.pointerDown(document.body)],
+  ])('hides on %s', (_name, trigger) => {
+    showTooltip();
+    act(() => {
+      trigger();
+    });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('stays on other keys', () => {
+    showTooltip();
+    act(() => {
+      fireEvent.keyDown(window, { key: 'a' });
+    });
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+  });
+});

@@ -256,10 +256,11 @@
     color 160ms ease;
 }
 
-/* Brand colors darkened where needed for 4.5:1 contrast on the white dialog */
+/* Brand colors, darkened where needed for 4.5:1 on the white dialog
+ * (Instagram 5.1:1, Facebook 5.4:1, Twitter 5.2:1) */
 .socialLink[data-network='instagram'] { --brand: #c13584; }
-.socialLink[data-network='facebook'] { --brand: #1877f2; }
-.socialLink[data-network='twitter'] { --brand: #1a8cd8; }
+.socialLink[data-network='facebook'] { --brand: #1565d8; }
+.socialLink[data-network='twitter'] { --brand: #0f6fb8; }
 
 .socialLink:hover {
   background-color: color-mix(in srgb, var(--brand) 9%, transparent);
