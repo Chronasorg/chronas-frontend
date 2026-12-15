@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - Interaktive Geschichtskarte"
+  },
   "nav": {
     "layers": "Ebenen",
     "discover": "Entdecken",

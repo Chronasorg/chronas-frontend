@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - Etkileşimli Tarih Haritası"
+  },
   "nav": {
     "layers": "Katmanlar",
     "discover": "Keşfet",

@@ -314,7 +314,6 @@ describe('uiStore', () => {
         
         // Should include state properties
         expect(persisted).toHaveProperty('theme');
-        expect(persisted).toHaveProperty('locale');
         expect(persisted).toHaveProperty('sidebarOpen');
         expect(persisted).toHaveProperty('isFullscreen');
         expect(persisted).toHaveProperty('bannerVisible');
@@ -325,6 +324,127 @@ describe('uiStore', () => {
         expect(persisted).not.toHaveProperty('toggleSidebar');
         expect(persisted).not.toHaveProperty('setFullscreen');
       }
+    });
+  });
+
+  describe('language persistence', () => {
+    /** The preferences as the persist middleware wrote them to localStorage. */
+    function storedState(): Record<string, unknown> {
+      const raw = localStorage.getItem(UI_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as { state: Record<string, unknown> }).state : {};
+    }
+
+    it('does not store a language the visitor did not pick', () => {
+      // A detected language (browser, legacy link): in the store, but not a choice
+      useUIStore.setState({ locale: 'de', localeChosen: false });
+      useUIStore.getState().setTheme('dark');
+
+      expect(storedState()).toHaveProperty('theme', 'dark');
+      expect(storedState()).not.toHaveProperty('locale');
+    });
+
+    it('stores the language picked in Settings', () => {
+      useUIStore.getState().setLocale('fr');
+
+      expect(useUIStore.getState().localeChosen).toBe(true);
+      expect(storedState()).toHaveProperty('locale', 'fr');
+    });
+
+    it('keeps storing the picked language when other preferences change', () => {
+      useUIStore.getState().setLocale('fr');
+      useUIStore.getState().setTheme('dark');
+      useUIStore.getState().toggleBanner();
+
+      expect(storedState()).toHaveProperty('locale', 'fr');
+    });
+
+    it('restores a stored language as the visitor\'s choice', async () => {
+      localStorage.setItem(
+        UI_STORAGE_KEY,
+        JSON.stringify({ state: { theme: 'light', locale: 'es' }, version: 2 })
+      );
+
+      await useUIStore.persist.rehydrate();
+
+      expect(useUIStore.getState().locale).toBe('es');
+      expect(useUIStore.getState().localeChosen).toBe(true);
+    });
+
+    it('keeps a language stored by an older version, also the default English', async () => {
+      // Until 2026-12 every visit stored a locale; it cannot be told from a choice
+      useUIStore.setState({ locale: 'de', localeChosen: false });
+      localStorage.setItem(
+        UI_STORAGE_KEY,
+        JSON.stringify({
+          state: { theme: 'light', locale: 'en', sidebarOpen: true, detailLevel: 'high' },
+          version: 2,
+        })
+      );
+
+      await useUIStore.persist.rehydrate();
+
+      expect(useUIStore.getState().locale).toBe('en');
+      expect(useUIStore.getState().localeChosen).toBe(true);
+      useUIStore.getState().setTheme('dark');
+      expect(storedState()).toHaveProperty('locale', 'en');
+    });
+
+    it('keeps the detected language when the stored preferences have no locale', async () => {
+      useUIStore.setState({ locale: 'de', localeChosen: false });
+      localStorage.setItem(
+        UI_STORAGE_KEY,
+        JSON.stringify({ state: { theme: 'dark', detailLevel: 'low' }, version: 2 })
+      );
+
+      await useUIStore.persist.rehydrate();
+
+      expect(useUIStore.getState().theme).toBe('dark');
+      expect(useUIStore.getState().locale).toBe('de');
+      expect(useUIStore.getState().localeChosen).toBe(false);
+    });
+
+    it('falls back to the detected language when the stored locale is invalid', async () => {
+      localStorage.setItem(
+        UI_STORAGE_KEY,
+        JSON.stringify({ state: { theme: 'light', locale: '' }, version: 2 })
+      );
+
+      await useUIStore.persist.rehydrate();
+
+      // jsdom and tests/setup.ts: an English browser
+      expect(useUIStore.getState().locale).toBe('en');
+      expect(useUIStore.getState().localeChosen).toBe(false);
+    });
+
+    it('does not take a stored code the app does not have as a choice', async () => {
+      useUIStore.setState({ locale: 'de', localeChosen: false });
+      localStorage.setItem(
+        UI_STORAGE_KEY,
+        JSON.stringify({ state: { theme: 'dark', locale: 'xx' }, version: 2 })
+      );
+
+      await useUIStore.persist.rehydrate();
+
+      // The rest of the stored preferences is used, the language is not
+      expect(useUIStore.getState().theme).toBe('dark');
+      expect(useUIStore.getState().locale).toBe('de');
+      expect(useUIStore.getState().localeChosen).toBe(false);
+
+      // ...and it is not written back as a choice
+      useUIStore.getState().toggleSidebar();
+      const stored = JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? '{}') as {
+        state?: { locale?: string };
+      };
+      expect(stored.state?.locale).toBeUndefined();
+    });
+
+    it('ignores setLocale with a code the app does not have', () => {
+      useUIStore.setState({ locale: 'de', localeChosen: false });
+
+      useUIStore.getState().setLocale('xx');
+
+      expect(useUIStore.getState().locale).toBe('de');
+      expect(useUIStore.getState().localeChosen).toBe(false);
     });
   });
 
@@ -347,11 +467,18 @@ describe('uiStore', () => {
     });
 
     describe('isValidLocale', () => {
-      it('should return true for valid locales', () => {
+      it('should return true for the languages the app has', () => {
         expect(isValidLocale('en')).toBe(true);
         expect(isValidLocale('de')).toBe(true);
-        expect(isValidLocale('fr-FR')).toBe(true);
-        expect(isValidLocale('zh-Hans')).toBe(true);
+        expect(isValidLocale('zh')).toBe(true);
+        expect(isValidLocale('ar')).toBe(true);
+      });
+
+      it('should return false for codes the app does not have', () => {
+        expect(isValidLocale('xx')).toBe(false);
+        expect(isValidLocale('fr-FR')).toBe(false);
+        expect(isValidLocale('zh-Hans')).toBe(false);
+        expect(isValidLocale('id')).toBe(false);
       });
 
       it('should return false for invalid locales', () => {

@@ -99,7 +99,11 @@ Google Analytics is loaded only when `VITE_GA_MEASUREMENT_ID` is set (`googleAna
 
 i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore. Every file under `src/i18n/locales/` has the keys of `en.json`, so a new text goes into all 18 files; `src/i18n/locales.test.ts` fails for a missing, extra or empty one (i18next would show the English text without an error).
 
-**Subdomain locale detection:** When the app loads on a language subdomain (e.g. `de.chronas.org`), `getSubdomainLocale()` in `src/i18n/i18n.ts` parses the hostname and sets the initial locale automatically. Subdomain locale takes precedence over the localStorage-persisted preference. Supported codes are validated against `SUPPORTED_LANGUAGES`.
+**Start language:** `getInitialLocale()` in `src/i18n/i18n.ts` takes, in this order: the language subdomain (`de.chronas.org`, `getSubdomainLocale()`), the language the visitor picked in Settings, the `locale` of a legacy link (not `en`, which the legacy app wrote into every link), the first of `navigator.languages` the app supports (`pt-BR` → `pt`), English. Arabic is not taken from the browser (`NOT_DETECTED`): the layout is left-to-right only, so it stays a choice in Settings, on `ar.chronas.org` or in a legacy link. Codes are validated against `SUPPORTED_LANGUAGES`, also a stored one: a code the app does not have is not used and not kept as a choice. `uiStore` starts with the same value (`initialLocale`) and stores a locale only once `setLocale()` was called (`localeChosen`), so a detected language is detected again on the next visit and never replaces a choice.
+
+**Document language and title:** on every language change `i18n.ts` sets `<html lang>` and `document.title` (`app.title` in each file under `src/i18n/locales/`). `index.html` has the English values until then.
+
+**Tests and the browser language:** `tests/setup.ts` pins `navigator.languages` to English and both Playwright configs set `locale: 'en-US'`, so the suites do not depend on the machine's language. The Playwright MCP browser is not pinned: on a non-English machine the app opens in that language.
 
 ### Input checks
 

@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - Bản đồ lịch sử tương tác"
+  },
   "nav": {
     "layers": "Lớp",
     "discover": "Khám phá",

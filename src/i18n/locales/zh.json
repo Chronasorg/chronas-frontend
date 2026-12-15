@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - 交互式历史地图"
+  },
   "nav": {
     "layers": "图层",
     "discover": "发现",

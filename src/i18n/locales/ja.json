@@ -1,4 +1,7 @@
 {
+  "app": {
+    "title": "Chronas - インタラクティブ歴史地図"
+  },
   "nav": {
     "layers": "レイヤー",
     "discover": "発見",

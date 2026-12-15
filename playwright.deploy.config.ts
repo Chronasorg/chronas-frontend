@@ -23,6 +23,8 @@ export default defineConfig({
   timeout: 60000,
   use: {
     baseURL: process.env['BASE_URL'] ?? 'https://chronas.org',
+    // The app starts in the browser's language; the spec expects English texts.
+    locale: 'en-US',
     // A failed run in deploy-prod.yml uploads both (playwright-report/, test-results/).
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
