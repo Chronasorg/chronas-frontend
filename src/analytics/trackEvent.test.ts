@@ -4,6 +4,7 @@ import {
   cancelBundledEvent,
   flushBundledEvents,
   hasBundledEvent,
+  RESERVED_PARAMS,
   trackEvent,
   trackEventBundled,
 } from './trackEvent';
@@ -46,9 +47,32 @@ describe('trackEvent', () => {
     const gtag = vi.fn();
     window.gtag = gtag;
 
-    trackEvent('layer_change', { layer: 'basemap', value: undefined });
+    trackEvent('layer_change', { layer: 'basemap', layer_value: undefined });
 
     expect(gtag).toHaveBeenCalledWith('event', 'layer_change', { layer: 'basemap' });
+  });
+
+  it.each(RESERVED_PARAMS)('leaves out %s, which Google Analytics reads for itself', (name) => {
+    const gtag = vi.fn();
+    window.gtag = gtag;
+
+    // The type refuses these names only when they are written out; a computed key gets past it.
+    trackEvent('select_area', { area_id: 'Athens', [name]: 'map' });
+
+    expect(gtag).toHaveBeenCalledWith('event', 'select_area', { area_id: 'Athens' });
+  });
+
+  it('does not accept a reserved name at compile time', () => {
+    window.gtag = vi.fn();
+
+    // @ts-expect-error `source` would be read as the visit's traffic source
+    trackEvent('select_area', { source: 'map' });
+    // @ts-expect-error `language` would replace the browser language of the event
+    trackEvent('language_change', { language: 'de' });
+
+    trackEvent('select_area', { method: 'map' });
+    trackEvent('language_change', { new_language: 'de', previous_language: 'en' });
+    expect(window.gtag).toHaveBeenCalledTimes(4);
   });
 
   it('cuts string parameters at 100 characters', () => {
@@ -123,7 +147,7 @@ describe('trackEventBundled', () => {
 
   it('bundles per key, so different actions do not replace each other', () => {
     trackEventBundled('year_change', { year: 1500 });
-    trackEventBundled('layer_change', { layer: 'marker_limit', value: 300 }, 'marker_limit');
+    trackEventBundled('layer_change', { layer: 'marker_limit', layer_value: 300 }, 'marker_limit');
     vi.advanceTimersByTime(BUNDLE_DELAY_MS);
 
     expect(gtag.mock.calls.map((call) => call[1])).toEqual(['year_change', 'layer_change']);

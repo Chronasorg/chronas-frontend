@@ -10,6 +10,8 @@
  *   years, counts and setting values are fine.
  * - Parameter values are short strings, numbers or booleans. GA4 cuts string
  *   values at 100 characters.
+ * - No parameter may have a name of RESERVED_PARAMS: Google Analytics gives
+ *   those a meaning of its own.
  *
  * Without Google Analytics (`window.gtag` is only defined when
  * VITE_GA_MEASUREMENT_ID is set, see googleAnalytics.ts) the call does nothing.
@@ -29,7 +31,55 @@ export type AnalyticsEvent =
   | 'patreon_click'
   | 'exception';
 
-export type AnalyticsParams = Record<string, string | number | boolean | undefined>;
+/**
+ * Parameter names that do not arrive as the event's own parameter.
+ *
+ * - Google Analytics reads `source`, `medium`, `campaign`, `term`, `content`
+ *   and `gclid` as where the visit came from. `select_area` once sent
+ *   `source: 'map'`, and the reports showed sessions that came from "map".
+ *   (`source` was seen in the reports; the others are the same set of
+ *   campaign parameters.)
+ * - `value` is the money value of an event: Google Analytics adds up a number
+ *   sent under that name in its "Event value" metric.
+ * - gtag.js takes the others for the request itself and sends no parameter:
+ *   `language` replaces the browser language of that event, `client_id` the
+ *   visitor's id, `page_location` the address, and so on (checked against the
+ *   requests gtag.js sends, 2026-12-15).
+ *
+ * The type refuses these names, and trackEvent leaves them out.
+ */
+export const RESERVED_PARAMS = [
+  'source',
+  'medium',
+  'campaign',
+  'term',
+  'content',
+  'gclid',
+  'value',
+  'campaign_id',
+  'campaign_source',
+  'campaign_medium',
+  'campaign_name',
+  'campaign_term',
+  'campaign_content',
+  'language',
+  'page_title',
+  'page_location',
+  'page_referrer',
+  'screen_resolution',
+  'user_id',
+  'client_id',
+  'session_id',
+  'currency',
+  'non_interaction',
+] as const;
+
+type ReservedParam = (typeof RESERVED_PARAMS)[number];
+
+const reservedParams: ReadonlySet<string> = new Set(RESERVED_PARAMS);
+
+export type AnalyticsParams = Record<string, string | number | boolean | undefined> &
+  Partial<Record<ReservedParam, never>>;
 
 /** GA4 truncates longer parameter values itself; cutting here keeps the limit visible. */
 const MAX_PARAM_LENGTH = 100;
@@ -39,7 +89,7 @@ export function trackEvent(name: AnalyticsEvent, params: AnalyticsParams = {}): 
 
   const cleaned: Record<string, string | number | boolean> = {};
   for (const [key, value] of Object.entries(params)) {
-    if (value === undefined) continue;
+    if (value === undefined || reservedParams.has(key)) continue;
     cleaned[key] = typeof value === 'string' ? value.slice(0, MAX_PARAM_LENGTH) : value;
   }
 

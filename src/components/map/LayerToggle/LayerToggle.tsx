@@ -348,7 +348,7 @@ export const LayerToggle: React.FC<LayerToggleProps> = ({
     // One event for the radio that was clicked; a locked label follows without its own.
     // A click on the radio that is already selected changes nothing.
     if (dimension !== activeColor) {
-      trackEvent('layer_change', { layer: 'area_color', value: dimension });
+      trackEvent('layer_change', { layer: 'area_color', layer_value: dimension });
     }
     // When locked and dimension has label option, also update label
     if (locked && dimension !== 'population') {
@@ -363,7 +363,7 @@ export const LayerToggle: React.FC<LayerToggleProps> = ({
   const handleLabelSelect = (dimension: AreaColorDimension) => {
     onLabelChange(dimension);
     if (dimension !== activeLabel) {
-      trackEvent('layer_change', { layer: 'area_label', value: dimension });
+      trackEvent('layer_change', { layer: 'area_label', layer_value: dimension });
     }
     // When locked, also update color
     if (locked) {

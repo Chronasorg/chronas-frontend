@@ -32,7 +32,7 @@ describe('SettingsContent analytics', () => {
 
     expect(useUIStore.getState().locale).toBe('de');
     expect(gtag).toHaveBeenCalledWith('event', 'language_change', {
-      language: 'de',
+      new_language: 'de',
       previous_language: 'en',
     });
   });

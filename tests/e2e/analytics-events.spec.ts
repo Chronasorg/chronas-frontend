@@ -157,7 +157,7 @@ test.describe('Analytics events', () => {
 
     await page.getByTestId('language-select').selectOption('de');
     expect(await trackedEvents(page, 'language_change')).toEqual([
-      { name: 'language_change', params: { language: 'de', previous_language: 'en' } },
+      { name: 'language_change', params: { new_language: 'de', previous_language: 'en' } },
     ]);
   });
 
@@ -175,14 +175,14 @@ test.describe('Analytics events', () => {
     const changes = (await trackedEvents(page, 'layer_change')).map((event) => event.params);
     // Colour and label are locked together: one click, one event
     expect(changes.filter((params) => String(params['layer']).startsWith('area_'))).toEqual([
-      { layer: 'area_color', value: 'religion' },
+      { layer: 'area_color', layer_value: 'religion' },
     ]);
     // One event for all marker types, not one per type
     expect(changes.filter((params) => params['layer'] === 'marker')).toEqual([
-      { layer: 'marker', value: 'all', enabled: false },
+      { layer: 'marker', layer_value: 'all', enabled: false },
     ]);
-    expect(changes).toContainEqual({ layer: 'epic', value: 'war', enabled: true });
-    expect(changes).toContainEqual({ layer: 'basemap', value: 'light' });
+    expect(changes).toContainEqual({ layer: 'epic', layer_value: 'war', enabled: true });
+    expect(changes).toContainEqual({ layer: 'basemap', layer_value: 'light' });
   });
 
   test('year_change once for a year typed into the year dialog', async ({ page }) => {
@@ -235,7 +235,7 @@ test.describe('Analytics events', () => {
     expect(selections).toHaveLength(1);
     expect(selections[0]?.params).toMatchObject({
       area_type: 'province',
-      source: 'search',
+      method: 'search',
       year: 1000,
     });
   });
@@ -253,7 +253,7 @@ test.describe('Analytics events', () => {
     expect(selections[0]?.params).toMatchObject({
       area_type: 'province',
       dimension: 'ruler',
-      source: 'map',
+      method: 'map',
       year: 1000,
     });
     expect(String(selections[0]?.params['area_id'])).not.toBe('');
@@ -268,7 +268,7 @@ test.describe('Analytics events', () => {
 
     await expect.poll(() => trackedEvents(page, 'select_marker')).toHaveLength(1);
     const [selection] = await trackedEvents(page, 'select_marker');
-    expect(selection?.params).toMatchObject({ source: 'map', year: 1000 });
+    expect(selection?.params).toMatchObject({ method: 'map', year: 1000 });
     expect(String(selection?.params['marker_id'])).not.toBe('');
     expect(await trackedEvents(page, 'select_area')).toEqual([]);
   });
