@@ -1,33 +1,17 @@
 /**
  * i18n Configuration
  *
- * Sets up react-i18next with 17 supported languages.
- * English is the default and fallback language.
- * Other languages load on demand.
+ * Sets up react-i18next with the 18 supported languages.
+ * English is the default and fallback language and is part of the main bundle.
+ * Each other language is a file of its own in the build and is fetched when
+ * the app starts in it or the visitor picks it.
  *
  * Requirements: US-9.1, US-9.2
  */
 
-import i18n from 'i18next';
+import i18n, { type BackendModule } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
-import de from './locales/de.json';
-import fr from './locales/fr.json';
-import es from './locales/es.json';
-import ru from './locales/ru.json';
-import it from './locales/it.json';
-import pt from './locales/pt.json';
-import nl from './locales/nl.json';
-import pl from './locales/pl.json';
-import sv from './locales/sv.json';
-import el from './locales/el.json';
-import tr from './locales/tr.json';
-import ar from './locales/ar.json';
-import hi from './locales/hi.json';
-import ja from './locales/ja.json';
-import zh from './locales/zh.json';
-import vi from './locales/vi.json';
-import ca from './locales/ca.json';
 import { getLegacyLocaleParam } from '../utils/legacyUrl';
 
 /**
@@ -182,40 +166,79 @@ export const initialLocale = getInitialLocale();
  */
 function applyLocaleToDocument(locale: string): void {
   if (typeof document === 'undefined') return;
-  document.documentElement.lang = locale;
+  // English when the language's file did not load: the texts are English then
+  document.documentElement.lang = i18n.hasResourceBundle(locale, 'translation') ? locale : 'en';
   document.title = i18n.t('app.title');
 }
 
 // Registered before init, so it also runs for the language the app starts with
 i18n.on('languageChanged', applyLocaleToDocument);
 
-void i18n
+/**
+ * The language files other than English, by path. Each `import()` is a file of
+ * its own in the build (`assets/de-<hash>.js`), so a visitor downloads English
+ * and the one language they use, not all 18.
+ */
+const LOCALE_LOADERS = import.meta.glob<Record<string, unknown>>(
+  ['./locales/*.json', '!./locales/en.json'],
+  { import: 'default' }
+);
+
+/**
+ * Gives i18next the texts of a language when it is first used: at the start
+ * (`lng` below) and in `i18n.changeLanguage()`, which switches once they are
+ * there.
+ */
+const localeFiles: BackendModule = {
+  type: 'backend',
+  init: () => undefined,
+  read: (language, _namespace, callback) => {
+    const path = `./locales/${language}.json`;
+    const load = Object.hasOwn(LOCALE_LOADERS, path) ? LOCALE_LOADERS[path] : undefined;
+    if (!load) {
+      callback(new Error(`No language file for "${language}"`), null);
+      return;
+    }
+    load().then(
+      (texts) => {
+        callback(null, texts);
+      },
+      (error: unknown) => {
+        callback(error instanceof Error ? error : new Error(String(error)), null);
+      }
+    );
+  },
+};
+
+// A file that does not arrive (offline, or a tab from before a deploy asking
+// for a file the deploy removed): the texts stay English until the next reload.
+i18n.on('failedLoading', (language: string) => {
+  console.error(`[i18n] The texts for "${language}" did not load; showing English`);
+});
+
+/**
+ * Resolves once the texts of the start language are there (at once for
+ * English). main.tsx renders after it, so the page does not show English first
+ * and switch a moment later.
+ */
+export const i18nReady: Promise<unknown> = i18n
+  .use(localeFiles)
   .use(initReactI18next)
   .init({
     resources: {
       en: { translation: en },
-      de: { translation: de },
-      fr: { translation: fr },
-      es: { translation: es },
-      ru: { translation: ru },
-      it: { translation: it },
-      pt: { translation: pt },
-      nl: { translation: nl },
-      pl: { translation: pl },
-      sv: { translation: sv },
-      el: { translation: el },
-      tr: { translation: tr },
-      ar: { translation: ar },
-      hi: { translation: hi },
-      ja: { translation: ja },
-      zh: { translation: zh },
-      vi: { translation: vi },
-      ca: { translation: ca },
     },
+    // English is bundled, the other languages come from `localeFiles`
+    partialBundledLanguages: true,
     lng: initialLocale,
     fallbackLng: 'en',
     interpolation: {
       escapeValue: false,
+    },
+    react: {
+      // A component shown before a language file is there renders the English
+      // text and again when the file arrives; it does not suspend the page
+      useSuspense: false,
     },
   });
 

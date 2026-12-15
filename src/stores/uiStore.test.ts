@@ -128,14 +128,17 @@ describe('uiStore', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should sync locale to i18next when setLocale is called', () => {
+    it('should sync locale to i18next when setLocale is called', async () => {
       const { setLocale } = useUIStore.getState();
       const changeLanguageSpy = vi.spyOn(i18n, 'changeLanguage');
 
       setLocale('es');
 
       expect(changeLanguageSpy).toHaveBeenCalledWith('es');
-      expect(i18n.language).toBe('es');
+      // i18next changes once the language's file is loaded (see i18n.ts)
+      await vi.waitFor(() => {
+        expect(i18n.language).toBe('es');
+      });
 
       changeLanguageSpy.mockRestore();
     });
@@ -153,18 +156,37 @@ describe('uiStore', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should persist locale change across i18n and store', () => {
+    it('should persist locale change across i18n and store', async () => {
       const { setLocale } = useUIStore.getState();
 
       setLocale('fr');
 
       expect(useUIStore.getState().locale).toBe('fr');
-      expect(i18n.language).toBe('fr');
+      await vi.waitFor(() => {
+        expect(i18n.language).toBe('fr');
+      });
 
       setLocale('de');
 
       expect(useUIStore.getState().locale).toBe('de');
-      expect(i18n.language).toBe('de');
+      await vi.waitFor(() => {
+        expect(i18n.language).toBe('de');
+      });
+    });
+
+    it('ends in the language picked last when two changes follow each other at once', async () => {
+      const { setLocale } = useUIStore.getState();
+
+      // Neither file is loaded yet; the second choice must win whichever arrives first
+      setLocale('ja');
+      setLocale('pl');
+
+      expect(useUIStore.getState().locale).toBe('pl');
+      await vi.waitFor(() => {
+        expect(i18n.language).toBe('pl');
+      });
+      await i18n.loadLanguages(['ja']);
+      expect(i18n.language).toBe('pl');
     });
   });
 

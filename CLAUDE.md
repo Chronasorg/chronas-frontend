@@ -110,6 +110,12 @@ i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by ui
 - No `_one`/`_other` plural keys: Russian, Polish and Arabic need forms the other files don't have, and every file has the same keys. The code picks between two keys (`timeline.epicSearch.oneResult`, `resultCount`) and passes the number as `{{number}}`, not as `count`.
 - `src/i18n/usedKeys.test.ts` fails for a key the code uses that `en.json` lacks (the page would show the key). `locales.test.ts` also compares the `{{placeholders}}` and the `<Trans>` tags of each language with the English text.
 
+**Languages load on demand:** English is in the main bundle; each other language is a file of its own in the build (`assets/de-<hash>.js`, 10 to 20 KB), fetched through the i18next backend in `src/i18n/i18n.ts` when the app starts in it or `i18n.changeLanguage()` is called. A static `import` of a language file other than `en.json` in app code puts it back into the main bundle, which is close to the 3000 KiB limit of the post-deploy check ("reasonable bundle sizes").
+
+- `main.tsx` renders once `i18nReady` resolves, so the page does not show English first, and after 3 s at the latest; a component shown earlier renders English and again when the file arrives (`useSuspense: false`).
+- `changeLanguage()` keeps the old language until the new file is there. `uiStore.locale` changes at once, `i18n.language` a moment later; a test waits for it (`await i18n.changeLanguage('de')`, `vi.waitFor`).
+- A file that does not load (offline, or a tab from before a deploy: `s3 sync --delete` removes the old files) leaves the texts English, with `<html lang="en">` and the console message `[i18n] The texts for "de" did not load; showing English`. i18next does not try that language again until the page is reloaded.
+
 **Start language:** `getInitialLocale()` in `src/i18n/i18n.ts` takes, in this order: the language subdomain (`de.chronas.org`, `getSubdomainLocale()`), the language the visitor picked in Settings, the `locale` of a legacy link (not `en`, which the legacy app wrote into every link), the first of `navigator.languages` the app supports (`pt-BR` → `pt`), English. Arabic is not taken from the browser (`NOT_DETECTED`): the layout is left-to-right only, so it stays a choice in Settings, on `ar.chronas.org` or in a legacy link. Codes are validated against `SUPPORTED_LANGUAGES`, also a stored one: a code the app does not have is not used and not kept as a choice. `uiStore` starts with the same value (`initialLocale`) and stores a locale only once `setLocale()` was called (`localeChosen`), so a detected language is detected again on the next visit and never replaces a choice.
 
 **Document language and title:** on every language change `i18n.ts` sets `<html lang>` and `document.title` (`app.title` in each file under `src/i18n/locales/`). `index.html` has the English values until then.
@@ -147,7 +153,7 @@ Values from the API, from links and from the basemap providers are checked befor
 
 ## Testing
 
-- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-15: 93 files, 2637 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
+- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-15: 93 files, 2642 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
 - **Property-based:** fast-check library, files named `*.property.test.ts` / `*.property.test.tsx`.
 - **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-12: 426 tests in 23 files, all passing (17–21 minutes with `--workers=3`; the config default is 1 worker and 2 retries). `test:e2e` leaves out `deployment.spec.ts` (`--grep-invert deployment`).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.

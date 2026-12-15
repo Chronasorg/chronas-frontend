@@ -23,6 +23,20 @@ async function openApp(page: Page): Promise<void> {
   await page.waitForSelector('[data-testid="nav-item-layers"]', { timeout: 10_000 });
 }
 
+/**
+ * The language files the page asks for (`…/locales/de.json`), as language
+ * codes. English is part of the main bundle; on the dev server it is a request
+ * like every module, so it is left out here.
+ */
+function recordLanguageFiles(page: Page): string[] {
+  const codes: string[] = [];
+  page.on('request', (request) => {
+    const code = /\/locales\/([a-z]{2})\.json/.exec(new URL(request.url()).pathname)?.[1];
+    if (code !== undefined && code !== 'en') codes.push(code);
+  });
+  return codes;
+}
+
 /** The `locale` in the stored UI preferences, or undefined if none is stored. */
 async function storedLocale(page: Page): Promise<string | undefined> {
   return page.evaluate((key) => {
@@ -41,10 +55,90 @@ test.describe('Language on the first visit', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page).toHaveTitle('Chronas - Interactive Historical Map');
     });
+
+    test('loads no other language until one is picked, then only that one', async ({ page }) => {
+      const languageFiles = recordLanguageFiles(page);
+      await openApp(page);
+      await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
+      expect(languageFiles).toEqual([]);
+
+      await page.getByTestId('nav-item-settings').click();
+      await page.getByTestId('language-select').selectOption('fr');
+
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+      await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Couches');
+      expect(languageFiles).toEqual(['fr']);
+    });
   });
 
   test.describe('German browser', () => {
     test.use({ locale: 'de-DE' });
+
+    test('loads German only, and shows no English text first', async ({ page }) => {
+      const languageFiles = recordLanguageFiles(page);
+      // Every text the banner shows from the moment it is on the page
+      await page.addInitScript(() => {
+        const seen: string[] = [];
+        (window as unknown as { __bannerTexts: string[] }).__bannerTexts = seen;
+        new MutationObserver(() => {
+          const text = document.querySelector('[role="banner"] span')?.textContent;
+          if (text && seen[seen.length - 1] !== text) seen.push(text);
+        }).observe(document, { childList: true, subtree: true, characterData: true });
+      });
+
+      await openApp(page);
+      await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Ebenen');
+      await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
+
+      expect(languageFiles).toEqual(['de']);
+      const bannerTexts = await page.evaluate(
+        () => (window as unknown as { __bannerTexts: string[] }).__bannerTexts
+      );
+      expect(bannerTexts).toEqual(['Willkommen bei Chronas! Fehler gefunden oder eine Idee?']);
+    });
+
+    test('starts in English when the German file does not load', async ({ page }) => {
+      const consoleErrors: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error') consoleErrors.push(message.text());
+      });
+      await page.route(/\/locales\/de\.json/, (route) => route.abort());
+
+      await openApp(page);
+
+      await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Layers');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(page).toHaveTitle('Chronas - Interactive Historical Map');
+      await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
+      expect(consoleErrors).toContain('[i18n] The texts for "de" did not load; showing English');
+    });
+
+    test('starts in English when the German file is slow, and changes when it arrives', async ({
+      page,
+    }) => {
+      // The file is held back until the test lets it go
+      let release: () => void = () => undefined;
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(/\/locales\/de\.json/, async (route) => {
+        await released;
+        await route.continue();
+      });
+
+      await openApp(page);
+
+      // The page did not wait for the file (main.tsx renders after 3 s at the latest)
+      await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Layers');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+      release();
+
+      await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Ebenen');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+      await expect(page).toHaveTitle('Chronas - Interaktive Geschichtskarte');
+      await expect(page.getByRole('banner')).toContainText('Willkommen bei Chronas!');
+    });
 
     test('starts in German, with <html lang> and a German title', async ({ page }) => {
       await openApp(page);

@@ -7,7 +7,7 @@ import './styles/global.css';
 // MapLibre GL CSS for map rendering (required by react-map-gl)
 import 'maplibre-gl/dist/maplibre-gl.css';
 // i18n initialization (must be imported before App)
-import './i18n/i18n';
+import { i18nReady } from './i18n/i18n';
 import { useUIStore } from './stores/uiStore';
 import { useMapStore } from './stores/mapStore';
 import { DETAIL_LEVEL_PRESETS, detectDetailLevel } from './utils/detailLevelUtils';
@@ -63,11 +63,28 @@ if (!rootElement) {
   );
 }
 
+/** How long the first render waits for the file of the start language */
+const LANGUAGE_WAIT_MS = 3000;
+
+const root = createRoot(rootElement);
+let rendered = false;
+
 // AppErrorBoundary: an error no other boundary catches shows a reload page, not a blank one
-createRoot(rootElement).render(
-  <StrictMode>
-    <AppErrorBoundary>
-      <App />
-    </AppErrorBoundary>
-  </StrictMode>
-);
+function renderApp(): void {
+  if (rendered) return;
+  rendered = true;
+  root.render(
+    <StrictMode>
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
+    </StrictMode>
+  );
+}
+
+// English is in the bundle and ready at once. Another start language is a file
+// of its own (see i18n.ts): render when it is there, so the page does not show
+// English first. On a slow connection the page starts in English after
+// LANGUAGE_WAIT_MS and changes when the file arrives.
+void i18nReady.then(renderApp, renderApp);
+window.setTimeout(renderApp, LANGUAGE_WAIT_MS);
