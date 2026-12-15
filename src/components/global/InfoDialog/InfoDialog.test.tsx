@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { InfoDialog } from './InfoDialog';
 
@@ -120,7 +120,10 @@ describe('InfoDialog', () => {
     it('shows Facebook social link', () => {
       render(<InfoDialog isOpen={true} onClose={onClose} />);
       const facebookLink = screen.getByTestId('social-facebook');
-      expect(facebookLink).toHaveAttribute('href', 'https://www.facebook.com/profile.php?id=61597263405869');
+      expect(facebookLink).toHaveAttribute(
+        'href',
+        'https://www.facebook.com/profile.php?id=61597263405869'
+      );
       expect(facebookLink).toHaveTextContent('Follow us on Facebook');
     });
 
@@ -129,6 +132,44 @@ describe('InfoDialog', () => {
       const instagramLink = screen.getByTestId('social-instagram');
       expect(instagramLink).toHaveAttribute('href', 'https://www.instagram.com/chronas.map/');
       expect(instagramLink).toHaveTextContent('Follow us on Instagram');
+    });
+
+    it('opens every social link in a new tab without an opener', () => {
+      render(<InfoDialog isOpen={true} onClose={onClose} />);
+      const list = screen.getByRole('list', { name: 'Chronas on social media' });
+      const links = list.querySelectorAll('a');
+      expect(links).toHaveLength(3);
+      links.forEach((link) => {
+        expect(link).toHaveAttribute('target', '_blank');
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      });
+    });
+
+    describe('analytics', () => {
+      const gtag = vi.fn<(...args: unknown[]) => void>();
+
+      beforeEach(() => {
+        window.gtag = gtag;
+      });
+
+      afterEach(() => {
+        delete window.gtag;
+      });
+
+      it('sends social_click with the network and the dialog as placement', () => {
+        render(<InfoDialog isOpen={true} onClose={onClose} />);
+        const link = screen.getByTestId('social-instagram');
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+        });
+
+        fireEvent.click(link);
+
+        expect(gtag).toHaveBeenCalledWith('event', 'social_click', {
+          network: 'instagram',
+          placement: 'info_dialog',
+        });
+      });
     });
   });
 

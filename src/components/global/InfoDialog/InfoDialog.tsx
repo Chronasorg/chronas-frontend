@@ -1,6 +1,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { InfoDialogTab as InfoTab } from '@/stores/uiStore';
+import { SOCIAL_LINKS } from '@/config/socialLinks';
+import { trackEvent } from '@/analytics/trackEvent';
+import { SocialIcon } from '../SocialIcon/SocialIcon';
 import styles from './InfoDialog.module.css';
 
 /** The tabs, each with the key of its label in the language files */
@@ -207,59 +210,26 @@ function WelcomeTab({ onClose, onSwitchTab }: { onClose: () => void; onSwitchTab
         <div className={styles['buildInfo']}>
           Chronas v2.0
         </div>
-        <div className={styles['socialLinks']}>
-          <a
-            className={styles['socialLinkTwitter']}
-            href="https://twitter.com/Chronasorg"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('info.followTwitter')}
-            data-testid="social-twitter"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z" />
-            </svg>
-            {t('info.followTwitter')}
-          </a>
-          <a
-            className={styles['socialLinkFacebook']}
-            href="https://www.facebook.com/profile.php?id=61597263405869"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('info.followFacebook')}
-            data-testid="social-facebook"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-            </svg>
-            {t('info.followFacebook')}
-          </a>
-          <a
-            className={styles['socialLinkInstagram']}
-            href="https://www.instagram.com/chronas.map/"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('info.followInstagram')}
-            data-testid="social-instagram"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="2" y="2" width="20" height="20" rx="5" />
-              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-            </svg>
-            {t('info.followInstagram')}
-          </a>
-        </div>
+        <ul className={styles['socialLinks']} aria-label={t('nav.socialMedia')}>
+          {SOCIAL_LINKS.map((link) => (
+            <li key={link.network}>
+              <a
+                className={styles['socialLink']}
+                data-network={link.network}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid={`social-${link.network}`}
+                onClick={() => {
+                  trackEvent('social_click', { network: link.network, placement: 'info_dialog' });
+                }}
+              >
+                <SocialIcon network={link.network} size={14} />
+                {t(link.labelKey)}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

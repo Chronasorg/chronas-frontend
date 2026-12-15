@@ -232,38 +232,48 @@
   right: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   align-items: flex-end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   z-index: 4;
 }
 
 .socialLink {
+  --brand: #6a6a6a;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  padding: 3px 8px;
+  border-radius: 6px;
   font-family: Cinzel, sans-serif;
   font-size: small;
+  color: var(--brand);
   text-decoration: none;
-  transition: opacity 150ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
+
+/* Brand colors darkened where needed for 4.5:1 contrast on the white dialog */
+.socialLink[data-network='instagram'] { --brand: #c13584; }
+.socialLink[data-network='facebook'] { --brand: #1877f2; }
+.socialLink[data-network='twitter'] { --brand: #1a8cd8; }
 
 .socialLink:hover {
-  opacity: 0.5;
+  background-color: color-mix(in srgb, var(--brand) 9%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.socialLinkTwitter {
-  composes: socialLink;
-  color: #1ea1f2;
+.socialLink:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
 }
 
-.socialLinkFacebook {
-  composes: socialLink;
-  color: #4267b2;
-}
-
-.socialLinkInstagram {
-  composes: socialLink;
-  color: #d62976;
+.socialLink svg {
+  flex-shrink: 0;
 }
 
 /* ── How To tab ── */

@@ -2,12 +2,21 @@
  * Tooltip Component
  *
  * A lightweight tooltip for navigation items that appears on hover.
- * Uses CSS positioning without portals for simplicity.
+ * Portalled to <body> with fixed coordinates taken from the trigger, so the
+ * rail's scroll area (overflow-y: auto, which clips sideways too) can't cut it off.
  *
  * Requirements: 3.5, 3.6, 8.1
  */
 
-import { useState, useRef, useCallback, type ReactNode } from 'react';
+import {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import styles from './Tooltip.module.css';
 
 /**
@@ -47,31 +56,49 @@ export function Tooltip({
   disabled = false,
   testId,
 }: TooltipProps) {
-  const [isVisible, setIsVisible] = useState(false);
+  const [anchor, setAnchor] = useState<CSSProperties | null>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showTooltip = useCallback(() => {
     if (disabled) return;
-    
+    // mouseenter and focus both arrive on a click; keep a single timer
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
     timeoutRef.current = setTimeout(() => {
-      setIsVisible(true);
+      const rect = wrapperRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setAnchor(
+        position === 'bottom-right'
+          ? { left: rect.right + 6, top: rect.bottom + 6 }
+          : { left: rect.right + 12, top: rect.top + rect.height / 2 }
+      );
     }, delay);
-  }, [delay, disabled]);
+  }, [delay, disabled, position]);
 
   const hideTooltip = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
     }
-    setIsVisible(false);
+    setAnchor(null);
   }, []);
 
-  const positionClass = position === 'bottom-right' 
-    ? styles['tooltip--bottom-right'] ?? ''
-    : styles['tooltip--right'] ?? '';
+  useEffect(
+    () => () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    },
+    []
+  );
+
+  const positionClass =
+    position === 'bottom-right'
+      ? (styles['tooltip--bottom-right'] ?? '')
+      : (styles['tooltip--right'] ?? '');
 
   return (
     <div
+      ref={wrapperRef}
       className={styles['tooltip-wrapper'] ?? ''}
       onMouseEnter={showTooltip}
       onMouseLeave={hideTooltip}
@@ -80,15 +107,19 @@ export function Tooltip({
       data-testid={testId}
     >
       {children}
-      {isVisible && !disabled && (
-        <div
-          className={`${styles['tooltip'] ?? ''} ${positionClass}`}
-          role="tooltip"
-          data-testid={testId ? `${testId}-content` : undefined}
-        >
-          {content}
-        </div>
-      )}
+      {anchor &&
+        !disabled &&
+        createPortal(
+          <div
+            className={`${styles['tooltip'] ?? ''} ${positionClass}`}
+            style={anchor}
+            role="tooltip"
+            data-testid={testId ? `${testId}-content` : undefined}
+          >
+            {content}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

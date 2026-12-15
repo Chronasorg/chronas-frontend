@@ -8,7 +8,9 @@
 }
 
 .tooltip {
-  position: absolute;
+  /* Fixed and portalled to <body>: the rail's scroll area (overflow-y: auto)
+   * would clip a tooltip that sits inside it. Tooltip.tsx sets top and left. */
+  position: fixed;
   z-index: 10100;
   padding: 6px 11px 5px;
   font-family: 'Inter', system-ui, sans-serif;
@@ -42,17 +44,7 @@
 }
 
 .tooltip--right {
-  left: 100%;
-  top: 50%;
   transform: translateY(-50%);
-  margin-left: 12px;
-}
-
-.tooltip--bottom-right {
-  left: 100%;
-  top: 100%;
-  margin-left: 6px;
-  margin-top: 6px;
 }
 
 @keyframes tooltipFadeIn {
@@ -70,9 +62,17 @@
   animation-name: tooltipFadeInBottomRight;
 }
 
-.tooltip--bottom-right::before { display: none; }
+.tooltip--bottom-right::before {
+  display: none;
+}
 
 @keyframes tooltipFadeInBottomRight {
-  from { opacity: 0; transform: translateX(-4px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
