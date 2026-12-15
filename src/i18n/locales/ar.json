@@ -16,7 +16,16 @@
     "logout": "تسجيل الخروج",
     "community": "منتدى المجتمع",
     "account": "إدارة الحساب",
-    "support": "ادعم Chronas"
+    "support": "ادعم Chronas",
+    "mainNavigation": "التنقل الرئيسي",
+    "primaryNavigation": "التنقل الأساسي",
+    "secondaryNavigation": "التنقل الثانوي",
+    "openSidebar": "فتح الشريط الجانبي",
+    "closeSidebar": "إغلاق الشريط الجانبي",
+    "menuDrawer": "لوحة القائمة",
+    "closeDrawer": "إغلاق اللوحة",
+    "logo": "Chronas - الانتقال إلى صفحة المعلومات",
+    "collectionsSoon": "ستظهر هنا مجموعاتك وإشاراتك المرجعية المحفوظة. ستتوفر هذه الميزة قريبًا خلال عملية الترحيل."
   },
   "search": {
     "placeholder": "ابحث عن أماكن، مدن، مناطق…",
@@ -51,7 +60,22 @@
     "religion": "الدين",
     "religionGeneral": "العقيدة",
     "capital": "العاصمة",
-    "population": "السكان"
+    "population": "السكان",
+    "unknownEntity": "غير معروف",
+    "provinceInfo": "معلومات عن مقاطعة {{name}}",
+    "webglTitle": "WebGL غير مدعوم",
+    "webglMessage": "متصفحك لا يدعم WebGL، وهو مطلوب للخريطة التفاعلية.",
+    "webglHint": "يُرجى استخدام متصفح حديث مثل Chrome أو Firefox أو Edge.",
+    "errorTitle": "خطأ في تحميل البيانات",
+    "errorNetwork": "تعذّر الاتصال بالخادم. يُرجى التحقق من اتصالك بالإنترنت ثم إعادة المحاولة.",
+    "errorTimeout": "انتهت مهلة الطلب. يُرجى إعادة المحاولة.",
+    "errorNotFound": "لم يُعثر على البيانات المطلوبة. قد لا تتوفر بيانات تاريخية لهذه السنة.",
+    "errorServer": "حدث خطأ في الخادم. يُرجى إعادة المحاولة لاحقًا.",
+    "errorUnexpected": "حدث خطأ غير متوقع. يُرجى إعادة المحاولة.",
+    "retrying": "جاري إعادة المحاولة...",
+    "dismiss": "تجاهل",
+    "noDataTitle": "لا توجد بيانات",
+    "noDataText": "لا تتوفر بيانات تاريخية لسنة {{year}}."
   },
   "layers": {
     "title": "الطبقات",
@@ -86,7 +110,13 @@
       "religious": "ديني",
       "athlete": "رياضي",
       "unclassified": "غير مصنف",
-      "unknown": "غير معروف"
+      "unknown": "غير معروف",
+      "person": "شخص",
+      "scholar": "عالِم",
+      "artwork": "عمل فني",
+      "event": "حدث",
+      "organization": "منظمة",
+      "architecture": "عمارة"
     },
     "basemapTypes": {
       "topographic": "طبوغرافي",
@@ -107,7 +137,20 @@
       "culture": "الثقافة",
       "people": "شخصيات",
       "other": "أخرى"
-    }
+    },
+    "uncheckAllMarkers": "إلغاء تحديد جميع أنواع العلامات",
+    "checkAllMarkers": "تحديد جميع أنواع العلامات",
+    "uncheckAllEpics": "إلغاء تحديد جميع أنواع الملاحم",
+    "checkAllEpics": "تحديد جميع أنواع الملاحم",
+    "collapsePanel": "طي لوحة الطبقات",
+    "showProvinceBorders": "إظهار حدود المقاطعات",
+    "lockSelection": "ربط اختيار المنطقة والتسمية",
+    "unlockSelection": "فك ربط اختيار المنطقة والتسمية",
+    "toggleControls": "عناصر اختيار الطبقات لعرض الخريطة",
+    "areaDescription": "اختر البُعد المستخدم لتلوين مناطق الخريطة",
+    "labelDescription": "اختر البُعد المستخدم لتسميات الخريطة",
+    "dimensionSelection": "اختيار بُعد الطبقات",
+    "dimension": "البُعد"
   },
   "settings": {
     "title": "الإعدادات",
@@ -153,7 +196,48 @@
     "stepSize": "حجم الخطوة بالسنوات",
     "delay": "التأخير بالثواني",
     "repeat": "تكرار",
-    "startSlideshow": "بدء العرض التقديمي"
+    "startSlideshow": "بدء العرض التقديمي",
+    "navigation": "التنقل في الخط الزمني",
+    "controls": "عناصر التحكم في الخط الزمني",
+    "zoomHint": "مرّر للتكبير · اسحب للتحريك",
+    "selectExactYear": "انقر لاختيار سنة محددة",
+    "centuryNav": "التنقل السريع بين القرون",
+    "jumpToYear": "الانتقال إلى سنة {{year}}",
+    "eras": {
+      "ancient": "العصور القديمة",
+      "classical": "العصر الكلاسيكي",
+      "earlyMedieval": "أوائل العصور الوسطى",
+      "highMedieval": "أوج العصور الوسطى",
+      "lateMedieval": "أواخر العصور الوسطى",
+      "renaissance": "عصر النهضة",
+      "modern": "العصر الحديث"
+    },
+    "autoplayConfig": "إعدادات التشغيل التلقائي",
+    "closeAutoplayMenu": "إغلاق قائمة التشغيل التلقائي",
+    "direction": "الاتجاه",
+    "playbackDirection": "اتجاه التشغيل",
+    "forward": "إلى الأمام",
+    "reverse": "إلى الخلف",
+    "speed": "السرعة",
+    "playbackSpeed": "سرعة التشغيل",
+    "startSlideshowLabel": "بدء العرض التقديمي",
+    "epicSearch": {
+      "placeholder": "ابحث في الملاحم...",
+      "label": "البحث في الملاحم",
+      "results": "نتائج البحث",
+      "noResults": "لم يُعثر على ملاحم تطابق «{{query}}»",
+      "showingFirst": "عرض أول النتائج: {{number}}",
+      "oneResult": "نتيجة واحدة",
+      "resultCount": "عدد النتائج: {{number}}"
+    },
+    "yearDialog": {
+      "label": "نافذة البحث عن سنة",
+      "close": "إغلاق النافذة",
+      "enterYear": "أدخل السنة",
+      "submit": "الانتقال إلى السنة",
+      "invalid": "يُرجى إدخال سنة صحيحة",
+      "validRange": "النطاق المسموح: من {{min}} إلى {{max}}"
+    }
   },
   "drawer": {
     "noContent": "لم يتم تحديد أي محتوى",
@@ -164,6 +248,25 @@
     "contentUnavailable": "تعذّر عرض هذا المحتوى.",
     "tabs": {
       "summary": "ملخص"
+    },
+    "detailsPanel": "لوحة تفاصيل المحتوى",
+    "resizePanel": "تغيير حجم اللوحة",
+    "province": "المقاطعة: {{name}}",
+    "provinceTabs": "تبويبات معلومات المقاطعة",
+    "entityDetails": "تفاصيل: {{label}}",
+    "markerDetails": "تفاصيل العلامة",
+    "markerType": "النوع:",
+    "markerYear": "السنة:",
+    "markerDescription": "الوصف:",
+    "wikiArticle": "مقالة Wikipedia",
+    "wikiArticleFor": "مقالة Wikipedia عن {{name}}",
+    "wikiArticleEpic": "مقالة Wikipedia: {{name}}",
+    "article": {
+      "loading": "جاري تحميل المقالة...",
+      "loadFailed": "تعذّر تحميل مقالة Wikipedia",
+      "retryLabel": "إعادة محاولة تحميل المقالة",
+      "none": "لا توجد مقالة Wikipedia",
+      "invalidUrl": "رابط المقالة غير صالح. مقالات Wikipedia فقط مدعومة."
     }
   },
   "common": {
@@ -175,7 +278,11 @@
     "delete": "حذف",
     "back": "رجوع",
     "ad": "م",
-    "bc": "ق.م"
+    "bc": "ق.م",
+    "retry": "إعادة المحاولة",
+    "loadingBar": "جاري التحميل",
+    "yearBce": "{{year}} ق.م",
+    "yearCe": "{{year}} م"
   },
   "support": {
     "title": "ادعم Chronas",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "حدث خطأ ما",
     "appMessage": "تعذّر على Chronas عرض هذه الصفحة. إعادة تحميلها تحل المشكلة غالبًا.",
-    "reload": "إعادة التحميل"
+    "reload": "إعادة التحميل",
+    "mapMessage": "تعذّر تحميل الخريطة. قد يكون السبب مشكلة مؤقتة.",
+    "unexpected": "حدث خطأ غير متوقع.",
+    "tryAgain": "إعادة المحاولة",
+    "refreshPage": "تحديث الصفحة"
+  },
+  "banner": {
+    "message": "<optional>مرحبًا بك في Chronas! </optional>وجدت خطأ<optional> أو لديك فكرة</optional>؟",
+    "link": "أخبرنا على GitHub",
+    "dismiss": "إغلاق الإشعار"
+  },
+  "info": {
+    "label": "معلومات",
+    "tabsLabel": "تبويبات المعلومات",
+    "tabs": {
+      "welcome": "مرحبًا",
+      "howto": "طريقة الاستخدام",
+      "contact": "اتصل بنا"
+    },
+    "welcomeTitle": "مرحبًا بك في Chronas",
+    "welcomeIntro": "Chronas تطبيق خرائط تاريخية يضم أكثر من <highlight>50 مليون نقطة بيانات</highlight> يمكن للمستخدمين تنقيحها والمساهمة فيها (على غرار Wikipedia).",
+    "welcomeTutorial": "قبل أن تبدأ، احرص على مشاهدة <tutorial>الفيديو التعليمي</tutorial> القصير في قسم طريقة الاستخدام.",
+    "welcomeContact": "إذا كانت لديك أي استفسارات أو ملاحظات أو أسئلة، يُرجى استخدام صفحة <contact>اتصل بنا</contact>.",
+    "followTwitter": "تابعنا على Twitter",
+    "followFacebook": "تابعنا على Facebook",
+    "howToUseTitle": "طريقة الاستخدام في نحو 5 دقائق",
+    "howToUseVideo": "Chronas - طريقة الاستخدام",
+    "howToEditTitle": "طريقة تعديل البيانات في نحو 6 دقائق (بتعليق باللغة الإنجليزية)",
+    "howToEditVideo": "Chronas - طريقة تعديل البيانات",
+    "githubTitle": "شاركنا رأيك على GitHub",
+    "githubText": "أبلغ عن الأخطاء، أو اقترح ميزات، أو ساهم في تطوير Chronas.",
+    "githubButton": "فتح GitHub",
+    "developers": "المطوّرون",
+    "roles": {
+      "founder": "المؤسس، تطوير الواجهة الأمامية والخلفية",
+      "coFounder": "الشريك المؤسس والمسؤول التقني"
+    },
+    "emailDeveloper": "إرسال بريد إلكتروني إلى {{name}}",
+    "translations": "الترجمات: <profile>Ilya Vorontsov</profile> (الروسية)، Michel Gansmann (الفرنسية)، Yáser I. Mejías (الإسبانية)، Dietmar Aumann (الألمانية) و Peiqi Shen (الصينية)",
+    "emailHint": "راسلنا مباشرةً بالبريد الإلكتروني — مرّر المؤشر فوق أيقونة البريد بجانب كل مطوّر لإظهار عنوان بريده."
   }
 }

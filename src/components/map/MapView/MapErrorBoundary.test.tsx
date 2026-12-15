@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import i18n from '../../../i18n/i18n';
 import { resetExceptionTracking } from '../../../analytics/trackExceptions';
 import { MapErrorBoundary } from './MapErrorBoundary';
 
@@ -18,11 +19,12 @@ describe('MapErrorBoundary', () => {
     window.gtag = gtag;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
     consoleError.mockRestore();
     resetExceptionTracking();
     delete window.gtag;
+    await act(() => i18n.changeLanguage('en'));
   });
 
   it('renders the map when nothing fails', () => {
@@ -49,5 +51,38 @@ describe('MapErrorBoundary', () => {
       fatal: true,
     });
     expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the English texts in place of the map that failed', () => {
+    render(
+      <MapErrorBoundary>
+        <Fails />
+      </MapErrorBoundary>
+    );
+
+    // tests/monitoring/mapHealth.ts looks for this heading
+    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
+    expect(
+      screen.getByText('The map failed to load. This could be due to a temporary issue.')
+    ).toBeInTheDocument();
+    // The message of the error is not translated
+    expect(screen.getByText('WebGL2 not supported')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try Again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refresh Page' })).toBeInTheDocument();
+  });
+
+  it('changes its texts when the language changes while it is shown', async () => {
+    render(
+      <MapErrorBoundary>
+        <Fails />
+      </MapErrorBoundary>
+    );
+
+    await act(() => i18n.changeLanguage('de'));
+
+    expect(screen.getByRole('heading', { name: 'Etwas ist schiefgelaufen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Erneut versuchen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Seite neu laden' })).toBeInTheDocument();
+    expect(screen.getByText('WebGL2 not supported')).toBeInTheDocument();
   });
 });

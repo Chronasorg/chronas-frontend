@@ -16,7 +16,16 @@
     "logout": "Logout",
     "community": "Community Board",
     "account": "Manage Account",
-    "support": "Support Chronas"
+    "support": "Support Chronas",
+    "mainNavigation": "Main navigation",
+    "primaryNavigation": "Primary navigation",
+    "secondaryNavigation": "Secondary navigation",
+    "openSidebar": "Open sidebar",
+    "closeSidebar": "Close sidebar",
+    "menuDrawer": "Menu drawer",
+    "closeDrawer": "Close drawer",
+    "logo": "Chronas - Go to info page",
+    "collectionsSoon": "Your saved collections and bookmarks will be available here. This feature is coming soon during the migration."
   },
   "search": {
     "placeholder": "Search places, cities, regions…",
@@ -51,7 +60,22 @@
     "religion": "Religion",
     "religionGeneral": "Faith",
     "capital": "Capital",
-    "population": "Population"
+    "population": "Population",
+    "unknownEntity": "Unknown",
+    "provinceInfo": "Province information for {{name}}",
+    "webglTitle": "WebGL Not Supported",
+    "webglMessage": "Your browser does not support WebGL, which is required for the interactive map.",
+    "webglHint": "Please try using a modern browser like Chrome, Firefox, or Edge.",
+    "errorTitle": "Error Loading Data",
+    "errorNetwork": "Unable to connect to the server. Please check your internet connection and try again.",
+    "errorTimeout": "The request timed out. Please try again.",
+    "errorNotFound": "The requested data was not found. This year may not have historical data available.",
+    "errorServer": "A server error occurred. Please try again later.",
+    "errorUnexpected": "An unexpected error occurred. Please try again.",
+    "retrying": "Retrying...",
+    "dismiss": "Dismiss",
+    "noDataTitle": "No Data Available",
+    "noDataText": "Historical data is not available for year {{year}}."
   },
   "layers": {
     "title": "Layers",
@@ -86,7 +110,13 @@
       "religious": "Religious",
       "athlete": "Athlete",
       "unclassified": "Unclassified",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "person": "Person",
+      "scholar": "Scholar",
+      "artwork": "Artwork",
+      "event": "Event",
+      "organization": "Organization",
+      "architecture": "Architecture"
     },
     "basemapTypes": {
       "topographic": "Topographic",
@@ -107,7 +137,20 @@
       "culture": "Culture",
       "people": "People",
       "other": "Other"
-    }
+    },
+    "uncheckAllMarkers": "Uncheck all marker types",
+    "checkAllMarkers": "Check all marker types",
+    "uncheckAllEpics": "Uncheck all epic types",
+    "checkAllEpics": "Check all epic types",
+    "collapsePanel": "Collapse layers panel",
+    "showProvinceBorders": "Show province borders",
+    "lockSelection": "Lock area and label selection",
+    "unlockSelection": "Unlock area and label selection",
+    "toggleControls": "Layer toggle controls for map visualization",
+    "areaDescription": "Select which dimension to use for coloring map areas",
+    "labelDescription": "Select which dimension to use for map labels",
+    "dimensionSelection": "Layer dimension selection",
+    "dimension": "Dimension"
   },
   "settings": {
     "title": "Configuration",
@@ -153,7 +196,48 @@
     "stepSize": "Step Size in Years",
     "delay": "Delay in Sec",
     "repeat": "Repeat",
-    "startSlideshow": "START SLIDESHOW"
+    "startSlideshow": "START SLIDESHOW",
+    "navigation": "Timeline navigation",
+    "controls": "Timeline controls",
+    "zoomHint": "scroll to zoom · drag to pan",
+    "selectExactYear": "Click to select exact year",
+    "centuryNav": "Century quick navigation",
+    "jumpToYear": "Jump to year {{year}}",
+    "eras": {
+      "ancient": "Ancient",
+      "classical": "Classical",
+      "earlyMedieval": "Early Medieval",
+      "highMedieval": "High Medieval",
+      "lateMedieval": "Late Medieval",
+      "renaissance": "Renaissance",
+      "modern": "Modern"
+    },
+    "autoplayConfig": "Autoplay configuration",
+    "closeAutoplayMenu": "Close autoplay menu",
+    "direction": "Direction",
+    "playbackDirection": "Playback direction",
+    "forward": "Forward",
+    "reverse": "Reverse",
+    "speed": "Speed",
+    "playbackSpeed": "Playback speed",
+    "startSlideshowLabel": "Start slideshow",
+    "epicSearch": {
+      "placeholder": "Search epics...",
+      "label": "Search epics",
+      "results": "Search results",
+      "noResults": "No epics found matching \"{{query}}\"",
+      "showingFirst": "Showing first {{number}} results",
+      "oneResult": "1 result",
+      "resultCount": "{{number}} results"
+    },
+    "yearDialog": {
+      "label": "Year search dialog",
+      "close": "Close dialog",
+      "enterYear": "Enter year",
+      "submit": "Go to year",
+      "invalid": "Please enter a valid year",
+      "validRange": "Valid range: {{min}} to {{max}}"
+    }
   },
   "drawer": {
     "noContent": "No content selected",
@@ -164,6 +248,25 @@
     "contentUnavailable": "This content could not be shown.",
     "tabs": {
       "summary": "Summary"
+    },
+    "detailsPanel": "Content details panel",
+    "resizePanel": "Resize panel",
+    "province": "Province: {{name}}",
+    "provinceTabs": "Province information tabs",
+    "entityDetails": "{{label}} details",
+    "markerDetails": "Marker details",
+    "markerType": "Type:",
+    "markerYear": "Year:",
+    "markerDescription": "Description:",
+    "wikiArticle": "Wikipedia article",
+    "wikiArticleFor": "Wikipedia article for {{name}}",
+    "wikiArticleEpic": "Wikipedia article: {{name}}",
+    "article": {
+      "loading": "Loading article...",
+      "loadFailed": "Failed to load Wikipedia article",
+      "retryLabel": "Retry loading article",
+      "none": "No Wikipedia article available",
+      "invalidUrl": "Invalid article URL. Only Wikipedia articles are supported."
     }
   },
   "common": {
@@ -175,7 +278,11 @@
     "delete": "Delete",
     "back": "Go Back",
     "ad": "AD",
-    "bc": "BC"
+    "bc": "BC",
+    "retry": "Retry",
+    "loadingBar": "Loading",
+    "yearBce": "{{year}} BCE",
+    "yearCe": "{{year}} CE"
   },
   "support": {
     "title": "Support Chronas",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "Something went wrong",
     "appMessage": "Chronas could not show this page. Reloading it usually helps.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "mapMessage": "The map failed to load. This could be due to a temporary issue.",
+    "unexpected": "An unexpected error occurred.",
+    "tryAgain": "Try Again",
+    "refreshPage": "Refresh Page"
+  },
+  "banner": {
+    "message": "<optional>Welcome to Chronas! </optional>Found a bug<optional> or have an idea</optional>?",
+    "link": "Let us know on GitHub",
+    "dismiss": "Dismiss banner"
+  },
+  "info": {
+    "label": "Information",
+    "tabsLabel": "Information tabs",
+    "tabs": {
+      "welcome": "Welcome",
+      "howto": "How To",
+      "contact": "Contact"
+    },
+    "welcomeTitle": "Welcome to Chronas",
+    "welcomeIntro": "Chronas is a history map application with over <highlight>50 million data points</highlight> which users can curate and contribute to (similar to Wikipedia).",
+    "welcomeTutorial": "Before you dive in, make sure to watch the short <tutorial>Tutorial Video</tutorial> in the How To section.",
+    "welcomeContact": "If you have any inquiries, comments or questions, please use the <contact>Contact</contact> page.",
+    "followTwitter": "Follow us on Twitter",
+    "followFacebook": "Follow us on Facebook",
+    "howToUseTitle": "How to use in about 5 minutes",
+    "howToUseVideo": "Chronas - How to use",
+    "howToEditTitle": "How to edit data in about 6 minutes (with English commentary)",
+    "howToEditVideo": "Chronas - How to edit data",
+    "githubTitle": "Share Feedback on GitHub",
+    "githubText": "Report bugs, request features, or contribute to Chronas development.",
+    "githubButton": "Open GitHub",
+    "developers": "Developers",
+    "roles": {
+      "founder": "Founder and Front and Backend Development",
+      "coFounder": "Co-Founder and Technical Lead"
+    },
+    "emailDeveloper": "Email {{name}}",
+    "translations": "Translations by <profile>Ilya Vorontsov</profile> (Russian), Michel Gansmann (French), Yáser I. Mejías (Spanish), Dietmar Aumann (German) and Peiqi Shen (Chinese)",
+    "emailHint": "Send us an email directly — hover over the email icon next to each developer to reveal their email address."
   }
 }

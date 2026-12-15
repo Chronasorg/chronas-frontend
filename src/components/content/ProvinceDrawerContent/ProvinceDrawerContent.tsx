@@ -17,6 +17,7 @@ import { formatPopulation } from '@/utils/formatUtils';
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
 import type { EntityMetadata, MetadataEntry, ProvinceData } from '@/api/types';
 import {
+  FALLBACK_NAME,
   buildEntityWikiUrl,
   getEntityMetadata,
   getReligionGeneralMetadata,
@@ -54,11 +55,13 @@ const ENTITY_TABS: EntityTabConfig[] = [
 
 interface EntityRowProps {
   label: string;
+  /** Name to show: the entity's, or the translated "Unknown" */
+  name: string;
   entry: MetadataEntry;
   icon: string;
 }
 
-const EntityRow: React.FC<EntityRowProps> = ({ label, entry, icon }) => (
+const EntityRow: React.FC<EntityRowProps> = ({ label, name, entry, icon }) => (
   <div className={styles['entityRow']} data-testid="entity-row">
     <div
       className={styles['colorChip']}
@@ -70,7 +73,7 @@ const EntityRow: React.FC<EntityRowProps> = ({ label, entry, icon }) => (
       {label}:
     </span>
     <span className={styles['entityName']} data-testid="entity-name">
-      {entry.name}
+      {name}
     </span>
     <span className={styles['entityIcon']} data-testid="entity-icon" aria-hidden="true">
       {icon}
@@ -113,10 +116,20 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
     const found = entityEntries.find((e) => e.cfg.id === activeTab);
     if (!found) return null;
     const { entry, entityId, wiki, cfg } = found;
+    // An entity without metadata has the English placeholder as its name
+    const name = entry.name === FALLBACK_NAME ? t('map.unknownEntity') : entry.name;
     return (
       <>
-        <section className={styles['entitySection']} aria-label={`${tabLabel(activeTab)} details`}>
-          <EntityRow label={t(cfg.labelKey, cfg.labelFallback)} entry={entry} icon={cfg.icon} />
+        <section
+          className={styles['entitySection']}
+          aria-label={t('drawer.entityDetails', { label: tabLabel(activeTab) })}
+        >
+          <EntityRow
+            label={t(cfg.labelKey, cfg.labelFallback)}
+            name={name}
+            entry={entry}
+            icon={cfg.icon}
+          />
           <div className={styles['populationRow']} data-testid="population-row">
             <span className={styles['populationLabel']}>
               {provinceId}
@@ -129,9 +142,9 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
         <section
           className={styles['articleSection']}
           data-testid="article-section"
-          aria-label={`Wikipedia article for ${entry.name}`}
+          aria-label={t('drawer.wikiArticleFor', { name })}
         >
-          <ArticleIframe url={wiki} title={`Wikipedia article for ${entry.name || entityId}`} />
+          <ArticleIframe url={wiki} title={t('drawer.wikiArticleFor', { name: name || entityId })} />
         </section>
       </>
     );
@@ -141,7 +154,7 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
     <div className={styles['container']} data-testid="province-drawer-content">
       <div
         role="tablist"
-        aria-label="Province information tabs"
+        aria-label={t('drawer.provinceTabs')}
         className={styles['tabList']}
         data-testid="province-tabs"
       >

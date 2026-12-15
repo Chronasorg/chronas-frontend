@@ -16,7 +16,16 @@
     "logout": "Déconnexion",
     "community": "Forum communautaire",
     "account": "Gérer le compte",
-    "support": "Soutenir Chronas"
+    "support": "Soutenir Chronas",
+    "mainNavigation": "Navigation principale",
+    "primaryNavigation": "Navigation primaire",
+    "secondaryNavigation": "Navigation secondaire",
+    "openSidebar": "Ouvrir la barre latérale",
+    "closeSidebar": "Fermer la barre latérale",
+    "menuDrawer": "Panneau du menu",
+    "closeDrawer": "Fermer le menu",
+    "logo": "Chronas - Aller à la page d'information",
+    "collectionsSoon": "Vos collections et favoris enregistrés seront disponibles ici. Cette fonctionnalité arrivera bientôt, au cours de la migration."
   },
   "search": {
     "placeholder": "Rechercher des lieux, villes, régions…",
@@ -51,7 +60,22 @@
     "religion": "Religion",
     "religionGeneral": "Foi",
     "capital": "Capitale",
-    "population": "Population"
+    "population": "Population",
+    "unknownEntity": "Inconnu",
+    "provinceInfo": "Informations sur la province {{name}}",
+    "webglTitle": "WebGL non pris en charge",
+    "webglMessage": "Votre navigateur ne prend pas en charge WebGL, nécessaire à la carte interactive.",
+    "webglHint": "Veuillez utiliser un navigateur récent comme Chrome, Firefox ou Edge.",
+    "errorTitle": "Erreur de chargement des données",
+    "errorNetwork": "Impossible de se connecter au serveur. Vérifiez votre connexion Internet et réessayez.",
+    "errorTimeout": "La requête a expiré. Veuillez réessayer.",
+    "errorNotFound": "Les données demandées sont introuvables. Il n'existe peut-être pas de données historiques pour cette année.",
+    "errorServer": "Une erreur serveur s'est produite. Veuillez réessayer plus tard.",
+    "errorUnexpected": "Une erreur inattendue s'est produite. Veuillez réessayer.",
+    "retrying": "Nouvelle tentative...",
+    "dismiss": "Ignorer",
+    "noDataTitle": "Aucune donnée disponible",
+    "noDataText": "Aucune donnée historique n'est disponible pour l'année {{year}}."
   },
   "layers": {
     "title": "Couches",
@@ -86,7 +110,13 @@
       "religious": "Religieux",
       "athlete": "Athlète",
       "unclassified": "Non classé",
-      "unknown": "Inconnu"
+      "unknown": "Inconnu",
+      "person": "Personne",
+      "scholar": "Savant",
+      "artwork": "Œuvre d'art",
+      "event": "Événement",
+      "organization": "Organisation",
+      "architecture": "Architecture"
     },
     "basemapTypes": {
       "topographic": "Topographique",
@@ -107,7 +137,20 @@
       "culture": "Culture",
       "people": "Personnages",
       "other": "Autres"
-    }
+    },
+    "uncheckAllMarkers": "Décocher tous les types de marqueurs",
+    "checkAllMarkers": "Cocher tous les types de marqueurs",
+    "uncheckAllEpics": "Décocher tous les types d'épopées",
+    "checkAllEpics": "Cocher tous les types d'épopées",
+    "collapsePanel": "Replier le panneau des couches",
+    "showProvinceBorders": "Afficher les frontières des provinces",
+    "lockSelection": "Lier la sélection de la zone et de l'étiquette",
+    "unlockSelection": "Délier la sélection de la zone et de l'étiquette",
+    "toggleControls": "Choix des couches pour l'affichage de la carte",
+    "areaDescription": "Choisissez la dimension utilisée pour colorer les zones de la carte",
+    "labelDescription": "Choisissez la dimension utilisée pour les étiquettes de la carte",
+    "dimensionSelection": "Sélection de la dimension des couches",
+    "dimension": "Dimension"
   },
   "settings": {
     "title": "Configuration",
@@ -153,7 +196,48 @@
     "stepSize": "Taille du pas en années",
     "delay": "Délai en secondes",
     "repeat": "Répéter",
-    "startSlideshow": "DÉMARRER LE DIAPORAMA"
+    "startSlideshow": "DÉMARRER LE DIAPORAMA",
+    "navigation": "Navigation dans la chronologie",
+    "controls": "Commandes de la chronologie",
+    "zoomHint": "défiler pour zoomer · glisser pour déplacer",
+    "selectExactYear": "Cliquer pour choisir une année précise",
+    "centuryNav": "Navigation rapide par siècle",
+    "jumpToYear": "Aller à l'année {{year}}",
+    "eras": {
+      "ancient": "Haute Antiquité",
+      "classical": "Antiquité classique",
+      "earlyMedieval": "Haut Moyen Âge",
+      "highMedieval": "Moyen Âge central",
+      "lateMedieval": "Bas Moyen Âge",
+      "renaissance": "Renaissance",
+      "modern": "Époque moderne"
+    },
+    "autoplayConfig": "Réglages de la lecture automatique",
+    "closeAutoplayMenu": "Fermer le menu de lecture automatique",
+    "direction": "Sens",
+    "playbackDirection": "Sens de lecture",
+    "forward": "Avant",
+    "reverse": "Arrière",
+    "speed": "Vitesse",
+    "playbackSpeed": "Vitesse de lecture",
+    "startSlideshowLabel": "Démarrer le diaporama",
+    "epicSearch": {
+      "placeholder": "Rechercher des épopées...",
+      "label": "Rechercher des épopées",
+      "results": "Résultats de la recherche",
+      "noResults": "Aucune épopée trouvée pour « {{query}} »",
+      "showingFirst": "Affichage des {{number}} premiers résultats",
+      "oneResult": "1 résultat",
+      "resultCount": "{{number}} résultats"
+    },
+    "yearDialog": {
+      "label": "Fenêtre de recherche d'une année",
+      "close": "Fermer la fenêtre",
+      "enterYear": "Saisir une année",
+      "submit": "Aller à l'année",
+      "invalid": "Veuillez saisir une année valide",
+      "validRange": "Plage valide : de {{min}} à {{max}}"
+    }
   },
   "drawer": {
     "noContent": "Aucun contenu sélectionné",
@@ -164,6 +248,25 @@
     "contentUnavailable": "Ce contenu n'a pas pu être affiché.",
     "tabs": {
       "summary": "Résumé"
+    },
+    "detailsPanel": "Panneau de détails du contenu",
+    "resizePanel": "Redimensionner le panneau",
+    "province": "Province : {{name}}",
+    "provinceTabs": "Onglets d'informations sur la province",
+    "entityDetails": "Détails : {{label}}",
+    "markerDetails": "Détails du marqueur",
+    "markerType": "Type :",
+    "markerYear": "Année :",
+    "markerDescription": "Description :",
+    "wikiArticle": "Article Wikipedia",
+    "wikiArticleFor": "Article Wikipedia sur {{name}}",
+    "wikiArticleEpic": "Article Wikipedia : {{name}}",
+    "article": {
+      "loading": "Chargement de l'article...",
+      "loadFailed": "Impossible de charger l'article Wikipedia",
+      "retryLabel": "Réessayer de charger l'article",
+      "none": "Aucun article Wikipedia disponible",
+      "invalidUrl": "URL d'article non valide. Seuls les articles Wikipedia sont pris en charge."
     }
   },
   "common": {
@@ -175,7 +278,11 @@
     "delete": "Supprimer",
     "back": "Retour",
     "ad": "ap. J.-C.",
-    "bc": "av. J.-C."
+    "bc": "av. J.-C.",
+    "retry": "Réessayer",
+    "loadingBar": "Chargement",
+    "yearBce": "{{year}} av. J.-C.",
+    "yearCe": "{{year}} ap. J.-C."
   },
   "support": {
     "title": "Soutenir Chronas",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "Une erreur s'est produite",
     "appMessage": "Chronas n'a pas pu afficher cette page. La recharger suffit généralement.",
-    "reload": "Recharger"
+    "reload": "Recharger",
+    "mapMessage": "La carte n'a pas pu être chargée. Il s'agit peut-être d'un problème temporaire.",
+    "unexpected": "Une erreur inattendue s'est produite.",
+    "tryAgain": "Réessayer",
+    "refreshPage": "Actualiser la page"
+  },
+  "banner": {
+    "message": "<optional>Bienvenue sur Chronas ! </optional>Un bug<optional> ou une idée</optional> ?",
+    "link": "Dites-le-nous sur GitHub",
+    "dismiss": "Fermer le bandeau"
+  },
+  "info": {
+    "label": "Informations",
+    "tabsLabel": "Onglets d'information",
+    "tabs": {
+      "welcome": "Bienvenue",
+      "howto": "Mode d'emploi",
+      "contact": "Contact"
+    },
+    "welcomeTitle": "Bienvenue sur Chronas",
+    "welcomeIntro": "Chronas est une application de cartes historiques comptant plus de <highlight>50 millions de points de données</highlight>, que les utilisateurs peuvent gérer et enrichir (comme sur Wikipedia).",
+    "welcomeTutorial": "Avant de vous lancer, regardez la courte <tutorial>vidéo d'introduction</tutorial> dans la section Mode d'emploi.",
+    "welcomeContact": "Pour toute demande, remarque ou question, utilisez la page <contact>Contact</contact>.",
+    "followTwitter": "Suivez-nous sur Twitter",
+    "followFacebook": "Suivez-nous sur Facebook",
+    "howToUseTitle": "Prise en main en 5 minutes environ",
+    "howToUseVideo": "Chronas - Prise en main",
+    "howToEditTitle": "Modifier les données en 6 minutes environ (commentaire en anglais)",
+    "howToEditVideo": "Chronas - Modifier les données",
+    "githubTitle": "Donnez votre avis sur GitHub",
+    "githubText": "Signalez des bugs, proposez des fonctionnalités ou contribuez au développement de Chronas.",
+    "githubButton": "Ouvrir GitHub",
+    "developers": "Développeurs",
+    "roles": {
+      "founder": "Fondateur, développement front-end et back-end",
+      "coFounder": "Cofondateur et responsable technique"
+    },
+    "emailDeveloper": "Envoyer un e-mail à {{name}}",
+    "translations": "Traductions par <profile>Ilya Vorontsov</profile> (russe), Michel Gansmann (français), Yáser I. Mejías (espagnol), Dietmar Aumann (allemand) et Peiqi Shen (chinois)",
+    "emailHint": "Écrivez-nous directement par e-mail — survolez l'icône d'e-mail à côté de chaque développeur pour afficher son adresse."
   }
 }

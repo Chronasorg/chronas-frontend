@@ -8,6 +8,7 @@
  */
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './CollectionsPlaceholder.module.css';
 
 export interface CollectionsPlaceholderProps {
@@ -21,6 +22,7 @@ export interface CollectionsPlaceholderProps {
 export const CollectionsPlaceholder: React.FC<CollectionsPlaceholderProps> = ({
   className,
 }) => {
+  const { t } = useTranslation();
   const containerClass = [
     styles['placeholder'],
     className,
@@ -44,11 +46,8 @@ export const CollectionsPlaceholder: React.FC<CollectionsPlaceholderProps> = ({
           <line x1="9" y1="14" x2="15" y2="14" />
         </svg>
       </div>
-      <h3 className={styles['title']}>Collections</h3>
-      <p className={styles['description']}>
-        Your saved collections and bookmarks will be available here.
-        This feature is coming soon during the migration.
-      </p>
+      <h3 className={styles['title']}>{t('nav.collections')}</h3>
+      <p className={styles['description']}>{t('nav.collectionsSoon')}</p>
     </div>
   );
 };

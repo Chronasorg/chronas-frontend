@@ -16,7 +16,16 @@
     "logout": "Đăng xuất",
     "community": "Diễn đàn cộng đồng",
     "account": "Quản lý tài khoản",
-    "support": "Ủng hộ Chronas"
+    "support": "Ủng hộ Chronas",
+    "mainNavigation": "Điều hướng chính",
+    "primaryNavigation": "Điều hướng cấp một",
+    "secondaryNavigation": "Điều hướng cấp hai",
+    "openSidebar": "Mở thanh bên",
+    "closeSidebar": "Đóng thanh bên",
+    "menuDrawer": "Bảng menu",
+    "closeDrawer": "Đóng bảng",
+    "logo": "Chronas - Đi tới trang thông tin",
+    "collectionsSoon": "Các bộ sưu tập và dấu trang đã lưu của bạn sẽ xuất hiện ở đây. Tính năng này sẽ sớm ra mắt trong quá trình chuyển đổi."
   },
   "search": {
     "placeholder": "Tìm địa điểm, thành phố, khu vực…",
@@ -51,7 +60,22 @@
     "religion": "Tôn giáo",
     "religionGeneral": "Tín ngưỡng",
     "capital": "Thủ đô",
-    "population": "Dân số"
+    "population": "Dân số",
+    "unknownEntity": "Không rõ",
+    "provinceInfo": "Thông tin về tỉnh {{name}}",
+    "webglTitle": "Không hỗ trợ WebGL",
+    "webglMessage": "Trình duyệt của bạn không hỗ trợ WebGL, vốn cần thiết cho bản đồ tương tác.",
+    "webglHint": "Vui lòng thử một trình duyệt hiện đại như Chrome, Firefox hoặc Edge.",
+    "errorTitle": "Lỗi tải dữ liệu",
+    "errorNetwork": "Không thể kết nối với máy chủ. Vui lòng kiểm tra kết nối Internet và thử lại.",
+    "errorTimeout": "Yêu cầu đã hết thời gian chờ. Vui lòng thử lại.",
+    "errorNotFound": "Không tìm thấy dữ liệu được yêu cầu. Năm này có thể không có dữ liệu lịch sử.",
+    "errorServer": "Đã xảy ra lỗi máy chủ. Vui lòng thử lại sau.",
+    "errorUnexpected": "Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.",
+    "retrying": "Đang thử lại...",
+    "dismiss": "Bỏ qua",
+    "noDataTitle": "Không có dữ liệu",
+    "noDataText": "Không có dữ liệu lịch sử cho năm {{year}}."
   },
   "layers": {
     "title": "Lớp",
@@ -86,7 +110,13 @@
       "religious": "Tôn giáo",
       "athlete": "Vận động viên",
       "unclassified": "Chưa phân loại",
-      "unknown": "Không rõ"
+      "unknown": "Không rõ",
+      "person": "Nhân vật",
+      "scholar": "Học giả",
+      "artwork": "Tác phẩm nghệ thuật",
+      "event": "Sự kiện",
+      "organization": "Tổ chức",
+      "architecture": "Kiến trúc"
     },
     "basemapTypes": {
       "topographic": "Địa hình",
@@ -107,7 +137,20 @@
       "culture": "Văn hóa",
       "people": "Nhân vật",
       "other": "Khác"
-    }
+    },
+    "uncheckAllMarkers": "Bỏ chọn tất cả loại điểm đánh dấu",
+    "checkAllMarkers": "Chọn tất cả loại điểm đánh dấu",
+    "uncheckAllEpics": "Bỏ chọn tất cả loại sử thi",
+    "checkAllEpics": "Chọn tất cả loại sử thi",
+    "collapsePanel": "Thu gọn bảng lớp",
+    "showProvinceBorders": "Hiển thị ranh giới tỉnh",
+    "lockSelection": "Liên kết lựa chọn khu vực và nhãn",
+    "unlockSelection": "Bỏ liên kết lựa chọn khu vực và nhãn",
+    "toggleControls": "Các nút chọn lớp cho phần hiển thị bản đồ",
+    "areaDescription": "Chọn chiều dữ liệu dùng để tô màu các khu vực trên bản đồ",
+    "labelDescription": "Chọn chiều dữ liệu dùng cho nhãn bản đồ",
+    "dimensionSelection": "Chọn chiều dữ liệu của lớp",
+    "dimension": "Chiều dữ liệu"
   },
   "settings": {
     "title": "Cấu hình",
@@ -153,7 +196,48 @@
     "stepSize": "Bước nhảy tính theo năm",
     "delay": "Độ trễ tính theo giây",
     "repeat": "Lặp lại",
-    "startSlideshow": "BẮT ĐẦU TRÌNH CHIẾU"
+    "startSlideshow": "BẮT ĐẦU TRÌNH CHIẾU",
+    "navigation": "Điều hướng dòng thời gian",
+    "controls": "Điều khiển dòng thời gian",
+    "zoomHint": "cuộn để thu phóng · kéo để di chuyển",
+    "selectExactYear": "Nhấp để chọn năm chính xác",
+    "centuryNav": "Điều hướng nhanh theo thế kỷ",
+    "jumpToYear": "Chuyển đến năm {{year}}",
+    "eras": {
+      "ancient": "Cổ đại",
+      "classical": "Cổ điển",
+      "earlyMedieval": "Sơ kỳ Trung cổ",
+      "highMedieval": "Trung kỳ Trung cổ",
+      "lateMedieval": "Hậu kỳ Trung cổ",
+      "renaissance": "Phục hưng",
+      "modern": "Cận hiện đại"
+    },
+    "autoplayConfig": "Cấu hình phát tự động",
+    "closeAutoplayMenu": "Đóng menu phát tự động",
+    "direction": "Hướng",
+    "playbackDirection": "Hướng phát",
+    "forward": "Tiến",
+    "reverse": "Lùi",
+    "speed": "Tốc độ",
+    "playbackSpeed": "Tốc độ phát",
+    "startSlideshowLabel": "Bắt đầu trình chiếu",
+    "epicSearch": {
+      "placeholder": "Tìm kiếm sử thi...",
+      "label": "Tìm kiếm sử thi",
+      "results": "Kết quả tìm kiếm",
+      "noResults": "Không tìm thấy sử thi nào khớp với “{{query}}”",
+      "showingFirst": "Hiển thị {{number}} kết quả đầu tiên",
+      "oneResult": "1 kết quả",
+      "resultCount": "{{number}} kết quả"
+    },
+    "yearDialog": {
+      "label": "Hộp thoại tìm năm",
+      "close": "Đóng hộp thoại",
+      "enterYear": "Nhập năm",
+      "submit": "Chuyển đến năm",
+      "invalid": "Vui lòng nhập một năm hợp lệ",
+      "validRange": "Phạm vi hợp lệ: {{min}} đến {{max}}"
+    }
   },
   "drawer": {
     "noContent": "Chưa chọn nội dung",
@@ -164,6 +248,25 @@
     "contentUnavailable": "Không thể hiển thị nội dung này.",
     "tabs": {
       "summary": "Tóm tắt"
+    },
+    "detailsPanel": "Bảng chi tiết nội dung",
+    "resizePanel": "Đổi kích thước bảng",
+    "province": "Tỉnh: {{name}}",
+    "provinceTabs": "Các thẻ thông tin về tỉnh",
+    "entityDetails": "Chi tiết: {{label}}",
+    "markerDetails": "Chi tiết điểm đánh dấu",
+    "markerType": "Loại:",
+    "markerYear": "Năm:",
+    "markerDescription": "Mô tả:",
+    "wikiArticle": "Bài viết Wikipedia",
+    "wikiArticleFor": "Bài viết Wikipedia về {{name}}",
+    "wikiArticleEpic": "Bài viết Wikipedia: {{name}}",
+    "article": {
+      "loading": "Đang tải bài viết...",
+      "loadFailed": "Không tải được bài viết Wikipedia",
+      "retryLabel": "Thử tải lại bài viết",
+      "none": "Không có bài viết Wikipedia",
+      "invalidUrl": "URL bài viết không hợp lệ. Chỉ hỗ trợ bài viết Wikipedia."
     }
   },
   "common": {
@@ -175,7 +278,11 @@
     "delete": "Xóa",
     "back": "Quay lại",
     "ad": "SCN",
-    "bc": "TCN"
+    "bc": "TCN",
+    "retry": "Thử lại",
+    "loadingBar": "Đang tải",
+    "yearBce": "{{year}} TCN",
+    "yearCe": "{{year}} SCN"
   },
   "support": {
     "title": "Ủng hộ Chronas",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "Đã xảy ra lỗi",
     "appMessage": "Chronas không thể hiển thị trang này. Tải lại trang thường sẽ khắc phục được.",
-    "reload": "Tải lại"
+    "reload": "Tải lại",
+    "mapMessage": "Không tải được bản đồ. Đây có thể là sự cố tạm thời.",
+    "unexpected": "Đã xảy ra lỗi không mong muốn.",
+    "tryAgain": "Thử lại",
+    "refreshPage": "Làm mới trang"
+  },
+  "banner": {
+    "message": "<optional>Chào mừng bạn đến với Chronas! </optional>Phát hiện lỗi<optional> hoặc có ý tưởng</optional>?",
+    "link": "Hãy cho chúng tôi biết trên GitHub",
+    "dismiss": "Đóng thông báo"
+  },
+  "info": {
+    "label": "Thông tin",
+    "tabsLabel": "Các thẻ thông tin",
+    "tabs": {
+      "welcome": "Chào mừng",
+      "howto": "Hướng dẫn",
+      "contact": "Liên hệ"
+    },
+    "welcomeTitle": "Chào mừng bạn đến với Chronas",
+    "welcomeIntro": "Chronas là một ứng dụng bản đồ lịch sử với hơn <highlight>50 triệu điểm dữ liệu</highlight> mà người dùng có thể biên tập và đóng góp (tương tự Wikipedia).",
+    "welcomeTutorial": "Trước khi bắt đầu, hãy xem <tutorial>video hướng dẫn</tutorial> ngắn trong phần Hướng dẫn.",
+    "welcomeContact": "Nếu có thắc mắc, góp ý hoặc câu hỏi, vui lòng dùng trang <contact>Liên hệ</contact>.",
+    "followTwitter": "Theo dõi chúng tôi trên Twitter",
+    "followFacebook": "Theo dõi chúng tôi trên Facebook",
+    "howToUseTitle": "Cách sử dụng trong khoảng 5 phút",
+    "howToUseVideo": "Chronas - Cách sử dụng",
+    "howToEditTitle": "Cách chỉnh sửa dữ liệu trong khoảng 6 phút (thuyết minh bằng tiếng Anh)",
+    "howToEditVideo": "Chronas - Cách chỉnh sửa dữ liệu",
+    "githubTitle": "Chia sẻ phản hồi trên GitHub",
+    "githubText": "Báo lỗi, đề xuất tính năng hoặc đóng góp vào việc phát triển Chronas.",
+    "githubButton": "Mở GitHub",
+    "developers": "Nhà phát triển",
+    "roles": {
+      "founder": "Nhà sáng lập, phát triển frontend và backend",
+      "coFounder": "Đồng sáng lập và trưởng nhóm kỹ thuật"
+    },
+    "emailDeveloper": "Gửi email cho {{name}}",
+    "translations": "Bản dịch của <profile>Ilya Vorontsov</profile> (tiếng Nga), Michel Gansmann (tiếng Pháp), Yáser I. Mejías (tiếng Tây Ban Nha), Dietmar Aumann (tiếng Đức) và Peiqi Shen (tiếng Trung)",
+    "emailHint": "Hãy gửi email trực tiếp cho chúng tôi — di chuột qua biểu tượng email bên cạnh mỗi nhà phát triển để xem địa chỉ email."
   }
 }

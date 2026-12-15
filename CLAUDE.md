@@ -76,7 +76,7 @@ Axios client for the public chronas-api reads; it sends no Authorization header.
 ### Monitoring (issues #95, #96)
 
 - The post-deploy check (`npm run test:deploy`, run by `deploy-prod.yml`; see Testing) gates each deploy: new build live, asset contract and Cache-Control, map smoke check, legacy link.
-- `checkMapHealth(page)` in `tests/monitoring/mapHealth.ts` is the one map smoke check, used by `tests/e2e/deployment.spec.ts` and bundled into the canary. Hard failures (our origin, the API, `text/html` for a same-origin file, our console errors, `error`/timeout) are separate from provider warnings (OpenFreeMap, EOX). Without `data-map-state` (a build from before it) it falls back to: container there, "Loading map..." gone, no error overlay, `/v1/areas/*` and `/v1/metadata` 200 JSON; the report names the mode. Its host lists are tested against `BASEMAP_ORIGINS`, the CSP and `.env.production`.
+- `checkMapHealth(page)` in `tests/monitoring/mapHealth.ts` is the one map smoke check, used by `tests/e2e/deployment.spec.ts` and bundled into the canary. Hard failures (our origin, the API, `text/html` for a same-origin file, our console errors, `error`/timeout) are separate from provider warnings (OpenFreeMap, EOX). Without `data-map-state` (a build from before it) it falls back to: container there, "Loading map..." gone, no error overlay, `/v1/areas/*` and `/v1/metadata` 200 JSON; the report names the mode. Its host lists are tested against `BASEMAP_ORIGINS`, the CSP and `.env.production`. It reads the app's English messages (`readDom`), so the browser of a check is English: both Playwright configs and the canary set `locale: 'en-US'`.
 - `infra/monitoring/` is a standalone CDK app (own `package.json`, `cdk.json`, tests; not in the frontend bundle, not `chronas-cdk`): the Synthetics canary `chronas-map-health` and the alarms "map broken", "slow load", "basemap provider down". Runbook: `docs/runbooks/monitoring.md`; commands: `infra/monitoring/README.md`. The alert address is passed at deploy time (`-c alertEmail=`), never committed. Root lint covers its sources; its tests run with `npm run check` in that folder.
 
 ### Analytics (`src/analytics/`)
@@ -101,11 +101,20 @@ Google Analytics is loaded only when `VITE_GA_MEASUREMENT_ID` is set (`googleAna
 
 i18next via react-i18next. Setup in `src/i18n/`. Locale preference managed by uiStore. Every file under `src/i18n/locales/` has the keys of `en.json`, so a new text goes into all 18 files; `src/i18n/locales.test.ts` fails for a missing, extra or empty one (i18next would show the English text without an error).
 
+**No text in the code:** every text a visitor sees or a screen reader reads (visible text, `aria-label`, `title`, `placeholder`, `alt`) is a key in the language files. Brand and proper names, data from the API, console and thrown error messages and the basemap credits are not translated.
+
+- Call `t('map.loading')` without a default text; the English text is only in `en.json`. Older calls still have one (`t('key', 'Text')`); it is not shown.
+- A helper outside a component calls `i18n.t()` on the instance `src/i18n/i18n.ts` exports, and the component that shows the result calls `useTranslation()`, so it renders again when the language changes. A class component shows its texts through a function component (`MapErrorFallback` in `MapErrorBoundary.tsx`).
+- Keep in state what happened, not the text: a translated text in `useState` or in an `Error` stays in the old language after a language change (`YearDialog`, `ArticleIframe`). Call `t()` where the text is shown.
+- A sentence with a link, a button or a highlight inside is one text with tags (`<contact>Contact</contact>`), shown with `<Trans t={t} i18nKey="…" components={{ contact: <button … /> }} />`. No HTML in the language files, no `dangerouslySetInnerHTML`.
+- No `_one`/`_other` plural keys: Russian, Polish and Arabic need forms the other files don't have, and every file has the same keys. The code picks between two keys (`timeline.epicSearch.oneResult`, `resultCount`) and passes the number as `{{number}}`, not as `count`.
+- `src/i18n/usedKeys.test.ts` fails for a key the code uses that `en.json` lacks (the page would show the key). `locales.test.ts` also compares the `{{placeholders}}` and the `<Trans>` tags of each language with the English text.
+
 **Start language:** `getInitialLocale()` in `src/i18n/i18n.ts` takes, in this order: the language subdomain (`de.chronas.org`, `getSubdomainLocale()`), the language the visitor picked in Settings, the `locale` of a legacy link (not `en`, which the legacy app wrote into every link), the first of `navigator.languages` the app supports (`pt-BR` → `pt`), English. Arabic is not taken from the browser (`NOT_DETECTED`): the layout is left-to-right only, so it stays a choice in Settings, on `ar.chronas.org` or in a legacy link. Codes are validated against `SUPPORTED_LANGUAGES`, also a stored one: a code the app does not have is not used and not kept as a choice. `uiStore` starts with the same value (`initialLocale`) and stores a locale only once `setLocale()` was called (`localeChosen`), so a detected language is detected again on the next visit and never replaces a choice.
 
 **Document language and title:** on every language change `i18n.ts` sets `<html lang>` and `document.title` (`app.title` in each file under `src/i18n/locales/`). `index.html` has the English values until then.
 
-**Tests and the browser language:** `tests/setup.ts` pins `navigator.languages` to English and both Playwright configs set `locale: 'en-US'`, so the suites do not depend on the machine's language. The Playwright MCP browser is not pinned: on a non-English machine the app opens in that language.
+**Tests and the browser language:** `tests/setup.ts` pins `navigator.languages` to English and both Playwright configs set `locale: 'en-US'`, so the suites do not depend on the machine's language. `tests/setup.ts` also loads the i18n instance for every unit test file, so components show the texts of `en.json`; a test of another language calls `i18n.changeLanguage('de')` and sets English again afterwards (`AnnouncementBanner.test.tsx`). The Playwright MCP browser is not pinned: on a non-English machine the app opens in that language.
 
 ### Input checks
 
@@ -138,7 +147,7 @@ Values from the API, from links and from the basemap providers are checked befor
 
 ## Testing
 
-- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-12: 74 files, 2268 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
+- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-15: 93 files, 2637 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
 - **Property-based:** fast-check library, files named `*.property.test.ts` / `*.property.test.tsx`.
 - **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-12: 426 tests in 23 files, all passing (17–21 minutes with `--workers=3`; the config default is 1 worker and 2 retries). `test:e2e` leaves out `deployment.spec.ts` (`--grep-invert deployment`).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.

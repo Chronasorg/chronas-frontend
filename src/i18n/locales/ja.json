@@ -16,7 +16,16 @@
     "logout": "ログアウト",
     "community": "コミュニティ掲示板",
     "account": "アカウント管理",
-    "support": "Chronasを支援する"
+    "support": "Chronasを支援する",
+    "mainNavigation": "メインナビゲーション",
+    "primaryNavigation": "プライマリナビゲーション",
+    "secondaryNavigation": "セカンダリナビゲーション",
+    "openSidebar": "サイドバーを開く",
+    "closeSidebar": "サイドバーを閉じる",
+    "menuDrawer": "メニューパネル",
+    "closeDrawer": "パネルを閉じる",
+    "logo": "Chronas - 情報ページへ移動",
+    "collectionsSoon": "保存したコレクションとブックマークはここに表示されます。この機能は移行作業の中でまもなく追加されます。"
   },
   "search": {
     "placeholder": "場所、都市、地域を検索…",
@@ -51,7 +60,22 @@
     "religion": "宗教",
     "religionGeneral": "信仰",
     "capital": "首都",
-    "population": "人口"
+    "population": "人口",
+    "unknownEntity": "不明",
+    "provinceInfo": "州の情報: {{name}}",
+    "webglTitle": "WebGLに対応していません",
+    "webglMessage": "お使いのブラウザーは、インタラクティブ地図に必要なWebGLに対応していません。",
+    "webglHint": "Chrome、Firefox、Edgeなどの最新のブラウザーをお試しください。",
+    "errorTitle": "データの読み込みエラー",
+    "errorNetwork": "サーバーに接続できません。インターネット接続を確認して、もう一度お試しください。",
+    "errorTimeout": "リクエストがタイムアウトしました。もう一度お試しください。",
+    "errorNotFound": "要求されたデータが見つかりませんでした。この年の歴史データがない可能性があります。",
+    "errorServer": "サーバーエラーが発生しました。しばらくしてからもう一度お試しください。",
+    "errorUnexpected": "予期しないエラーが発生しました。もう一度お試しください。",
+    "retrying": "再試行中...",
+    "dismiss": "閉じる",
+    "noDataTitle": "データがありません",
+    "noDataText": "{{year}}年の歴史データはありません。"
   },
   "layers": {
     "title": "レイヤー",
@@ -86,7 +110,13 @@
       "religious": "宗教家",
       "athlete": "アスリート",
       "unclassified": "未分類",
-      "unknown": "不明"
+      "unknown": "不明",
+      "person": "人物",
+      "scholar": "学者",
+      "artwork": "美術作品",
+      "event": "出来事",
+      "organization": "組織",
+      "architecture": "建築"
     },
     "basemapTypes": {
       "topographic": "地形図",
@@ -107,7 +137,20 @@
       "culture": "文化",
       "people": "人物",
       "other": "その他"
-    }
+    },
+    "uncheckAllMarkers": "すべてのマーカー種別を解除",
+    "checkAllMarkers": "すべてのマーカー種別を選択",
+    "uncheckAllEpics": "すべての叙事詩種別を解除",
+    "checkAllEpics": "すべての叙事詩種別を選択",
+    "collapsePanel": "レイヤーパネルを折りたたむ",
+    "showProvinceBorders": "州の境界を表示",
+    "lockSelection": "エリアとラベルの選択を連動させる",
+    "unlockSelection": "エリアとラベルの選択の連動を解除",
+    "toggleControls": "地図表示のレイヤー切り替え",
+    "areaDescription": "地図のエリアの色分けに使う項目を選択します",
+    "labelDescription": "地図のラベルに使う項目を選択します",
+    "dimensionSelection": "レイヤー項目の選択",
+    "dimension": "項目"
   },
   "settings": {
     "title": "設定",
@@ -153,7 +196,48 @@
     "stepSize": "年単位のステップサイズ",
     "delay": "秒単位の遅延",
     "repeat": "繰り返し",
-    "startSlideshow": "スライドショーを開始"
+    "startSlideshow": "スライドショーを開始",
+    "navigation": "タイムラインナビゲーション",
+    "controls": "タイムラインの操作",
+    "zoomHint": "スクロールでズーム · ドラッグで移動",
+    "selectExactYear": "クリックして年を指定",
+    "centuryNav": "世紀クイックナビゲーション",
+    "jumpToYear": "移動先の年: {{year}}",
+    "eras": {
+      "ancient": "古代",
+      "classical": "古典古代",
+      "earlyMedieval": "中世前期",
+      "highMedieval": "中世盛期",
+      "lateMedieval": "中世後期",
+      "renaissance": "ルネサンス",
+      "modern": "近現代"
+    },
+    "autoplayConfig": "自動再生の設定",
+    "closeAutoplayMenu": "自動再生メニューを閉じる",
+    "direction": "方向",
+    "playbackDirection": "再生方向",
+    "forward": "順方向",
+    "reverse": "逆方向",
+    "speed": "速度",
+    "playbackSpeed": "再生速度",
+    "startSlideshowLabel": "スライドショーを開始",
+    "epicSearch": {
+      "placeholder": "叙事詩を検索...",
+      "label": "叙事詩を検索",
+      "results": "検索結果",
+      "noResults": "「{{query}}」に一致する叙事詩は見つかりませんでした",
+      "showingFirst": "最初の{{number}}件を表示",
+      "oneResult": "1件",
+      "resultCount": "{{number}}件"
+    },
+    "yearDialog": {
+      "label": "年の検索ダイアログ",
+      "close": "ダイアログを閉じる",
+      "enterYear": "年を入力",
+      "submit": "この年へ移動",
+      "invalid": "有効な年を入力してください",
+      "validRange": "有効範囲: {{min}}〜{{max}}"
+    }
   },
   "drawer": {
     "noContent": "コンテンツが選択されていません",
@@ -164,6 +248,25 @@
     "contentUnavailable": "このコンテンツを表示できませんでした。",
     "tabs": {
       "summary": "概要"
+    },
+    "detailsPanel": "コンテンツ詳細パネル",
+    "resizePanel": "パネルのサイズを変更",
+    "province": "州: {{name}}",
+    "provinceTabs": "州情報のタブ",
+    "entityDetails": "{{label}}の詳細",
+    "markerDetails": "マーカーの詳細",
+    "markerType": "種別:",
+    "markerYear": "年:",
+    "markerDescription": "説明:",
+    "wikiArticle": "Wikipediaの記事",
+    "wikiArticleFor": "{{name}}に関するWikipediaの記事",
+    "wikiArticleEpic": "Wikipediaの記事: {{name}}",
+    "article": {
+      "loading": "記事を読み込み中...",
+      "loadFailed": "Wikipediaの記事を読み込めませんでした",
+      "retryLabel": "記事の読み込みを再試行",
+      "none": "Wikipediaの記事はありません",
+      "invalidUrl": "記事のURLが無効です。対応しているのはWikipediaの記事のみです。"
     }
   },
   "common": {
@@ -174,8 +277,12 @@
     "edit": "編集",
     "delete": "削除",
     "back": "戻る",
-    "ad": "年",
-    "bc": "紀元前"
+    "ad": "西暦",
+    "bc": "紀元前",
+    "retry": "再試行",
+    "loadingBar": "読み込み中",
+    "yearBce": "紀元前{{year}}年",
+    "yearCe": "西暦{{year}}年"
   },
   "support": {
     "title": "Chronasを支援する",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "問題が発生しました",
     "appMessage": "Chronasはこのページを表示できませんでした。再読み込みすると、たいてい解決します。",
-    "reload": "再読み込み"
+    "reload": "再読み込み",
+    "mapMessage": "地図を読み込めませんでした。一時的な問題の可能性があります。",
+    "unexpected": "予期しないエラーが発生しました。",
+    "tryAgain": "再試行",
+    "refreshPage": "ページを更新"
+  },
+  "banner": {
+    "message": "<optional>Chronasへようこそ！</optional>バグを見つけましたか<optional>？アイデアがありますか</optional>？",
+    "link": "GitHubでお知らせください",
+    "dismiss": "お知らせを閉じる"
+  },
+  "info": {
+    "label": "情報",
+    "tabsLabel": "情報タブ",
+    "tabs": {
+      "welcome": "ようこそ",
+      "howto": "使い方",
+      "contact": "お問い合わせ"
+    },
+    "welcomeTitle": "Chronasへようこそ",
+    "welcomeIntro": "Chronasは、<highlight>5,000万件を超えるデータポイント</highlight>を備えた歴史地図アプリケーションです。データはユーザーが整理・投稿できます（Wikipediaと同様です）。",
+    "welcomeTutorial": "始める前に、「使い方」セクションの短い<tutorial>チュートリアル動画</tutorial>をぜひご覧ください。",
+    "welcomeContact": "お問い合わせ、ご意見、ご質問は<contact>お問い合わせ</contact>ページをご利用ください。",
+    "followTwitter": "Twitterでフォロー",
+    "followFacebook": "Facebookでフォロー",
+    "howToUseTitle": "約5分でわかる使い方",
+    "howToUseVideo": "Chronas - 使い方",
+    "howToEditTitle": "約6分でわかるデータの編集方法（英語の解説付き）",
+    "howToEditVideo": "Chronas - データの編集方法",
+    "githubTitle": "GitHubでフィードバックを共有",
+    "githubText": "バグの報告、機能のリクエスト、Chronasの開発への貢献をお待ちしています。",
+    "githubButton": "GitHubを開く",
+    "developers": "開発者",
+    "roles": {
+      "founder": "創設者、フロントエンド・バックエンド開発",
+      "coFounder": "共同創設者、技術責任者"
+    },
+    "emailDeveloper": "{{name}}にメールを送る",
+    "translations": "翻訳: <profile>Ilya Vorontsov</profile>（ロシア語）、Michel Gansmann（フランス語）、Yáser I. Mejías（スペイン語）、Dietmar Aumann（ドイツ語）、Peiqi Shen（中国語）",
+    "emailHint": "メールで直接ご連絡ください。各開発者の横にあるメールアイコンにカーソルを合わせると、メールアドレスが表示されます。"
   }
 }

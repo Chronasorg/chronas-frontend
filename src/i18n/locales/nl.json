@@ -16,7 +16,16 @@
     "logout": "Uitloggen",
     "community": "Communityforum",
     "account": "Account beheren",
-    "support": "Steun Chronas"
+    "support": "Steun Chronas",
+    "mainNavigation": "Hoofdnavigatie",
+    "primaryNavigation": "Primaire navigatie",
+    "secondaryNavigation": "Secundaire navigatie",
+    "openSidebar": "Zijbalk openen",
+    "closeSidebar": "Zijbalk sluiten",
+    "menuDrawer": "Menupaneel",
+    "closeDrawer": "Paneel sluiten",
+    "logo": "Chronas - Naar de informatiepagina",
+    "collectionsSoon": "Je opgeslagen collecties en bladwijzers komen hier te staan. Deze functie volgt binnenkort, tijdens de migratie."
   },
   "search": {
     "placeholder": "Zoek plaatsen, steden, regio's…",
@@ -51,7 +60,22 @@
     "religion": "Religie",
     "religionGeneral": "Geloof",
     "capital": "Hoofdstad",
-    "population": "Bevolking"
+    "population": "Bevolking",
+    "unknownEntity": "Onbekend",
+    "provinceInfo": "Informatie over de provincie {{name}}",
+    "webglTitle": "WebGL wordt niet ondersteund",
+    "webglMessage": "Je browser ondersteunt geen WebGL. Dat is nodig voor de interactieve kaart.",
+    "webglHint": "Probeer een moderne browser zoals Chrome, Firefox of Edge.",
+    "errorTitle": "Fout bij het laden van de gegevens",
+    "errorNetwork": "Kan geen verbinding maken met de server. Controleer je internetverbinding en probeer het opnieuw.",
+    "errorTimeout": "Het verzoek duurde te lang. Probeer het opnieuw.",
+    "errorNotFound": "De gevraagde gegevens zijn niet gevonden. Mogelijk zijn er voor dit jaar geen historische gegevens.",
+    "errorServer": "Er is een serverfout opgetreden. Probeer het later opnieuw.",
+    "errorUnexpected": "Er is een onverwachte fout opgetreden. Probeer het opnieuw.",
+    "retrying": "Opnieuw proberen...",
+    "dismiss": "Negeren",
+    "noDataTitle": "Geen gegevens beschikbaar",
+    "noDataText": "Voor het jaar {{year}} zijn geen historische gegevens beschikbaar."
   },
   "layers": {
     "title": "Lagen",
@@ -86,7 +110,13 @@
       "religious": "Religieus",
       "athlete": "Atleet",
       "unclassified": "Niet geclassificeerd",
-      "unknown": "Onbekend"
+      "unknown": "Onbekend",
+      "person": "Persoon",
+      "scholar": "Geleerde",
+      "artwork": "Kunstwerk",
+      "event": "Gebeurtenis",
+      "organization": "Organisatie",
+      "architecture": "Architectuur"
     },
     "basemapTypes": {
       "topographic": "Topografisch",
@@ -107,7 +137,20 @@
       "culture": "Cultuur",
       "people": "Mensen",
       "other": "Overig"
-    }
+    },
+    "uncheckAllMarkers": "Alle markeringstypen uitvinken",
+    "checkAllMarkers": "Alle markeringstypen aanvinken",
+    "uncheckAllEpics": "Alle typen heldendichten uitvinken",
+    "checkAllEpics": "Alle typen heldendichten aanvinken",
+    "collapsePanel": "Lagenpaneel inklappen",
+    "showProvinceBorders": "Provinciegrenzen tonen",
+    "lockSelection": "Keuze voor gebied en label koppelen",
+    "unlockSelection": "Keuze voor gebied en label ontkoppelen",
+    "toggleControls": "Laagkeuze voor de kaartweergave",
+    "areaDescription": "Kies de dimensie waarmee de gebieden op de kaart worden gekleurd",
+    "labelDescription": "Kies de dimensie voor de labels op de kaart",
+    "dimensionSelection": "Keuze van de laagdimensie",
+    "dimension": "Dimensie"
   },
   "settings": {
     "title": "Configuratie",
@@ -153,7 +196,48 @@
     "stepSize": "Stapgrootte in jaren",
     "delay": "Vertraging in seconden",
     "repeat": "Herhalen",
-    "startSlideshow": "DIAVOORSTELLING STARTEN"
+    "startSlideshow": "DIAVOORSTELLING STARTEN",
+    "navigation": "Navigatie op de tijdlijn",
+    "controls": "Bediening van de tijdlijn",
+    "zoomHint": "scrollen om te zoomen · slepen om te verschuiven",
+    "selectExactYear": "Klik om een exact jaar te kiezen",
+    "centuryNav": "Snel navigeren per eeuw",
+    "jumpToYear": "Naar het jaar {{year}}",
+    "eras": {
+      "ancient": "Vroege oudheid",
+      "classical": "Klassieke oudheid",
+      "earlyMedieval": "Vroege middeleeuwen",
+      "highMedieval": "Hoge middeleeuwen",
+      "lateMedieval": "Late middeleeuwen",
+      "renaissance": "Renaissance",
+      "modern": "Moderne tijd"
+    },
+    "autoplayConfig": "Instellingen voor automatisch afspelen",
+    "closeAutoplayMenu": "Menu voor automatisch afspelen sluiten",
+    "direction": "Richting",
+    "playbackDirection": "Afspeelrichting",
+    "forward": "Vooruit",
+    "reverse": "Achteruit",
+    "speed": "Snelheid",
+    "playbackSpeed": "Afspeelsnelheid",
+    "startSlideshowLabel": "Diavoorstelling starten",
+    "epicSearch": {
+      "placeholder": "Heldendichten zoeken...",
+      "label": "Heldendichten zoeken",
+      "results": "Zoekresultaten",
+      "noResults": "Geen heldendichten gevonden voor ‘{{query}}’",
+      "showingFirst": "De eerste {{number}} resultaten",
+      "oneResult": "1 resultaat",
+      "resultCount": "{{number}} resultaten"
+    },
+    "yearDialog": {
+      "label": "Dialoogvenster voor het zoeken van een jaar",
+      "close": "Dialoogvenster sluiten",
+      "enterYear": "Jaar invoeren",
+      "submit": "Naar het jaar",
+      "invalid": "Voer een geldig jaar in",
+      "validRange": "Geldig bereik: {{min}} tot {{max}}"
+    }
   },
   "drawer": {
     "noContent": "Geen inhoud geselecteerd",
@@ -164,6 +248,25 @@
     "contentUnavailable": "Deze inhoud kon niet worden getoond.",
     "tabs": {
       "summary": "Samenvatting"
+    },
+    "detailsPanel": "Paneel met details",
+    "resizePanel": "Paneelgrootte aanpassen",
+    "province": "Provincie: {{name}}",
+    "provinceTabs": "Tabbladen met provincie-informatie",
+    "entityDetails": "Details: {{label}}",
+    "markerDetails": "Details van de markering",
+    "markerType": "Type:",
+    "markerYear": "Jaar:",
+    "markerDescription": "Beschrijving:",
+    "wikiArticle": "Wikipedia-artikel",
+    "wikiArticleFor": "Wikipedia-artikel over {{name}}",
+    "wikiArticleEpic": "Wikipedia-artikel: {{name}}",
+    "article": {
+      "loading": "Artikel laden...",
+      "loadFailed": "Het Wikipedia-artikel kon niet worden geladen",
+      "retryLabel": "Artikel opnieuw laden",
+      "none": "Geen Wikipedia-artikel beschikbaar",
+      "invalidUrl": "Ongeldige artikel-URL. Alleen Wikipedia-artikelen worden ondersteund."
     }
   },
   "common": {
@@ -175,7 +278,11 @@
     "delete": "Verwijderen",
     "back": "Terug",
     "ad": "n.Chr.",
-    "bc": "v.Chr."
+    "bc": "v.Chr.",
+    "retry": "Opnieuw proberen",
+    "loadingBar": "Laden",
+    "yearBce": "{{year}} v.Chr.",
+    "yearCe": "{{year}} n.Chr."
   },
   "support": {
     "title": "Steun Chronas",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "Er is iets misgegaan",
     "appMessage": "Chronas kon deze pagina niet tonen. Opnieuw laden helpt meestal.",
-    "reload": "Opnieuw laden"
+    "reload": "Opnieuw laden",
+    "mapMessage": "De kaart kon niet worden geladen. Mogelijk is dit een tijdelijk probleem.",
+    "unexpected": "Er is een onverwachte fout opgetreden.",
+    "tryAgain": "Opnieuw proberen",
+    "refreshPage": "Pagina vernieuwen"
+  },
+  "banner": {
+    "message": "<optional>Welkom bij Chronas! </optional>Een bug gevonden<optional> of een idee</optional>?",
+    "link": "Laat het ons weten op GitHub",
+    "dismiss": "Melding sluiten"
+  },
+  "info": {
+    "label": "Informatie",
+    "tabsLabel": "Informatietabbladen",
+    "tabs": {
+      "welcome": "Welkom",
+      "howto": "Uitleg",
+      "contact": "Contact"
+    },
+    "welcomeTitle": "Welkom bij Chronas",
+    "welcomeIntro": "Chronas is een historische kaartapplicatie met meer dan <highlight>50 miljoen gegevenspunten</highlight> die gebruikers kunnen beheren en aanvullen (vergelijkbaar met Wikipedia).",
+    "welcomeTutorial": "Bekijk voordat je begint de korte <tutorial>instructievideo</tutorial> in het onderdeel Uitleg.",
+    "welcomeContact": "Heb je vragen of opmerkingen? Gebruik dan de pagina <contact>Contact</contact>.",
+    "followTwitter": "Volg ons op Twitter",
+    "followFacebook": "Volg ons op Facebook",
+    "howToUseTitle": "Zo werkt het, in ongeveer 5 minuten",
+    "howToUseVideo": "Chronas - Zo werkt het",
+    "howToEditTitle": "Gegevens bewerken, in ongeveer 6 minuten (met Engels commentaar)",
+    "howToEditVideo": "Chronas - Gegevens bewerken",
+    "githubTitle": "Geef feedback op GitHub",
+    "githubText": "Meld bugs, stel functies voor of draag bij aan de ontwikkeling van Chronas.",
+    "githubButton": "GitHub openen",
+    "developers": "Ontwikkelaars",
+    "roles": {
+      "founder": "Oprichter, frontend- en backendontwikkeling",
+      "coFounder": "Medeoprichter en technisch leider"
+    },
+    "emailDeveloper": "E-mail sturen aan {{name}}",
+    "translations": "Vertalingen door <profile>Ilya Vorontsov</profile> (Russisch), Michel Gansmann (Frans), Yáser I. Mejías (Spaans), Dietmar Aumann (Duits) en Peiqi Shen (Chinees)",
+    "emailHint": "Stuur ons rechtstreeks een e-mail: houd de muisaanwijzer op het e-mailpictogram naast een ontwikkelaar om het adres te zien."
   }
 }

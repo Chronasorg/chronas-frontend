@@ -10,6 +10,7 @@
 
 import type React from 'react';
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { clampYear, isValidYear, MIN_YEAR, MAX_YEAR } from '../../../utils/yearUtils';
 import styles from './YearDialog.module.css';
 
@@ -25,7 +26,7 @@ export interface YearDialogProps {
   onSubmit: (year: number) => void;
   /** Initial year value to display */
   initialYear?: number;
-  /** Placeholder text */
+  /** Placeholder text (default: "Enter year" in the language of the UI) */
   placeholder?: string;
 }
 
@@ -91,10 +92,12 @@ export const YearDialog: React.FC<YearDialogProps> = ({
   onClose,
   onSubmit,
   initialYear,
-  placeholder = 'Enter year',
+  placeholder,
 }) => {
+  const { t } = useTranslation();
   const [inputValue, setInputValue] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  // Whether the input is invalid; the text is chosen when it is shown
+  const [error, setError] = useState(false);
   
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -113,7 +116,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
       } else {
         setInputValue('');
       }
-      setError(null);
+      setError(false);
     }
   }, [isOpen, initialYear]);
 
@@ -204,7 +207,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
     // Allow empty, minus sign, or numeric input
     if (value === '' || value === '-' || /^-?\d*$/.test(value)) {
       setInputValue(value);
-      setError(null);
+      setError(false);
     }
   }, []);
 
@@ -213,7 +216,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
     const parsed = parseAndValidateYear(inputValue);
     
     if (parsed === null) {
-      setError('Please enter a valid year');
+      setError(true);
       return;
     }
 
@@ -256,7 +259,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
       className={styles['yearDialog']}
       role="dialog"
       aria-modal="true"
-      aria-label="Year search dialog"
+      aria-label={t('timeline.yearDialog.label')}
       data-testid="year-dialog"
       onClick={handleOverlayClick}
       onKeyDown={handleKeyDown}
@@ -267,7 +270,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
         type="button"
         className={styles['closeButton']}
         onClick={onClose}
-        aria-label="Close dialog"
+        aria-label={t('timeline.yearDialog.close')}
         data-testid="year-dialog-close"
       >
         <CloseIcon />
@@ -284,8 +287,8 @@ export const YearDialog: React.FC<YearDialogProps> = ({
             value={inputValue}
             onChange={handleInputChange}
             onKeyDown={handleInputKeyDown}
-            placeholder={placeholder}
-            aria-label="Enter year"
+            placeholder={placeholder ?? t('timeline.yearDialog.enterYear')}
+            aria-label={t('timeline.yearDialog.enterYear')}
             aria-describedby={error ? 'year-error' : undefined}
             aria-invalid={error ? 'true' : 'false'}
             data-testid="year-dialog-input"
@@ -297,7 +300,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
             type="button"
             className={styles['searchButton']}
             onClick={handleSubmit}
-            aria-label="Go to year"
+            aria-label={t('timeline.yearDialog.submit')}
             data-testid="year-dialog-search"
           >
             <SearchIcon />
@@ -312,13 +315,13 @@ export const YearDialog: React.FC<YearDialogProps> = ({
             role="alert"
             aria-live="polite"
           >
-            {error}
+            {t('timeline.yearDialog.invalid')}
           </div>
         )}
 
         {/* Year range hint */}
         <div className={styles['hint']}>
-          Valid range: {MIN_YEAR} to {MAX_YEAR}
+          {t('timeline.yearDialog.validRange', { min: MIN_YEAR, max: MAX_YEAR })}
         </div>
       </div>
     </div>

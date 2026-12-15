@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import Map, { type MapRef, type ViewStateChangeEvent, type MapMouseEvent, Source, Layer } from 'react-map-gl/maplibre';
 import type { GeoJSONSource, Map as MapLibreMap, ProjectionSpecification, StyleSpecification } from 'maplibre-gl';
 import type { FeatureCollection, Feature, Point, Polygon, MultiPolygon } from 'geojson';
@@ -263,6 +264,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   const getEntityWiki = useMapStore((state) => state.getEntityWiki);
   const theme = useUIStore((state) => state.theme);
   const locale = useUIStore((state) => state.locale);
+  const { t } = useTranslation();
   const openRightDrawer = useUIStore((state) => state.openRightDrawer);
   // Right drawer state for width adjustment
   // Requirement 2.2: WHEN the RightDrawer opens, THE MapView SHALL reduce its width by 25%
@@ -563,23 +565,23 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
     const message = err.message.toLowerCase();
     
     if (message.includes('network') || message.includes('fetch') || message.includes('connection')) {
-      return 'Unable to connect to the server. Please check your internet connection and try again.';
+      return t('map.errorNetwork');
     }
     
     if (message.includes('timeout')) {
-      return 'The request timed out. Please try again.';
+      return t('map.errorTimeout');
     }
     
     if (message.includes('404') || message.includes('not found')) {
-      return 'The requested data was not found. This year may not have historical data available.';
+      return t('map.errorNotFound');
     }
     
     if (message.includes('500') || message.includes('server')) {
-      return 'A server error occurred. Please try again later.';
+      return t('map.errorServer');
     }
     
-    return err.message || 'An unexpected error occurred. Please try again.';
-  }, []);
+    return err.message || t('map.errorUnexpected');
+  }, [t]);
 
   /**
    * Handle window resize events.
@@ -1471,9 +1473,9 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
     return (
       <div className={`${styles['container'] ?? ''} ${className ?? ''}`}>
         <div className={styles['webglError']}>
-          <h2>WebGL Not Supported</h2>
-          <p>Your browser does not support WebGL, which is required for the interactive map.</p>
-          <p>Please try using a modern browser like Chrome, Firefox, or Edge.</p>
+          <h2>{t('map.webglTitle')}</h2>
+          <p>{t('map.webglMessage')}</p>
+          <p>{t('map.webglHint')}</p>
         </div>
       </div>
     );
@@ -1508,7 +1510,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       {!isLoaded && (
         <div className={styles['loading']}>
           <div className={styles['spinner']} />
-          <p>Loading map...</p>
+          <p>{t('map.loading')}</p>
         </div>
       )}
 
@@ -1526,7 +1528,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
           >
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
           </svg>
-          <h3 className={styles['errorTitle']}>Error Loading Data</h3>
+          <h3 className={styles['errorTitle']}>{t('map.errorTitle')}</h3>
           <p className={styles['errorMessage']}>{getErrorMessage(error)}</p>
           <div className={styles['errorActions']}>
             <button 
@@ -1534,13 +1536,13 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
               onClick={handleRetry}
               disabled={isLoadingAreaData}
             >
-              {isLoadingAreaData ? 'Retrying...' : 'Retry'}
+              {isLoadingAreaData ? t('map.retrying') : t('common.retry')}
             </button>
             <button 
               className={styles['dismissButton']} 
               onClick={handleDismissError}
             >
-              Dismiss
+              {t('map.dismiss')}
             </button>
           </div>
         </div>
@@ -1558,10 +1560,8 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
           >
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
           </svg>
-          <h3 className={styles['noDataTitle']}>No Data Available</h3>
-          <p className={styles['noDataText']}>
-            Historical data is not available for year {debouncedYear}.
-          </p>
+          <h3 className={styles['noDataTitle']}>{t('map.noDataTitle')}</h3>
+          <p className={styles['noDataText']}>{t('map.noDataText', { year: debouncedYear })}</p>
         </div>
       )}
 

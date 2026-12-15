@@ -9,6 +9,7 @@
 
 import type React from 'react';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { EpicItem } from '../../../stores/timelineStore';
 import styles from './EpicSearchAutocomplete.module.css';
 import {
@@ -72,18 +73,6 @@ const SearchIcon: React.FC = () => (
   </svg>
 );
 
-/**
- * Formats a year for display, handling negative years
- *
- * @param year - Year to format
- * @returns Formatted year string
- */
-function formatYear(year: number): string {
-  if (year < 0) {
-    return `${String(Math.abs(year))} BCE`;
-  }
-  return `${String(year)} CE`;
-}
 
 /**
  * EpicSearchAutocomplete Component
@@ -106,8 +95,13 @@ export const EpicSearchAutocomplete: React.FC<EpicSearchAutocompleteProps> = ({
   onClose,
   className,
 }) => {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(-1);
+
+  /** Formats a year for display, handling negative years: "31 BCE", "1066 CE" */
+  const formatYear = (year: number): string =>
+    year < 0 ? t('common.yearBce', { year: Math.abs(year) }) : t('common.yearCe', { year });
 
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLUListElement>(null);
@@ -273,8 +267,8 @@ export const EpicSearchAutocomplete: React.FC<EpicSearchAutocompleteProps> = ({
           value={query}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
-          placeholder="Search epics..."
-          aria-label="Search epics"
+          placeholder={t('timeline.epicSearch.placeholder')}
+          aria-label={t('timeline.epicSearch.label')}
           aria-autocomplete="list"
           aria-controls="epic-search-results"
           aria-activedescendant={
@@ -287,7 +281,7 @@ export const EpicSearchAutocomplete: React.FC<EpicSearchAutocompleteProps> = ({
             type="button"
             className={styles['clearButton']}
             onClick={handleClear}
-            aria-label="Clear search"
+            aria-label={t('search.clear')}
             data-testid="epic-search-clear"
           >
             <CloseIcon />
@@ -297,7 +291,7 @@ export const EpicSearchAutocomplete: React.FC<EpicSearchAutocompleteProps> = ({
           type="button"
           className={styles['closeButton']}
           onClick={onClose}
-          aria-label="Close search"
+          aria-label={t('search.close')}
           data-testid="epic-search-close"
         >
           <CloseIcon />
@@ -311,7 +305,7 @@ export const EpicSearchAutocomplete: React.FC<EpicSearchAutocompleteProps> = ({
           id="epic-search-results"
           className={styles['resultsList']}
           role="listbox"
-          aria-label="Search results"
+          aria-label={t('timeline.epicSearch.results')}
           data-testid="epic-search-results"
         >
           {filteredResults.map((result, index) => (
@@ -349,7 +343,7 @@ export const EpicSearchAutocomplete: React.FC<EpicSearchAutocompleteProps> = ({
           aria-live="polite"
           data-testid="epic-search-no-results"
         >
-          No epics found matching "{query}"
+          {t('timeline.epicSearch.noResults', { query })}
         </div>
       )}
 
@@ -357,8 +351,10 @@ export const EpicSearchAutocomplete: React.FC<EpicSearchAutocompleteProps> = ({
       {filteredResults.length > 0 && (
         <div className={styles['resultsCount']} aria-live="polite">
           {filteredResults.length === MAX_SEARCH_RESULTS
-            ? `Showing first ${String(MAX_SEARCH_RESULTS)} results`
-            : `${String(filteredResults.length)} result${filteredResults.length === 1 ? '' : 's'}`}
+            ? t('timeline.epicSearch.showingFirst', { number: MAX_SEARCH_RESULTS })
+            : filteredResults.length === 1
+              ? t('timeline.epicSearch.oneResult')
+              : t('timeline.epicSearch.resultCount', { number: filteredResults.length })}
         </div>
       )}
     </div>

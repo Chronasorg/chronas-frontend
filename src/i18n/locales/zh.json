@@ -16,7 +16,16 @@
     "logout": "退出登录",
     "community": "社区论坛",
     "account": "管理账户",
-    "support": "支持 Chronas"
+    "support": "支持 Chronas",
+    "mainNavigation": "主导航",
+    "primaryNavigation": "主要导航",
+    "secondaryNavigation": "次要导航",
+    "openSidebar": "打开侧边栏",
+    "closeSidebar": "关闭侧边栏",
+    "menuDrawer": "菜单面板",
+    "closeDrawer": "关闭面板",
+    "logo": "Chronas - 前往信息页面",
+    "collectionsSoon": "您保存的收藏和书签将显示在这里。此功能将在迁移过程中很快推出。"
   },
   "search": {
     "placeholder": "搜索地点、城市、地区…",
@@ -51,7 +60,22 @@
     "religion": "宗教",
     "religionGeneral": "信仰",
     "capital": "首都",
-    "population": "人口"
+    "population": "人口",
+    "unknownEntity": "未知",
+    "provinceInfo": "{{name}} 的省份信息",
+    "webglTitle": "不支持 WebGL",
+    "webglMessage": "您的浏览器不支持交互式地图所需的 WebGL。",
+    "webglHint": "请尝试使用 Chrome、Firefox 或 Edge 等现代浏览器。",
+    "errorTitle": "数据加载出错",
+    "errorNetwork": "无法连接到服务器。请检查您的网络连接后重试。",
+    "errorTimeout": "请求超时。请重试。",
+    "errorNotFound": "未找到所请求的数据。该年份可能没有历史数据。",
+    "errorServer": "服务器出错。请稍后重试。",
+    "errorUnexpected": "发生意外错误。请重试。",
+    "retrying": "正在重试...",
+    "dismiss": "关闭",
+    "noDataTitle": "暂无数据",
+    "noDataText": "{{year}} 年没有可用的历史数据。"
   },
   "layers": {
     "title": "图层",
@@ -86,7 +110,13 @@
       "religious": "宗教人物",
       "athlete": "运动员",
       "unclassified": "未分类",
-      "unknown": "未知"
+      "unknown": "未知",
+      "person": "人物",
+      "scholar": "学者",
+      "artwork": "艺术品",
+      "event": "事件",
+      "organization": "组织",
+      "architecture": "建筑"
     },
     "basemapTypes": {
       "topographic": "地形图",
@@ -107,7 +137,20 @@
       "culture": "文化",
       "people": "人物",
       "other": "其他"
-    }
+    },
+    "uncheckAllMarkers": "取消选择所有标记类型",
+    "checkAllMarkers": "选择所有标记类型",
+    "uncheckAllEpics": "取消选择所有重大事件类型",
+    "checkAllEpics": "选择所有重大事件类型",
+    "collapsePanel": "收起图层面板",
+    "showProvinceBorders": "显示省份边界",
+    "lockSelection": "关联区域和标注的选择",
+    "unlockSelection": "取消关联区域和标注的选择",
+    "toggleControls": "地图显示的图层切换控件",
+    "areaDescription": "选择用于为地图区域着色的维度",
+    "labelDescription": "选择用于地图标注的维度",
+    "dimensionSelection": "图层维度选择",
+    "dimension": "维度"
   },
   "settings": {
     "title": "配置",
@@ -153,7 +196,48 @@
     "stepSize": "步长（年）",
     "delay": "延迟（秒）",
     "repeat": "重复",
-    "startSlideshow": "开始幻灯片放映"
+    "startSlideshow": "开始幻灯片放映",
+    "navigation": "时间轴导航",
+    "controls": "时间轴控件",
+    "zoomHint": "滚动缩放 · 拖动平移",
+    "selectExactYear": "点击选择具体年份",
+    "centuryNav": "世纪快速导航",
+    "jumpToYear": "跳转到年份：{{year}}",
+    "eras": {
+      "ancient": "上古",
+      "classical": "古典时代",
+      "earlyMedieval": "中世纪早期",
+      "highMedieval": "中世纪盛期",
+      "lateMedieval": "中世纪晚期",
+      "renaissance": "文艺复兴",
+      "modern": "近现代"
+    },
+    "autoplayConfig": "自动播放设置",
+    "closeAutoplayMenu": "关闭自动播放菜单",
+    "direction": "方向",
+    "playbackDirection": "播放方向",
+    "forward": "正向",
+    "reverse": "反向",
+    "speed": "速度",
+    "playbackSpeed": "播放速度",
+    "startSlideshowLabel": "开始幻灯片放映",
+    "epicSearch": {
+      "placeholder": "搜索重大事件...",
+      "label": "搜索重大事件",
+      "results": "搜索结果",
+      "noResults": "未找到与“{{query}}”匹配的重大事件",
+      "showingFirst": "显示前 {{number}} 条结果",
+      "oneResult": "1 条结果",
+      "resultCount": "{{number}} 条结果"
+    },
+    "yearDialog": {
+      "label": "年份搜索对话框",
+      "close": "关闭对话框",
+      "enterYear": "输入年份",
+      "submit": "前往该年份",
+      "invalid": "请输入有效的年份",
+      "validRange": "有效范围：{{min}} 至 {{max}}"
+    }
   },
   "drawer": {
     "noContent": "未选择内容",
@@ -164,6 +248,25 @@
     "contentUnavailable": "无法显示此内容。",
     "tabs": {
       "summary": "概要"
+    },
+    "detailsPanel": "内容详情面板",
+    "resizePanel": "调整面板大小",
+    "province": "省份：{{name}}",
+    "provinceTabs": "省份信息选项卡",
+    "entityDetails": "{{label}}详情",
+    "markerDetails": "标记详情",
+    "markerType": "类型：",
+    "markerYear": "年份：",
+    "markerDescription": "描述：",
+    "wikiArticle": "Wikipedia 条目",
+    "wikiArticleFor": "{{name}} 的 Wikipedia 条目",
+    "wikiArticleEpic": "Wikipedia 条目：{{name}}",
+    "article": {
+      "loading": "正在加载条目...",
+      "loadFailed": "无法加载 Wikipedia 条目",
+      "retryLabel": "重新加载条目",
+      "none": "没有可用的 Wikipedia 条目",
+      "invalidUrl": "条目网址无效。仅支持 Wikipedia 条目。"
     }
   },
   "common": {
@@ -175,7 +278,11 @@
     "delete": "删除",
     "back": "返回",
     "ad": "公元",
-    "bc": "公元前"
+    "bc": "公元前",
+    "retry": "重试",
+    "loadingBar": "加载中",
+    "yearBce": "公元前{{year}}年",
+    "yearCe": "公元{{year}}年"
   },
   "support": {
     "title": "支持 Chronas",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "出了点问题",
     "appMessage": "Chronas 无法显示此页面。重新加载通常可以解决。",
-    "reload": "重新加载"
+    "reload": "重新加载",
+    "mapMessage": "地图加载失败。这可能是暂时性问题。",
+    "unexpected": "发生意外错误。",
+    "tryAgain": "重试",
+    "refreshPage": "刷新页面"
+  },
+  "banner": {
+    "message": "<optional>欢迎使用 Chronas！</optional>发现了问题<optional>或有新想法</optional>？",
+    "link": "请在 GitHub 上告诉我们",
+    "dismiss": "关闭横幅"
+  },
+  "info": {
+    "label": "信息",
+    "tabsLabel": "信息选项卡",
+    "tabs": {
+      "welcome": "欢迎",
+      "howto": "使用方法",
+      "contact": "联系我们"
+    },
+    "welcomeTitle": "欢迎使用 Chronas",
+    "welcomeIntro": "Chronas 是一款历史地图应用，拥有超过 <highlight>5000 万个数据点</highlight>，用户可以整理并贡献数据（类似 Wikipedia）。",
+    "welcomeTutorial": "开始之前，请先观看“使用方法”部分的简短<tutorial>教程视频</tutorial>。",
+    "welcomeContact": "如有任何咨询、意见或问题，请使用<contact>联系我们</contact>页面。",
+    "followTwitter": "在 Twitter 上关注我们",
+    "followFacebook": "在 Facebook 上关注我们",
+    "howToUseTitle": "约 5 分钟了解使用方法",
+    "howToUseVideo": "Chronas - 使用方法",
+    "howToEditTitle": "约 6 分钟了解如何编辑数据（英语解说）",
+    "howToEditVideo": "Chronas - 如何编辑数据",
+    "githubTitle": "在 GitHub 上分享反馈",
+    "githubText": "报告问题、提出功能建议，或为 Chronas 的开发做贡献。",
+    "githubButton": "打开 GitHub",
+    "developers": "开发者",
+    "roles": {
+      "founder": "创始人，前端与后端开发",
+      "coFounder": "联合创始人兼技术负责人"
+    },
+    "emailDeveloper": "给 {{name}} 发送电子邮件",
+    "translations": "翻译：<profile>Ilya Vorontsov</profile>（俄语）、Michel Gansmann（法语）、Yáser I. Mejías（西班牙语）、Dietmar Aumann（德语）和 Peiqi Shen（中文）",
+    "emailHint": "欢迎直接给我们发送电子邮件——将鼠标悬停在每位开发者旁边的邮件图标上，即可查看其邮箱地址。"
   }
 }

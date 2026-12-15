@@ -9,6 +9,7 @@
  */
 
 import type React from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './MarkerDrawerContent.module.css';
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
 import type { Marker } from '@/api/types';
@@ -104,6 +105,9 @@ function getMarkerWikiUrl(marker: Marker): string | undefined {
 export const MarkerDrawerContent: React.FC<MarkerDrawerContentProps> = ({
   marker,
 }) => {
+  // getMarkerTypeName and formatYear read the language too: the hook renders
+  // this component again when it changes.
+  const { t } = useTranslation();
   const icon = getMarkerIcon(marker.type);
   const typeName = getMarkerTypeName(marker.type);
   const formattedYear = formatYear(marker.year);
@@ -116,14 +120,14 @@ export const MarkerDrawerContent: React.FC<MarkerDrawerContentProps> = ({
       <section
         className={styles['detailsSection']}
         data-testid="details-section"
-        aria-label="Marker details"
+        aria-label={t('drawer.markerDetails')}
       >
         {/* Type row with icon - Requirement 3.4 */}
         <div className={styles['detailRow']} data-testid="type-row">
           <span className={styles['detailIcon']} aria-hidden="true">
             {icon}
           </span>
-          <span className={styles['detailLabel']}>Type:</span>
+          <span className={styles['detailLabel']}>{t('drawer.markerType')}</span>
           <span className={styles['detailValue']} data-testid="marker-type">
             {typeName}
           </span>
@@ -134,7 +138,7 @@ export const MarkerDrawerContent: React.FC<MarkerDrawerContentProps> = ({
           <span className={styles['detailIcon']} aria-hidden="true">
             📅
           </span>
-          <span className={styles['detailLabel']}>Year:</span>
+          <span className={styles['detailLabel']}>{t('drawer.markerYear')}</span>
           <span className={styles['detailValue']} data-testid="marker-year">
             {formattedYear}
           </span>
@@ -147,7 +151,7 @@ export const MarkerDrawerContent: React.FC<MarkerDrawerContentProps> = ({
               <span className={styles['detailIcon']} aria-hidden="true">
                 📝
               </span>
-              <span className={styles['detailLabel']}>Description:</span>
+              <span className={styles['detailLabel']}>{t('drawer.markerDescription')}</span>
             </div>
             <p className={styles['descriptionText']} data-testid="marker-description">
               {description}
@@ -160,11 +164,11 @@ export const MarkerDrawerContent: React.FC<MarkerDrawerContentProps> = ({
       <section
         className={styles['articleSection']}
         data-testid="article-section"
-        aria-label="Wikipedia article"
+        aria-label={t('drawer.wikiArticle')}
       >
         <ArticleIframe
           url={wikiUrl}
-          title={`Wikipedia article for ${marker.name}`}
+          title={t('drawer.wikiArticleFor', { name: marker.name })}
         />
       </section>
     </div>

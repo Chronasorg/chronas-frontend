@@ -75,7 +75,7 @@ const DIMENSION_ROWS: DimensionRowConfig[] = [
   },
   {
     dimension: 'religionGeneral',
-    label: 'Religion Gen.',
+    label: 'Faith',
     hasLabelOption: true,
   },
   {
@@ -98,6 +98,8 @@ interface LockIconProps {
 }
 
 const LockIcon: React.FC<LockIconProps> = ({ locked, onClick }) => {
+  const { t } = useTranslation();
+
   /**
    * Handle keyboard events for Enter and Space
    * Requirement 6.13: Enter/Space to select
@@ -115,7 +117,7 @@ const LockIcon: React.FC<LockIconProps> = ({ locked, onClick }) => {
       className={styles['lockButton']}
       onClick={onClick}
       onKeyDown={handleKeyDown}
-      aria-label={locked ? 'Unlock area and label selection' : 'Lock area and label selection'}
+      aria-label={locked ? t('layers.unlockSelection') : t('layers.lockSelection')}
       aria-pressed={locked}
       data-testid="lock-toggle"
       tabIndex={0}
@@ -376,27 +378,27 @@ export const LayerToggle: React.FC<LayerToggleProps> = ({
       className={styles['layerToggle']} 
       data-testid="layer-toggle"
       role="region"
-      aria-label="Layer toggle controls for map visualization"
+      aria-label={t('layers.toggleControls')}
     >
       {/* Hidden descriptions for screen readers - Requirement 10.3 */}
       <div id="area-color-description" className={styles['srOnly']}>
-        Select which dimension to use for coloring map areas
+        {t('layers.areaDescription')}
       </div>
       <div id="label-description" className={styles['srOnly']}>
-        Select which dimension to use for map labels
+        {t('layers.labelDescription')}
       </div>
       
       <table 
         className={styles['toggleTable']} 
         role="grid"
-        aria-label="Layer dimension selection"
+        aria-label={t('layers.dimensionSelection')}
       >
         {/* Header row - Requirement 6.16 */}
         <thead>
           <tr className={styles['headerRow']} role="row">
             <th className={styles['labelHeader']} scope="col" role="columnheader">
               {/* Empty header for dimension labels column */}
-              <span className={styles['srOnly']}>Dimension</span>
+              <span className={styles['srOnly']}>{t('layers.dimension')}</span>
             </th>
             <th className={styles['areaHeader']} scope="col" role="columnheader">
               {t('layers.area', 'Area')}

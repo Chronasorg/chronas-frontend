@@ -16,7 +16,8 @@ import { readCanaryConfig, runCanary } from '../canary/checks';
 const config = readCanaryConfig(process.env);
 const browser = await chromium.launch();
 try {
-  const context = await browser.newContext();
+  // As in canary/index.ts: the map check reads the app's English messages
+  const context = await browser.newContext({ locale: 'en-US' });
   const page = await context.newPage();
   const result = await runCanary({
     config,

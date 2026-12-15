@@ -126,7 +126,7 @@ describe('TimelineControls Property Tests', () => {
           const { unmount } = render(<TimelineControls {...props} />);
 
           const expandButton = screen.getByTestId('expand-button');
-          const expectedLabel = isExpanded ? 'Collapse timeline' : 'Expand timeline';
+          const expectedLabel = isExpanded ? 'Collapse Timeline' : 'Expand Timeline';
           expect(expandButton).toHaveAttribute('aria-label', expectedLabel);
 
           unmount();
@@ -289,7 +289,7 @@ describe('TimelineControls Property Tests', () => {
           const { unmount } = render(<TimelineControls {...props} />);
 
           const resetButton = screen.getByTestId('reset-button');
-          expect(resetButton).toHaveAttribute('aria-label', 'Reset timeline view');
+          expect(resetButton).toHaveAttribute('aria-label', 'Reset Timeline View');
 
           unmount();
         }),
@@ -414,19 +414,19 @@ describe('TimelineControls Property Tests', () => {
     const buttonConfigs: ButtonConfig[] = [
       {
         testId: 'expand-button',
-        getExpectedLabel: (props) => props.isExpanded ? 'Collapse timeline' : 'Expand timeline',
+        getExpectedLabel: (props) => props.isExpanded ? 'Collapse Timeline' : 'Expand Timeline',
       },
       {
         testId: 'reset-button',
-        getExpectedLabel: () => 'Reset timeline view',
+        getExpectedLabel: () => 'Reset Timeline View',
       },
       {
         testId: 'search-button',
-        getExpectedLabel: () => 'Search epics',
+        getExpectedLabel: () => 'Search Epics',
       },
       {
         testId: 'autoplay-button',
-        getExpectedLabel: (props) => props.isAutoplayActive ? 'Stop autoplay' : 'Start autoplay',
+        getExpectedLabel: (props) => props.isAutoplayActive ? 'Stop Autoplay' : 'Start Autoplay',
       },
     ];
 
@@ -450,7 +450,7 @@ describe('TimelineControls Property Tests', () => {
           expect(tooltip).toHaveAttribute('aria-hidden', 'false');
 
           // Tooltip content should match the expected label
-          const expectedLabel = isExpanded ? 'Collapse timeline' : 'Expand timeline';
+          const expectedLabel = isExpanded ? 'Collapse Timeline' : 'Expand Timeline';
           expect(tooltip).toHaveTextContent(expectedLabel);
 
           unmount();
@@ -596,9 +596,9 @@ describe('TimelineControls Property Tests', () => {
           fireEvent.mouseEnter(expandButton);
 
           if (isExpanded) {
-            expect(tooltip).toHaveTextContent('Collapse timeline');
+            expect(tooltip).toHaveTextContent('Collapse Timeline');
           } else {
-            expect(tooltip).toHaveTextContent('Expand timeline');
+            expect(tooltip).toHaveTextContent('Expand Timeline');
           }
 
           unmount();
@@ -620,9 +620,9 @@ describe('TimelineControls Property Tests', () => {
           fireEvent.mouseEnter(autoplayButton);
 
           if (isAutoplayActive) {
-            expect(tooltip).toHaveTextContent('Stop autoplay');
+            expect(tooltip).toHaveTextContent('Stop Autoplay');
           } else {
-            expect(tooltip).toHaveTextContent('Start autoplay');
+            expect(tooltip).toHaveTextContent('Start Autoplay');
           }
 
           unmount();
@@ -646,8 +646,8 @@ describe('TimelineControls Property Tests', () => {
 
             fireEvent.mouseEnter(resetButton);
 
-            // Reset button tooltip should always be "Reset timeline view"
-            expect(tooltip).toHaveTextContent('Reset timeline view');
+            // Reset button tooltip should always be "Reset Timeline View"
+            expect(tooltip).toHaveTextContent('Reset Timeline View');
 
             unmount();
           }
@@ -672,8 +672,8 @@ describe('TimelineControls Property Tests', () => {
 
             fireEvent.mouseEnter(searchButton);
 
-            // Search button tooltip should always be "Search epics"
-            expect(tooltip).toHaveTextContent('Search epics');
+            // Search button tooltip should always be "Search Epics"
+            expect(tooltip).toHaveTextContent('Search Epics');
 
             unmount();
           }
@@ -757,7 +757,7 @@ describe('TimelineControls Property Tests', () => {
 
               fireEvent.mouseEnter(expandButton);
 
-              const expectedLabel = isExpanded ? 'Collapse timeline' : 'Expand timeline';
+              const expectedLabel = isExpanded ? 'Collapse Timeline' : 'Expand Timeline';
               expect(tooltip).toHaveTextContent(expectedLabel);
 
               unmount();
@@ -1310,7 +1310,7 @@ describe('TimelineControls Property Tests', () => {
           const { unmount } = render(<TimelineControls {...props} />);
 
           const autoplayButton = screen.getByTestId('autoplay-button');
-          const expectedLabel = isAutoplayActive ? 'Stop autoplay' : 'Start autoplay';
+          const expectedLabel = isAutoplayActive ? 'Stop Autoplay' : 'Start Autoplay';
           expect(autoplayButton).toHaveAttribute('aria-label', expectedLabel);
 
           unmount();
@@ -1458,7 +1458,7 @@ describe('TimelineControls Property Tests', () => {
           expect(tooltip).toHaveAttribute('aria-hidden', 'false');
 
           // Tooltip content should match expected label
-          const expectedLabel = isAutoplayActive ? 'Stop autoplay' : 'Start autoplay';
+          const expectedLabel = isAutoplayActive ? 'Stop Autoplay' : 'Start Autoplay';
           expect(tooltip).toHaveTextContent(expectedLabel);
 
           unmount();
@@ -1555,22 +1555,22 @@ describe('TimelineControls Property Tests', () => {
     const ariaLabelConfigs: AriaLabelConfig[] = [
       {
         testId: 'expand-button',
-        getExpectedLabel: (props) => props.isExpanded ? 'Collapse timeline' : 'Expand timeline',
+        getExpectedLabel: (props) => props.isExpanded ? 'Collapse Timeline' : 'Expand Timeline',
         description: 'Expand/Collapse button',
       },
       {
         testId: 'reset-button',
-        getExpectedLabel: () => 'Reset timeline view',
+        getExpectedLabel: () => 'Reset Timeline View',
         description: 'Reset button',
       },
       {
         testId: 'search-button',
-        getExpectedLabel: () => 'Search epics',
+        getExpectedLabel: () => 'Search Epics',
         description: 'Search button',
       },
       {
         testId: 'autoplay-button',
-        getExpectedLabel: (props) => props.isAutoplayActive ? 'Stop autoplay' : 'Start autoplay',
+        getExpectedLabel: (props) => props.isAutoplayActive ? 'Stop Autoplay' : 'Start Autoplay',
         description: 'Autoplay button',
       },
     ];
@@ -1611,7 +1611,7 @@ describe('TimelineControls Property Tests', () => {
           const { unmount } = render(<TimelineControls {...props} />);
 
           const expandButton = screen.getByTestId('expand-button');
-          const expectedLabel = isExpanded ? 'Collapse timeline' : 'Expand timeline';
+          const expectedLabel = isExpanded ? 'Collapse Timeline' : 'Expand Timeline';
           
           expect(expandButton).toHaveAttribute('aria-label', expectedLabel);
 
@@ -1628,7 +1628,7 @@ describe('TimelineControls Property Tests', () => {
           const { unmount } = render(<TimelineControls {...props} />);
 
           const autoplayButton = screen.getByTestId('autoplay-button');
-          const expectedLabel = isAutoplayActive ? 'Stop autoplay' : 'Start autoplay';
+          const expectedLabel = isAutoplayActive ? 'Stop Autoplay' : 'Start Autoplay';
           
           expect(autoplayButton).toHaveAttribute('aria-label', expectedLabel);
 
@@ -1650,8 +1650,8 @@ describe('TimelineControls Property Tests', () => {
 
             const resetButton = screen.getByTestId('reset-button');
             
-            // Reset button aria-label should always be "Reset timeline view"
-            expect(resetButton).toHaveAttribute('aria-label', 'Reset timeline view');
+            // Reset button aria-label should always be "Reset Timeline View"
+            expect(resetButton).toHaveAttribute('aria-label', 'Reset Timeline View');
 
             unmount();
           }
@@ -1672,8 +1672,8 @@ describe('TimelineControls Property Tests', () => {
 
             const searchButton = screen.getByTestId('search-button');
             
-            // Search button aria-label should always be "Search epics"
-            expect(searchButton).toHaveAttribute('aria-label', 'Search epics');
+            // Search button aria-label should always be "Search Epics"
+            expect(searchButton).toHaveAttribute('aria-label', 'Search Epics');
 
             unmount();
           }

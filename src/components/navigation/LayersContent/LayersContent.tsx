@@ -160,7 +160,7 @@ const MarkerFilters: React.FC<{
     <div className={styles['markerFilters']} data-testid="marker-filters">
       <div className={styles['toggleAllRow']}>
         <button type="button" className={styles['toggleAllButton']} onClick={handleToggleAll}
-          aria-label={allEnabled ? 'Uncheck all marker types' : 'Check all marker types'} data-testid="toggle-all-markers">
+          aria-label={allEnabled ? t('layers.uncheckAllMarkers') : t('layers.checkAllMarkers')} data-testid="toggle-all-markers">
           {allEnabled ? t('layers.uncheckAll', 'Uncheck All') : t('layers.checkAll', 'Check All')}
         </button>
       </div>
@@ -225,7 +225,7 @@ const EpicFilters: React.FC<{
     <div className={styles['epicFilters']} data-testid="epic-filters">
       <div className={styles['toggleAllRow']}>
         <button type="button" className={styles['toggleAllButton']} onClick={handleToggleAll}
-          aria-label={allEnabled ? 'Uncheck all epic types' : 'Check all epic types'} data-testid="toggle-all-epics">
+          aria-label={allEnabled ? t('layers.uncheckAllEpics') : t('layers.checkAllEpics')} data-testid="toggle-all-epics">
           {allEnabled ? t('layers.uncheckAll', 'Uncheck All') : t('layers.checkAll', 'Check All')}
         </button>
       </div>
@@ -305,7 +305,7 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
         </div>
         {onClose && (
           <div className={styles['layersBannerClose']}>
-            <button type="button" onClick={onClose} aria-label="Collapse layers panel" data-testid="layers-collapse-button">
+            <button type="button" onClick={onClose} aria-label={t('layers.collapsePanel')} data-testid="layers-collapse-button">
               <div>
                 <svg viewBox="0 0 24 24" className={styles['chevronLeft']} aria-hidden="true">
                   <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" />
@@ -354,7 +354,7 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
             <div className={styles['basemapRow']} data-testid="advanced-settings">
               <select value={basemap}
                 onChange={(e) => { setBasemap(e.target.value as BasemapType); trackLayerChange('basemap', e.target.value); }}
-                className={styles['basemapSelect']} data-testid="basemap-select" aria-label="Basemap">
+                className={styles['basemapSelect']} data-testid="basemap-select" aria-label={t('layers.basemap')}>
                 {BASEMAP_OPTIONS.map((o) => <option key={o.value} value={o.value}>{t(`layers.basemapTypes.${o.value}`, o.label)}</option>)}
               </select>
             </div>
@@ -362,7 +362,7 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
               <div className={styles['toggleLabel']}>{t('layers.showProvinces', 'Show Provinces')}</div>
               <ToggleSwitch checked={showProvinceBorders}
                 onChange={(enabled) => { setShowProvinceBorders(enabled); trackLayerChange('province_borders', undefined, enabled); }}
-                label="Show province borders" testId="show-provinces-switch" />
+                label={t('layers.showProvinceBorders')} testId="show-provinces-switch" />
             </label>
           </div>
         )}

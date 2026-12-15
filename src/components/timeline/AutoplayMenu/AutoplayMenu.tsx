@@ -10,6 +10,7 @@
 
 import type React from 'react';
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { AutoplayConfig, AutoplayDirection } from '../../../stores/timelineStore';
 import { MIN_YEAR, MAX_YEAR } from '../../../stores/timelineStore';
 import styles from './AutoplayMenu.module.css';
@@ -121,6 +122,7 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
   onStart,
   onClose,
 }) => {
+  const { t } = useTranslation();
   // Local state for input values (allows typing without immediate validation)
   const [startYearInput, setStartYearInput] = useState(config.startYear.toString());
   const [endYearInput, setEndYearInput] = useState(config.endYear.toString());
@@ -314,21 +316,21 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
       ref={menuRef}
       className={styles['autoplayMenu']}
       role="dialog"
-      aria-label="Autoplay configuration"
+      aria-label={t('timeline.autoplayConfig')}
       data-testid="autoplay-menu"
       onKeyDown={handleKeyDown}
     >
       {/* Header with title and close button (Requirement 1.3, 5.2) */}
       <div className={styles['header']}>
         <div className={styles['headerContent']}>
-          <h3 className={styles['title']} data-testid="autoplay-menu-title">AUTOPLAY</h3>
-          <span className={styles['subtitle']} data-testid="autoplay-menu-subtitle">CHANGES YEAR BY STEP SIZE</span>
+          <h3 className={styles['title']} data-testid="autoplay-menu-title">{t('timeline.autoplayTitle')}</h3>
+          <span className={styles['subtitle']} data-testid="autoplay-menu-subtitle">{t('timeline.autoplaySubtitle')}</span>
         </div>
         <button
           type="button"
           className={styles['closeButton']}
           onClick={onClose}
-          aria-label="Close autoplay menu"
+          aria-label={t('timeline.closeAutoplayMenu')}
           data-testid="autoplay-menu-close"
         >
           <CloseIcon />
@@ -341,7 +343,7 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
         <div className={styles['inputRow']}>
           <div className={styles['inputGroup']}>
             <label htmlFor="autoplay-start-year" className={styles['label']}>
-              Start Year
+              {t('timeline.startYear')}
             </label>
             <input
               ref={startYearRef}
@@ -358,7 +360,7 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
           </div>
           <div className={styles['inputGroup']}>
             <label htmlFor="autoplay-end-year" className={styles['label']}>
-              End Year
+              {t('timeline.endYear')}
             </label>
             <input
               id="autoplay-end-year"
@@ -378,7 +380,7 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
         <div className={styles['inputRow']}>
           <div className={styles['inputGroup']}>
             <label htmlFor="autoplay-step-size" className={styles['label']}>
-              Step Size in Years
+              {t('timeline.stepSize')}
             </label>
             <input
               id="autoplay-step-size"
@@ -394,7 +396,7 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
           </div>
           <div className={styles['inputGroup']}>
             <label htmlFor="autoplay-delay" className={styles['label']}>
-              Delay in Sec
+              {t('timeline.delay')}
             </label>
             <input
               id="autoplay-delay"
@@ -414,10 +416,10 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
         {/* Direction toggle — Issue #20 */}
         <div className={styles['inputRow']}>
           <div className={styles['inputGroup']} style={{ width: '100%' }}>
-            <label className={styles['label']}>Direction</label>
+            <label className={styles['label']}>{t('timeline.direction')}</label>
             <div
               role="group"
-              aria-label="Playback direction"
+              aria-label={t('timeline.playbackDirection')}
               className={styles['segmentedControl']}
               data-testid="autoplay-direction"
             >
@@ -428,7 +430,7 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
                 aria-pressed={direction === 'forward'}
                 data-testid="autoplay-direction-forward"
               >
-                ▶ Forward
+                ▶ {t('timeline.forward')}
               </button>
               <button
                 type="button"
@@ -437,7 +439,7 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
                 aria-pressed={direction === 'reverse'}
                 data-testid="autoplay-direction-reverse"
               >
-                ◀ Reverse
+                ◀ {t('timeline.reverse')}
               </button>
             </div>
           </div>
@@ -446,10 +448,10 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
         {/* Speed presets — Issue #20 */}
         <div className={styles['inputRow']}>
           <div className={styles['inputGroup']} style={{ width: '100%' }}>
-            <label className={styles['label']}>Speed</label>
+            <label className={styles['label']}>{t('timeline.speed')}</label>
             <div
               role="group"
-              aria-label="Playback speed"
+              aria-label={t('timeline.playbackSpeed')}
               className={styles['segmentedControl']}
               data-testid="autoplay-speed-presets"
             >
@@ -483,7 +485,7 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
               onChange={handleRepeatChange}
               data-testid="autoplay-repeat"
             />
-            <span className={styles['checkboxText']}>Repeat</span>
+            <span className={styles['checkboxText']}>{t('timeline.repeat')}</span>
           </label>
         </div>
       </div>
@@ -494,11 +496,11 @@ export const AutoplayMenu: React.FC<AutoplayMenuProps> = ({
           type="button"
           className={styles['startButton']}
           onClick={handleStartClick}
-          aria-label="Start slideshow"
+          aria-label={t('timeline.startSlideshowLabel')}
           data-testid="autoplay-start-button"
         >
           <PlayIcon />
-          <span>START SLIDESHOW</span>
+          <span>{t('timeline.startSlideshow')}</span>
         </button>
       </div>
     </div>

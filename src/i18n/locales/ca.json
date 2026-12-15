@@ -16,7 +16,16 @@
     "logout": "Tancar sessió",
     "community": "Fòrum de la comunitat",
     "account": "Gestionar compte",
-    "support": "Doneu suport a Chronas"
+    "support": "Doneu suport a Chronas",
+    "mainNavigation": "Navegació principal",
+    "primaryNavigation": "Navegació primària",
+    "secondaryNavigation": "Navegació secundària",
+    "openSidebar": "Obrir la barra lateral",
+    "closeSidebar": "Tancar la barra lateral",
+    "menuDrawer": "Panell del menú",
+    "closeDrawer": "Tancar el panell",
+    "logo": "Chronas - Anar a la pàgina d'informació",
+    "collectionsSoon": "Aquí hi trobareu les vostres col·leccions i els marcadors desats. Aquesta funció arribarà aviat, durant la migració."
   },
   "search": {
     "placeholder": "Cerqueu llocs, ciutats, regions…",
@@ -51,7 +60,22 @@
     "religion": "Religió",
     "religionGeneral": "Fe",
     "capital": "Capital",
-    "population": "Població"
+    "population": "Població",
+    "unknownEntity": "Desconegut",
+    "provinceInfo": "Informació de la província {{name}}",
+    "webglTitle": "WebGL no compatible",
+    "webglMessage": "El vostre navegador no és compatible amb WebGL, necessari per al mapa interactiu.",
+    "webglHint": "Proveu-ho amb un navegador modern com ara Chrome, Firefox o Edge.",
+    "errorTitle": "Error en carregar les dades",
+    "errorNetwork": "No s'ha pogut connectar amb el servidor. Comproveu la connexió a Internet i torneu-ho a provar.",
+    "errorTimeout": "La sol·licitud ha trigat massa. Torneu-ho a provar.",
+    "errorNotFound": "No s'han trobat les dades sol·licitades. Pot ser que no hi hagi dades històriques per a aquest any.",
+    "errorServer": "S'ha produït un error del servidor. Torneu-ho a provar més tard.",
+    "errorUnexpected": "S'ha produït un error inesperat. Torneu-ho a provar.",
+    "retrying": "S'està tornant a provar...",
+    "dismiss": "Descartar",
+    "noDataTitle": "No hi ha dades disponibles",
+    "noDataText": "No hi ha dades històriques disponibles per a l'any {{year}}."
   },
   "layers": {
     "title": "Capes",
@@ -86,7 +110,13 @@
       "religious": "Religiós",
       "athlete": "Atleta",
       "unclassified": "Sense classificar",
-      "unknown": "Desconegut"
+      "unknown": "Desconegut",
+      "person": "Persona",
+      "scholar": "Erudit",
+      "artwork": "Obra d'art",
+      "event": "Esdeveniment",
+      "organization": "Organització",
+      "architecture": "Arquitectura"
     },
     "basemapTypes": {
       "topographic": "Topogràfic",
@@ -107,7 +137,20 @@
       "culture": "Cultura",
       "people": "Persones",
       "other": "Altres"
-    }
+    },
+    "uncheckAllMarkers": "Desmarcar tots els tipus de marcadors",
+    "checkAllMarkers": "Marcar tots els tipus de marcadors",
+    "uncheckAllEpics": "Desmarcar tots els tipus d'epopeies",
+    "checkAllEpics": "Marcar tots els tipus d'epopeies",
+    "collapsePanel": "Replegar el panell de capes",
+    "showProvinceBorders": "Mostrar les fronteres de les províncies",
+    "lockSelection": "Vincular la selecció d'àrea i d'etiqueta",
+    "unlockSelection": "Desvincular la selecció d'àrea i d'etiqueta",
+    "toggleControls": "Controls de capes per a la visualització del mapa",
+    "areaDescription": "Trieu la dimensió amb què s'acoloreixen les àrees del mapa",
+    "labelDescription": "Trieu la dimensió que s'utilitza per a les etiquetes del mapa",
+    "dimensionSelection": "Selecció de la dimensió de les capes",
+    "dimension": "Dimensió"
   },
   "settings": {
     "title": "Configuració",
@@ -153,7 +196,48 @@
     "stepSize": "Mida del pas en anys",
     "delay": "Retard en segons",
     "repeat": "Repetir",
-    "startSlideshow": "INICIAR PRESENTACIÓ"
+    "startSlideshow": "INICIAR PRESENTACIÓ",
+    "navigation": "Navegació de la línia temporal",
+    "controls": "Controls de la línia temporal",
+    "zoomHint": "desplaceu per ampliar · arrossegueu per moure",
+    "selectExactYear": "Feu clic per triar un any exacte",
+    "centuryNav": "Navegació ràpida per segles",
+    "jumpToYear": "Anar a l'any {{year}}",
+    "eras": {
+      "ancient": "Antiguitat primerenca",
+      "classical": "Antiguitat clàssica",
+      "earlyMedieval": "Alta edat mitjana",
+      "highMedieval": "Plena edat mitjana",
+      "lateMedieval": "Baixa edat mitjana",
+      "renaissance": "Renaixement",
+      "modern": "Edat moderna"
+    },
+    "autoplayConfig": "Configuració de la reproducció automàtica",
+    "closeAutoplayMenu": "Tancar el menú de reproducció automàtica",
+    "direction": "Direcció",
+    "playbackDirection": "Direcció de reproducció",
+    "forward": "Endavant",
+    "reverse": "Enrere",
+    "speed": "Velocitat",
+    "playbackSpeed": "Velocitat de reproducció",
+    "startSlideshowLabel": "Iniciar presentació",
+    "epicSearch": {
+      "placeholder": "Cercar epopeies...",
+      "label": "Cercar epopeies",
+      "results": "Resultats de la cerca",
+      "noResults": "No s'ha trobat cap epopeia per a «{{query}}»",
+      "showingFirst": "Es mostren els primers {{number}} resultats",
+      "oneResult": "1 resultat",
+      "resultCount": "{{number}} resultats"
+    },
+    "yearDialog": {
+      "label": "Diàleg de cerca d'any",
+      "close": "Tancar el diàleg",
+      "enterYear": "Introduïu un any",
+      "submit": "Anar a l'any",
+      "invalid": "Introduïu un any vàlid",
+      "validRange": "Interval vàlid: de {{min}} a {{max}}"
+    }
   },
   "drawer": {
     "noContent": "Cap contingut seleccionat",
@@ -164,6 +248,25 @@
     "contentUnavailable": "No s'ha pogut mostrar aquest contingut.",
     "tabs": {
       "summary": "Resum"
+    },
+    "detailsPanel": "Panell de detalls del contingut",
+    "resizePanel": "Canviar la mida del panell",
+    "province": "Província: {{name}}",
+    "provinceTabs": "Pestanyes d'informació de la província",
+    "entityDetails": "Detalls: {{label}}",
+    "markerDetails": "Detalls del marcador",
+    "markerType": "Tipus:",
+    "markerYear": "Any:",
+    "markerDescription": "Descripció:",
+    "wikiArticle": "Article de Wikipedia",
+    "wikiArticleFor": "Article de Wikipedia sobre {{name}}",
+    "wikiArticleEpic": "Article de Wikipedia: {{name}}",
+    "article": {
+      "loading": "Carregant l'article...",
+      "loadFailed": "No s'ha pogut carregar l'article de Wikipedia",
+      "retryLabel": "Tornar a carregar l'article",
+      "none": "No hi ha cap article de Wikipedia disponible",
+      "invalidUrl": "L'URL de l'article no és vàlid. Només s'admeten articles de Wikipedia."
     }
   },
   "common": {
@@ -175,7 +278,11 @@
     "delete": "Eliminar",
     "back": "Enrere",
     "ad": "dC",
-    "bc": "aC"
+    "bc": "aC",
+    "retry": "Tornar-ho a provar",
+    "loadingBar": "Carregant",
+    "yearBce": "{{year}} aC",
+    "yearCe": "{{year}} dC"
   },
   "support": {
     "title": "Doneu suport a Chronas",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "Alguna cosa ha anat malament",
     "appMessage": "Chronas no ha pogut mostrar aquesta pàgina. Normalment n'hi ha prou amb tornar-la a carregar.",
-    "reload": "Tornar a carregar"
+    "reload": "Tornar a carregar",
+    "mapMessage": "No s'ha pogut carregar el mapa. Pot ser un problema temporal.",
+    "unexpected": "S'ha produït un error inesperat.",
+    "tryAgain": "Tornar-ho a provar",
+    "refreshPage": "Actualitzar la pàgina"
+  },
+  "banner": {
+    "message": "<optional>Us donem la benvinguda a Chronas! </optional>Heu trobat un error<optional> o teniu una idea</optional>?",
+    "link": "Feu-nos-ho saber a GitHub",
+    "dismiss": "Tancar l'avís"
+  },
+  "info": {
+    "label": "Informació",
+    "tabsLabel": "Pestanyes d'informació",
+    "tabs": {
+      "welcome": "Benvinguda",
+      "howto": "Com s'utilitza",
+      "contact": "Contacte"
+    },
+    "welcomeTitle": "Us donem la benvinguda a Chronas",
+    "welcomeIntro": "Chronas és una aplicació de mapes històrics amb més de <highlight>50 milions de dades</highlight> que els usuaris poden revisar i ampliar (de manera semblant a Wikipedia).",
+    "welcomeTutorial": "Abans de començar, mireu el breu <tutorial>vídeo tutorial</tutorial> de la secció Com s'utilitza.",
+    "welcomeContact": "Si teniu cap consulta, comentari o pregunta, utilitzeu la pàgina de <contact>Contacte</contact>.",
+    "followTwitter": "Seguiu-nos a Twitter",
+    "followFacebook": "Seguiu-nos a Facebook",
+    "howToUseTitle": "Com s'utilitza, en uns 5 minuts",
+    "howToUseVideo": "Chronas - Com s'utilitza",
+    "howToEditTitle": "Com editar les dades, en uns 6 minuts (amb comentaris en anglès)",
+    "howToEditVideo": "Chronas - Com editar les dades",
+    "githubTitle": "Compartiu la vostra opinió a GitHub",
+    "githubText": "Informeu d'errors, proposeu funcions o contribuïu al desenvolupament de Chronas.",
+    "githubButton": "Obrir GitHub",
+    "developers": "Desenvolupadors",
+    "roles": {
+      "founder": "Fundador, desenvolupament de frontend i backend",
+      "coFounder": "Cofundador i responsable tècnic"
+    },
+    "emailDeveloper": "Enviar un correu a {{name}}",
+    "translations": "Traduccions d'<profile>Ilya Vorontsov</profile> (rus), Michel Gansmann (francès), Yáser I. Mejías (castellà), Dietmar Aumann (alemany) i Peiqi Shen (xinès)",
+    "emailHint": "Escriviu-nos directament per correu: passeu el cursor per sobre de la icona de correu que hi ha al costat de cada desenvolupador per veure'n l'adreça."
   }
 }

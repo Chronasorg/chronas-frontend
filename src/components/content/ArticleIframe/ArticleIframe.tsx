@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './ArticleIframe.module.css';
 import { isValidWikiUrl } from './ArticleIframe.utils';
 
@@ -36,6 +37,7 @@ const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups';
  * Loading spinner component for iframe loading state
  */
 const LoadingSpinner: React.FC = () => {
+  const { t } = useTranslation();
   const spinnerClass = styles['spinner'] ?? '';
   const spinnerInnerClass = styles['spinnerInner'] ?? '';
   const loadingTextClass = styles['loadingText'] ?? '';
@@ -43,7 +45,7 @@ const LoadingSpinner: React.FC = () => {
   return (
     <div className={spinnerClass} role="status" aria-live="polite">
       <div className={spinnerInnerClass} aria-hidden="true" />
-      <span className={loadingTextClass}>Loading article...</span>
+      <span className={loadingTextClass}>{t('drawer.article.loading')}</span>
     </div>
   );
 };
@@ -52,11 +54,11 @@ const LoadingSpinner: React.FC = () => {
  * Error display component with retry option
  */
 interface ErrorDisplayProps {
-  error: Error;
   onRetry: () => void;
 }
 
-const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
+const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ onRetry }) => {
+  const { t } = useTranslation();
   const errorContainerClass = styles['errorContainer'] ?? '';
   const errorIconClass = styles['errorIcon'] ?? '';
   const errorMessageClass = styles['errorMessage'] ?? '';
@@ -72,16 +74,15 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
       <span className={errorIconClass} aria-hidden="true">
         ⚠️
       </span>
-      <p className={errorMessageClass}>
-        {error.message || 'Failed to load article'}
-      </p>
+      {/* The text is chosen here, not kept in the Error, so it follows a language change */}
+      <p className={errorMessageClass}>{t('drawer.article.loadFailed')}</p>
       <button
         type="button"
         className={retryButtonClass}
         onClick={onRetry}
-        aria-label="Retry loading article"
+        aria-label={t('drawer.article.retryLabel')}
       >
-        Retry
+        {t('common.retry')}
       </button>
     </div>
   );
@@ -91,6 +92,7 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
  * No article available display component
  */
 const NoArticleDisplay: React.FC = () => {
+  const { t } = useTranslation();
   const noArticleClass = styles['noArticle'] ?? '';
   const noArticleIconClass = styles['noArticleIcon'] ?? '';
   const noArticleTextClass = styles['noArticleText'] ?? '';
@@ -104,7 +106,7 @@ const NoArticleDisplay: React.FC = () => {
       <span className={noArticleIconClass} aria-hidden="true">
         📄
       </span>
-      <p className={noArticleTextClass}>No Wikipedia article available</p>
+      <p className={noArticleTextClass}>{t('drawer.article.none')}</p>
     </div>
   );
 };
@@ -113,6 +115,7 @@ const NoArticleDisplay: React.FC = () => {
  * Invalid URL display component
  */
 const InvalidUrlDisplay: React.FC = () => {
+  const { t } = useTranslation();
   const invalidUrlClass = styles['invalidUrl'] ?? '';
   const invalidUrlIconClass = styles['invalidUrlIcon'] ?? '';
   const invalidUrlTextClass = styles['invalidUrlText'] ?? '';
@@ -126,9 +129,7 @@ const InvalidUrlDisplay: React.FC = () => {
       <span className={invalidUrlIconClass} aria-hidden="true">
         🔒
       </span>
-      <p className={invalidUrlTextClass}>
-        Invalid article URL. Only Wikipedia articles are supported.
-      </p>
+      <p className={invalidUrlTextClass}>{t('drawer.article.invalidUrl')}</p>
     </div>
   );
 };
@@ -173,7 +174,8 @@ export const ArticleIframe: React.FC<ArticleIframeProps> = ({
     setError(null);
   }, []);
 
-  // Handle iframe load error
+  // Handle iframe load error. The Error goes to onLoadStateChange and is not
+  // shown; ErrorDisplay shows the text of the language files.
   const handleError = useCallback(() => {
     setIsLoading(false);
     setError(new Error('Failed to load Wikipedia article'));
@@ -220,7 +222,7 @@ export const ArticleIframe: React.FC<ArticleIframeProps> = ({
         )}
 
         {/* Error display with retry (Requirement 11.4) */}
-        {error && <ErrorDisplay error={error} onRetry={handleRetry} />}
+        {error && <ErrorDisplay onRetry={handleRetry} />}
 
         {/* Wikipedia iframe */}
         {!error && (

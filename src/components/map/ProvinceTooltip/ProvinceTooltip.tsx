@@ -9,12 +9,17 @@
  */
 
 import type React from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './ProvinceTooltip.module.css';
 import { formatPopulation } from '@/utils/formatUtils';
 import type { EntityMetadata, MetadataEntry } from '@/api/types';
 import type { AreaColorDimension } from '@/stores/mapStore';
 import type { Theme } from '@/stores/uiStore';
-import { getEntityMetadata, type ProvinceFeatureProperties } from './ProvinceTooltip.utils';
+import {
+  FALLBACK_NAME,
+  getEntityMetadata,
+  type ProvinceFeatureProperties,
+} from './ProvinceTooltip.utils';
 
 /**
  * ProvinceTooltip component props
@@ -89,6 +94,8 @@ const ENTITY_ROWS: EntityRowConfig[] = [
  * Renders a single entity row in the tooltip with color chip, name, and icon
  */
 interface EntityRowProps {
+  /** Name to show: the entity's, or the translated "Unknown" */
+  name: string;
   /** Entity metadata entry */
   entry: MetadataEntry;
   /** Avatar icon for the entity type */
@@ -97,7 +104,7 @@ interface EntityRowProps {
   isActive: boolean;
 }
 
-const EntityRow: React.FC<EntityRowProps> = ({ entry, icon, isActive }) => {
+const EntityRow: React.FC<EntityRowProps> = ({ name, entry, icon, isActive }) => {
   const rowClasses = [
     styles['entityRow'],
     isActive ? styles['active'] : '',
@@ -114,7 +121,7 @@ const EntityRow: React.FC<EntityRowProps> = ({ entry, icon, isActive }) => {
         aria-hidden="true"
       />
       <span className={styles['entityName']} data-testid="entity-name">
-        {entry.name}
+        {name}
       </span>
       <span className={styles['entityIcon']} data-testid="entity-icon" aria-hidden="true">
         {icon}
@@ -159,6 +166,8 @@ export const ProvinceTooltip: React.FC<ProvinceTooltipProps> = ({
   theme,
   position,
 }) => {
+  const { t } = useTranslation();
+
   // Format population for display
   // Requirement 1.6: Show population formatted as M/k
   const formattedPopulation = formatPopulation(feature.p);
@@ -180,7 +189,7 @@ export const ProvinceTooltip: React.FC<ProvinceTooltipProps> = ({
       }}
       data-testid="province-tooltip"
       role="tooltip"
-      aria-label={`Province information for ${feature.id}`}
+      aria-label={t('map.provinceInfo', { name: feature.id })}
     >
       {/* Entity rows section */}
       <div className={styles['entitySection']} data-testid="entity-section">
@@ -192,6 +201,8 @@ export const ProvinceTooltip: React.FC<ProvinceTooltipProps> = ({
           return (
             <EntityRow
               key={config.dimension}
+              // An entity without metadata has the English placeholder as its name
+              name={entry.name === FALLBACK_NAME ? t('map.unknownEntity') : entry.name}
               entry={entry}
               icon={config.icon}
               isActive={isActive}

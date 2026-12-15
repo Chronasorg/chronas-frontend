@@ -16,7 +16,16 @@
     "logout": "लॉग आउट",
     "community": "सामुदायिक मंच",
     "account": "खाता प्रबंधित करें",
-    "support": "Chronas का समर्थन करें"
+    "support": "Chronas का समर्थन करें",
+    "mainNavigation": "मुख्य नेविगेशन",
+    "primaryNavigation": "प्राथमिक नेविगेशन",
+    "secondaryNavigation": "द्वितीयक नेविगेशन",
+    "openSidebar": "साइडबार खोलें",
+    "closeSidebar": "साइडबार बंद करें",
+    "menuDrawer": "मेनू पैनल",
+    "closeDrawer": "पैनल बंद करें",
+    "logo": "Chronas - जानकारी पृष्ठ पर जाएँ",
+    "collectionsSoon": "आपके सहेजे गए संग्रह और बुकमार्क यहाँ उपलब्ध होंगे। यह सुविधा माइग्रेशन के दौरान जल्द आ रही है।"
   },
   "search": {
     "placeholder": "स्थान, शहर, क्षेत्र खोजें…",
@@ -51,7 +60,22 @@
     "religion": "धर्म",
     "religionGeneral": "आस्था",
     "capital": "राजधानी",
-    "population": "जनसंख्या"
+    "population": "जनसंख्या",
+    "unknownEntity": "अज्ञात",
+    "provinceInfo": "{{name}} प्रांत की जानकारी",
+    "webglTitle": "WebGL समर्थित नहीं है",
+    "webglMessage": "आपका ब्राउज़र WebGL का समर्थन नहीं करता, जो इंटरैक्टिव मानचित्र के लिए आवश्यक है।",
+    "webglHint": "कृपया Chrome, Firefox या Edge जैसा कोई आधुनिक ब्राउज़र आज़माएँ।",
+    "errorTitle": "डेटा लोड करने में त्रुटि",
+    "errorNetwork": "सर्वर से कनेक्ट नहीं हो सका। कृपया अपना इंटरनेट कनेक्शन जाँचें और फिर से प्रयास करें।",
+    "errorTimeout": "अनुरोध का समय समाप्त हो गया। कृपया फिर से प्रयास करें।",
+    "errorNotFound": "माँगा गया डेटा नहीं मिला। हो सकता है कि इस वर्ष के लिए ऐतिहासिक डेटा उपलब्ध न हो।",
+    "errorServer": "सर्वर में त्रुटि हुई। कृपया बाद में फिर से प्रयास करें।",
+    "errorUnexpected": "एक अनपेक्षित त्रुटि हुई। कृपया फिर से प्रयास करें।",
+    "retrying": "फिर से प्रयास हो रहा है...",
+    "dismiss": "खारिज करें",
+    "noDataTitle": "कोई डेटा उपलब्ध नहीं",
+    "noDataText": "वर्ष {{year}} के लिए ऐतिहासिक डेटा उपलब्ध नहीं है।"
   },
   "layers": {
     "title": "परतें",
@@ -86,7 +110,13 @@
       "religious": "धार्मिक",
       "athlete": "खिलाड़ी",
       "unclassified": "अवर्गीकृत",
-      "unknown": "अज्ञात"
+      "unknown": "अज्ञात",
+      "person": "व्यक्ति",
+      "scholar": "विद्वान",
+      "artwork": "कला रचना",
+      "event": "घटना",
+      "organization": "संगठन",
+      "architecture": "वास्तुकला"
     },
     "basemapTypes": {
       "topographic": "स्थलाकृतिक",
@@ -107,7 +137,20 @@
       "culture": "संस्कृति",
       "people": "व्यक्ति",
       "other": "अन्य"
-    }
+    },
+    "uncheckAllMarkers": "सभी चिह्नक प्रकार अचयनित करें",
+    "checkAllMarkers": "सभी चिह्नक प्रकार चयनित करें",
+    "uncheckAllEpics": "सभी महाकाव्य प्रकार अचयनित करें",
+    "checkAllEpics": "सभी महाकाव्य प्रकार चयनित करें",
+    "collapsePanel": "परत पैनल संकुचित करें",
+    "showProvinceBorders": "प्रांतों की सीमाएँ दिखाएँ",
+    "lockSelection": "क्षेत्र और लेबल का चयन जोड़ें",
+    "unlockSelection": "क्षेत्र और लेबल का चयन अलग करें",
+    "toggleControls": "मानचित्र प्रदर्शन के लिए परत नियंत्रण",
+    "areaDescription": "मानचित्र के क्षेत्रों को रंगने के लिए आयाम चुनें",
+    "labelDescription": "मानचित्र के लेबल के लिए आयाम चुनें",
+    "dimensionSelection": "परत आयाम का चयन",
+    "dimension": "आयाम"
   },
   "settings": {
     "title": "कॉन्फ़िगरेशन",
@@ -153,7 +196,48 @@
     "stepSize": "वर्षों में चरण आकार",
     "delay": "सेकंड में विलंब",
     "repeat": "दोहराएँ",
-    "startSlideshow": "स्लाइडशो शुरू करें"
+    "startSlideshow": "स्लाइडशो शुरू करें",
+    "navigation": "समयरेखा नेविगेशन",
+    "controls": "समयरेखा नियंत्रण",
+    "zoomHint": "ज़ूम के लिए स्क्रॉल करें · खिसकाने के लिए खींचें",
+    "selectExactYear": "सटीक वर्ष चुनने के लिए क्लिक करें",
+    "centuryNav": "शताब्दी त्वरित नेविगेशन",
+    "jumpToYear": "वर्ष {{year}} पर जाएँ",
+    "eras": {
+      "ancient": "प्राचीन काल",
+      "classical": "शास्त्रीय काल",
+      "earlyMedieval": "प्रारंभिक मध्यकाल",
+      "highMedieval": "उच्च मध्यकाल",
+      "lateMedieval": "उत्तर मध्यकाल",
+      "renaissance": "पुनर्जागरण",
+      "modern": "आधुनिक काल"
+    },
+    "autoplayConfig": "स्वचालित चलाने की सेटिंग",
+    "closeAutoplayMenu": "स्वचालित चलाने का मेनू बंद करें",
+    "direction": "दिशा",
+    "playbackDirection": "चलाने की दिशा",
+    "forward": "आगे",
+    "reverse": "पीछे",
+    "speed": "गति",
+    "playbackSpeed": "चलाने की गति",
+    "startSlideshowLabel": "स्लाइडशो शुरू करें",
+    "epicSearch": {
+      "placeholder": "महाकाव्य खोजें...",
+      "label": "महाकाव्य खोजें",
+      "results": "खोज परिणाम",
+      "noResults": "“{{query}}” से मेल खाता कोई महाकाव्य नहीं मिला",
+      "showingFirst": "पहले {{number}} परिणाम दिखाए जा रहे हैं",
+      "oneResult": "1 परिणाम",
+      "resultCount": "{{number}} परिणाम"
+    },
+    "yearDialog": {
+      "label": "वर्ष खोज संवाद",
+      "close": "संवाद बंद करें",
+      "enterYear": "वर्ष दर्ज करें",
+      "submit": "वर्ष पर जाएँ",
+      "invalid": "कृपया मान्य वर्ष दर्ज करें",
+      "validRange": "मान्य सीमा: {{min}} से {{max}}"
+    }
   },
   "drawer": {
     "noContent": "कोई सामग्री चयनित नहीं",
@@ -164,6 +248,25 @@
     "contentUnavailable": "यह सामग्री दिखाई नहीं जा सकी।",
     "tabs": {
       "summary": "सारांश"
+    },
+    "detailsPanel": "सामग्री विवरण पैनल",
+    "resizePanel": "पैनल का आकार बदलें",
+    "province": "प्रांत: {{name}}",
+    "provinceTabs": "प्रांत जानकारी टैब",
+    "entityDetails": "{{label}} का विवरण",
+    "markerDetails": "चिह्नक का विवरण",
+    "markerType": "प्रकार:",
+    "markerYear": "वर्ष:",
+    "markerDescription": "विवरण:",
+    "wikiArticle": "Wikipedia लेख",
+    "wikiArticleFor": "{{name}} पर Wikipedia लेख",
+    "wikiArticleEpic": "Wikipedia लेख: {{name}}",
+    "article": {
+      "loading": "लेख लोड हो रहा है...",
+      "loadFailed": "Wikipedia लेख लोड नहीं हो सका",
+      "retryLabel": "लेख फिर से लोड करें",
+      "none": "कोई Wikipedia लेख उपलब्ध नहीं",
+      "invalidUrl": "लेख का URL अमान्य है। केवल Wikipedia लेख समर्थित हैं।"
     }
   },
   "common": {
@@ -175,7 +278,11 @@
     "delete": "हटाएँ",
     "back": "वापस जाएँ",
     "ad": "ई.",
-    "bc": "ई.पू."
+    "bc": "ई.पू.",
+    "retry": "फिर से प्रयास करें",
+    "loadingBar": "लोड हो रहा है",
+    "yearBce": "{{year}} ई.पू.",
+    "yearCe": "{{year}} ई."
   },
   "support": {
     "title": "Chronas का समर्थन करें",
@@ -196,6 +303,45 @@
   "errors": {
     "appTitle": "कुछ गड़बड़ हो गई",
     "appMessage": "Chronas यह पृष्ठ नहीं दिखा सका। आमतौर पर इसे फिर से लोड करने से काम बन जाता है।",
-    "reload": "फिर से लोड करें"
+    "reload": "फिर से लोड करें",
+    "mapMessage": "मानचित्र लोड नहीं हो सका। यह किसी अस्थायी समस्या के कारण हो सकता है।",
+    "unexpected": "एक अनपेक्षित त्रुटि हुई।",
+    "tryAgain": "फिर से प्रयास करें",
+    "refreshPage": "पृष्ठ रीफ़्रेश करें"
+  },
+  "banner": {
+    "message": "<optional>Chronas में आपका स्वागत है! </optional>कोई बग मिला<optional> या कोई सुझाव है</optional>?",
+    "link": "हमें GitHub पर बताएँ",
+    "dismiss": "सूचना बंद करें"
+  },
+  "info": {
+    "label": "जानकारी",
+    "tabsLabel": "जानकारी टैब",
+    "tabs": {
+      "welcome": "स्वागत",
+      "howto": "उपयोग विधि",
+      "contact": "संपर्क"
+    },
+    "welcomeTitle": "Chronas में आपका स्वागत है",
+    "welcomeIntro": "Chronas एक ऐतिहासिक मानचित्र एप्लिकेशन है, जिसमें <highlight>5 करोड़ से अधिक डेटा बिंदु</highlight> हैं, जिन्हें उपयोगकर्ता सँवार सकते हैं और जिनमें योगदान दे सकते हैं (Wikipedia की तरह)।",
+    "welcomeTutorial": "शुरू करने से पहले, उपयोग विधि अनुभाग में छोटा <tutorial>ट्यूटोरियल वीडियो</tutorial> ज़रूर देखें।",
+    "welcomeContact": "कोई पूछताछ, टिप्पणी या प्रश्न हो तो कृपया <contact>संपर्क</contact> पृष्ठ का उपयोग करें।",
+    "followTwitter": "हमें Twitter पर फ़ॉलो करें",
+    "followFacebook": "हमें Facebook पर फ़ॉलो करें",
+    "howToUseTitle": "लगभग 5 मिनट में उपयोग करना सीखें",
+    "howToUseVideo": "Chronas - उपयोग कैसे करें",
+    "howToEditTitle": "लगभग 6 मिनट में डेटा संपादित करना सीखें (अंग्रेज़ी टिप्पणी के साथ)",
+    "howToEditVideo": "Chronas - डेटा कैसे संपादित करें",
+    "githubTitle": "GitHub पर अपनी राय दें",
+    "githubText": "बग की सूचना दें, सुविधाओं का अनुरोध करें या Chronas के विकास में योगदान दें।",
+    "githubButton": "GitHub खोलें",
+    "developers": "डेवलपर",
+    "roles": {
+      "founder": "संस्थापक, फ़्रंटएंड और बैकएंड डेवलपमेंट",
+      "coFounder": "सह-संस्थापक और तकनीकी प्रमुख"
+    },
+    "emailDeveloper": "{{name}} को ईमेल करें",
+    "translations": "अनुवाद: <profile>Ilya Vorontsov</profile> (रूसी), Michel Gansmann (फ़्रेंच), Yáser I. Mejías (स्पेनिश), Dietmar Aumann (जर्मन) और Peiqi Shen (चीनी)",
+    "emailHint": "हमें सीधे ईमेल भेजें — ईमेल पता देखने के लिए हर डेवलपर के पास बने ईमेल आइकन पर माउस ले जाएँ।"
   }
 }
