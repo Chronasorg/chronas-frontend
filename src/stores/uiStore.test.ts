@@ -174,19 +174,22 @@ describe('uiStore', () => {
       });
     });
 
-    it('ends in the language picked last when two changes follow each other at once', async () => {
+    it('ends in the language picked last when the file of an earlier choice arrives after it', async () => {
       const { setLocale } = useUIStore.getState();
+      // Polish is there already, Japanese is not
+      await i18n.loadLanguages(['pl']);
 
-      // Neither file is loaded yet; the second choice must win whichever arrives first
-      setLocale('ja');
-      setLocale('pl');
+      setLocale('ja'); // waits for its file
+      setLocale('pl'); // changes at once
 
       expect(useUIStore.getState().locale).toBe('pl');
-      await vi.waitFor(() => {
-        expect(i18n.language).toBe('pl');
-      });
-      await i18n.loadLanguages(['ja']);
       expect(i18n.language).toBe('pl');
+
+      // The Japanese file arrives after the later choice and must not replace it
+      await i18n.loadLanguages(['ja']);
+      expect(i18n.hasResourceBundle('ja', 'translation')).toBe(true);
+      expect(i18n.language).toBe('pl');
+      expect(i18n.t('app.title')).toBe(i18n.getFixedT('pl')('app.title'));
     });
   });
 

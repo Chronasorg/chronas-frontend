@@ -49,12 +49,21 @@ describe('languages load on demand', () => {
 
     await i18n.changeLanguage('xx');
 
-    expect(consoleError).toHaveBeenCalledWith(
-      '[i18n] The texts for "xx" did not load; showing English'
-    );
+    expect(consoleError).toHaveBeenCalledWith('[i18n] The language file for "xx" did not load');
     expect(i18n.t('app.title')).toBe('Chronas - Interactive Historical Map');
     expect(document.documentElement.lang).toBe('en');
     expect(document.title).toBe('Chronas - Interactive Historical Map');
+    consoleError.mockRestore();
+  });
+
+  it('names the language of the texts in <html lang> for a code with a region', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // The app passes two-letter codes only; i18next looks for `de-DE`, then `de`
+    await i18n.changeLanguage('de-DE');
+
+    expect(i18n.t('app.title')).toBe('Chronas - Interaktive Geschichtskarte');
+    expect(document.documentElement.lang).toBe('de');
     consoleError.mockRestore();
   });
 

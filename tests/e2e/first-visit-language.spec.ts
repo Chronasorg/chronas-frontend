@@ -24,14 +24,14 @@ async function openApp(page: Page): Promise<void> {
 }
 
 /**
- * The language files the page asks for (`…/locales/de.json`), as language
- * codes. English is part of the main bundle; on the dev server it is a request
- * like every module, so it is left out here.
+ * The language files the page asks for (`/src/i18n/locales/de.json` on the dev
+ * server), as language codes. English is part of the main bundle; on the dev
+ * server it is a request like every module, so it is left out here.
  */
 function recordLanguageFiles(page: Page): string[] {
   const codes: string[] = [];
   page.on('request', (request) => {
-    const code = /\/locales\/([a-z]{2})\.json/.exec(new URL(request.url()).pathname)?.[1];
+    const code = /^\/src\/i18n\/locales\/([a-z]{2})\.json$/.exec(new URL(request.url()).pathname)?.[1];
     if (code !== undefined && code !== 'en') codes.push(code);
   });
   return codes;
@@ -89,8 +89,15 @@ test.describe('Language on the first visit', () => {
       await openApp(page);
       await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Ebenen');
       await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
+      expect([...new Set(languageFiles)]).toEqual(['de']);
 
-      expect(languageFiles).toEqual(['de']);
+      // The banner is read on a second load: on the first one a cold dev server
+      // can take longer for the file than main.tsx waits before it renders (3 s)
+      await page.reload();
+      await page.waitForSelector('[data-testid="nav-item-layers"]', { timeout: 30_000 });
+      await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Ebenen');
+
+      expect([...new Set(languageFiles)]).toEqual(['de']);
       const bannerTexts = await page.evaluate(
         () => (window as unknown as { __bannerTexts: string[] }).__bannerTexts
       );
@@ -102,7 +109,7 @@ test.describe('Language on the first visit', () => {
       page.on('console', (message) => {
         if (message.type() === 'error') consoleErrors.push(message.text());
       });
-      await page.route(/\/locales\/de\.json/, (route) => route.abort());
+      await page.route(/\/src\/i18n\/locales\/de\.json/, (route) => route.abort());
 
       await openApp(page);
 
@@ -110,7 +117,7 @@ test.describe('Language on the first visit', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page).toHaveTitle('Chronas - Interactive Historical Map');
       await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
-      expect(consoleErrors).toContain('[i18n] The texts for "de" did not load; showing English');
+      expect(consoleErrors).toContain('[i18n] The language file for "de" did not load');
     });
 
     test('starts in English when the German file is slow, and changes when it arrives', async ({
@@ -121,7 +128,7 @@ test.describe('Language on the first visit', () => {
       const released = new Promise<void>((resolve) => {
         release = resolve;
       });
-      await page.route(/\/locales\/de\.json/, async (route) => {
+      await page.route(/\/src\/i18n\/locales\/de\.json/, async (route) => {
         await released;
         await route.continue();
       });

@@ -164,10 +164,11 @@ export const initialLocale = getInitialLocale();
  * screen readers, the browser's translate prompt and search engines.
  * index.html has the English values until this runs.
  */
-function applyLocaleToDocument(locale: string): void {
+function applyLocaleToDocument(): void {
   if (typeof document === 'undefined') return;
-  // English when the language's file did not load: the texts are English then
-  document.documentElement.lang = i18n.hasResourceBundle(locale, 'translation') ? locale : 'en';
+  // The language whose texts are shown: English when the file of `locale` did
+  // not load, `de` for a code like `de-DE`
+  document.documentElement.lang = i18n.resolvedLanguage ?? 'en';
   document.title = i18n.t('app.title');
 }
 
@@ -210,10 +211,12 @@ const localeFiles: BackendModule = {
   },
 };
 
-// A file that does not arrive (offline, or a tab from before a deploy asking
-// for a file the deploy removed): the texts stay English until the next reload.
+// A file that does not arrive (offline, a network error): its texts stay
+// English until the page is reloaded; i18next does not ask for it again.
+// A deploy is not a cause: scripts/deploy.ts leaves the files of earlier
+// builds in the bucket, so a tab from before it still gets its language.
 i18n.on('failedLoading', (language: string) => {
-  console.error(`[i18n] The texts for "${language}" did not load; showing English`);
+  console.error(`[i18n] The language file for "${language}" did not load`);
 });
 
 /**
