@@ -125,9 +125,14 @@
 .content {
   flex: 1;
   /* The timeline covers the bottom of the drawer (it has the higher z-index).
-     End the scroll area above it so the last controls stay reachable. */
+     End the scroll area above it so the last controls stay reachable. A margin,
+     not a padding: a padding is part of the scroll area, so the browser takes
+     a control that lies in it for visible and leaves it under the timeline
+     when it gets the keyboard focus or is scrolled into view. A panel with a
+     fixed height would also overflow into a padding without the area
+     scrolling at all. */
   box-sizing: border-box;
-  padding-bottom: var(--timeline-height, 0px);
+  margin-bottom: var(--timeline-height, 0px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(120, 95, 40, 0.25) transparent;
@@ -164,7 +169,7 @@
   /* The timeline hides while a drawer is open on phones (Timeline.tsx), so
    * the scroll area needs no room for it. */
   .content {
-    padding-bottom: 0;
+    margin-bottom: 0;
   }
 }
 

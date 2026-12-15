@@ -78,6 +78,7 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] Language dropdown is visible and shows the UI language (the browser's language on a first visit, English if the app does not have it)
 - [ ] Detail level buttons are visible: Low, Medium, High
 - [ ] Clicking Low makes it active (`aria-pressed="true"`) and it stays active after a reload
+- [ ] In a window 1280x720 with the banner showing, the drawer scrolls and "Copy link" (the last control) can be clicked; nothing of the settings shows through the timeline. The same with the timeline expanded
 
 ## 9. Right Drawer
 

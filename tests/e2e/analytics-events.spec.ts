@@ -150,8 +150,6 @@ test.describe('Analytics events', () => {
 
   test('language_change and share_copy', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    // In a window 720px high the timeline covers the "Copy link" button
-    await page.setViewportSize({ width: 1280, height: 900 });
     await openApp(page);
     await page.getByTestId('nav-item-settings').click();
 

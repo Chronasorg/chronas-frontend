@@ -392,6 +392,61 @@ test.describe('Settings Panel', () => {
 });
 
 // ---------------------------------------------------------------------------
+// 6b. Settings Panel in a window 720px high
+// ---------------------------------------------------------------------------
+
+test.describe('Settings Panel — window 720px high', () => {
+  // A common laptop viewport. With the banner showing, the settings are higher
+  // than the room between the drawer's header and the timeline, so the drawer
+  // has to scroll: "Copy link", the last control, starts out below that room.
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  /** Whether "Copy link" ends above the timeline's top edge or reaches below it. */
+  async function copyLinkPosition(page: Page): Promise<string> {
+    const button = await page.getByTestId('share-copy-link').boundingBox();
+    const timeline = await page.getByTestId('timeline').boundingBox();
+    if (!button || !timeline) return 'no box';
+    return button.y + button.height <= timeline.y ? 'above the timeline' : 'below its top edge';
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await waitForMap(page);
+    await expect(page.getByRole('banner')).toBeVisible();
+    await expect(page.getByTestId('timeline')).toBeVisible();
+    await openSettings(page);
+    // Should the settings ever fit above the timeline, these tests would pass
+    // without testing anything: make the window lower then.
+    await expect
+      .poll(() => copyLinkPosition(page), {
+        message: 'the settings fit above the timeline, so nothing has to scroll',
+      })
+      .toBe('below its top edge');
+  });
+
+  test('"Copy link" can be clicked', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const copyLink = page.getByTestId('share-copy-link');
+
+    await copyLink.click();
+
+    await expect(copyLink).toHaveText('Link copied!');
+  });
+
+  test('"Copy link" comes into view above the timeline when it gets the keyboard focus', async ({
+    page,
+  }) => {
+    const copyLink = page.getByTestId('share-copy-link');
+    await page.getByTestId('fullscreen-toggle').focus();
+
+    await page.keyboard.press('Tab');
+
+    await expect(copyLink).toBeFocused();
+    await expect.poll(() => copyLinkPosition(page)).toBe('above the timeline');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // 7. Right Drawer
 // ---------------------------------------------------------------------------
 
