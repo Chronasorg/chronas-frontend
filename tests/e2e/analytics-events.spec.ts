@@ -26,7 +26,17 @@ interface MapLike {
   ) => { layer: { id: string }; geometry: { type: string; coordinates: unknown } }[];
   project: (lngLat: [number, number]) => { x: number; y: number };
   getCanvas: () => HTMLCanvasElement;
+  getLayer: (id: string) => unknown;
+  once: (event: 'idle', listener: () => void) => void;
+  triggerRepaint: () => void;
 }
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+type MapFeatureKind = 'province' | 'marker' | 'label';
 
 /** Records `gtag()` calls, and starts with all markers visible and unclustered. */
 async function recordGtag(page: Page): Promise<void> {
@@ -66,27 +76,93 @@ async function openApp(page: Page, url = '/#/?year=1000'): Promise<void> {
 }
 
 /**
- * A point of the page where a click hits the given kind of map feature and
- * nothing that lies above it. Null until the map has drawn such a feature.
+ * Waits until the map has drawn everything it has: the app reports its
+ * provinces as drawn (`data-map-state="ready"`), and MapLibre has no source,
+ * tile or fading label left to work on (its `idle` event).
  */
-async function findMapPoint(
-  page: Page,
-  kind: 'province' | 'marker' | 'label'
-): Promise<{ x: number; y: number } | null> {
+async function waitForIdleMap(page: Page): Promise<void> {
+  await page.waitForSelector('[data-testid="map-container"][data-map-state="ready"]', {
+    timeout: 30_000,
+  });
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
+        if (!map) {
+          reject(new Error('window.__chronasMap is missing: not a dev build?'));
+          return;
+        }
+        const timer = setTimeout(() => {
+          reject(new Error('the map did not become idle within 15 s'));
+        }, 15_000);
+        map.once('idle', () => {
+          clearTimeout(timer);
+          resolve();
+        });
+        // An idle map sends `idle` again after its next frame
+        map.triggerRepaint();
+      })
+  );
+}
+
+async function renderedMarkerCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
+    // MapLibre reports an error for a query that names a layer it does not have yet
+    if (!map?.getLayer('markers-layer')) return 0;
+    return map.queryRenderedFeatures(undefined, { layers: ['markers-layer'] }).length;
+  });
+}
+
+/**
+ * Opens the app and waits until the markers of the year 1000 are on the map.
+ * They arrive after the provinces. A click point picked before that can have a
+ * marker on it at the click, and a marker may not be drawn yet. A year without
+ * markers, or a failed request, is not waited for.
+ */
+async function openAppWithMarkers(page: Page): Promise<void> {
+  const response = page.waitForResponse(
+    (candidate) => candidate.url().includes('/markers?') && candidate.url().includes('year=1000'),
+    { timeout: 30_000 }
+  );
+  await openApp(page);
+  const markers: unknown = await (await response).json().catch(() => null);
+  await waitForIdleMap(page);
+  if (!Array.isArray(markers) || markers.length === 0) return;
+
+  await expect
+    .poll(() => renderedMarkerCount(page), {
+      timeout: 30_000,
+      message: 'the API sent markers for the year 1000, but the map has drawn none',
+    })
+    .toBeGreaterThan(0);
+  await waitForIdleMap(page);
+}
+
+/**
+ * A point of the page where a click hits the given kind of map feature and
+ * nothing that lies above it. Null while the map has not drawn such a feature.
+ */
+async function findMapPoint(page: Page, kind: MapFeatureKind): Promise<Point | null> {
   return page.evaluate((wanted) => {
     const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
     if (!map) return null;
     const rect = map.getCanvas().getBoundingClientRect();
     const above = ['markers-layer', 'clusters', 'area-labels-layer', 'area-labels-points'];
     const toPage = (x: number, y: number) => ({ x: rect.left + x, y: rect.top + y });
+    const topLayer = (x: number, y: number) => map.queryRenderedFeatures([x, y])[0]?.layer.id;
 
     if (wanted === 'marker') {
+      // MapLibre reports an error for a query that names a layer it does not have yet
+      if (!map.getLayer('markers-layer')) return null;
       for (const feature of map.queryRenderedFeatures(undefined, { layers: ['markers-layer'] })) {
         if (feature.geometry.type !== 'Point') continue;
-        const { x, y } = map.project(feature.geometry.coordinates as [number, number]);
+        const projected = map.project(feature.geometry.coordinates as [number, number]);
+        const x = Math.round(projected.x);
+        const y = Math.round(projected.y);
         // Away from the sidebar, the banner and the timeline, and the marker on top
         if (x < 80 || x > rect.width - 80 || y < 80 || y > rect.height - 220) continue;
-        if (map.queryRenderedFeatures([x, y])[0]?.layer.id === 'markers-layer') return toPage(x, y);
+        if (topLayer(x, y) === 'markers-layer') return toPage(x, y);
       }
       return null;
     }
@@ -94,22 +170,25 @@ async function findMapPoint(
     if (wanted === 'label') {
       // The name of an empire, written across its territory. A finer grid than
       // for provinces: a label is a narrow strip.
-      const labels = ['area-labels-layer', 'area-labels-points'];
-      for (let fx = 0.25; fx <= 0.75; fx += 0.02) {
-        for (let fy = 0.2; fy <= 0.6; fy += 0.02) {
-          const x = rect.width * fx;
-          const y = rect.height * fy;
-          const top = map.queryRenderedFeatures([x, y])[0]?.layer.id;
-          if (top !== undefined && labels.includes(top)) return toPage(x, y);
+      const labels = ['area-labels-layer', 'area-labels-points'].filter(
+        (id) => map.getLayer(id) !== undefined
+      );
+      if (labels.length === 0) return null;
+      for (let column = 0; column <= 25; column++) {
+        for (let row = 0; row <= 20; row++) {
+          const x = Math.round(rect.width * (0.25 + column * 0.02));
+          const y = Math.round(rect.height * (0.2 + row * 0.02));
+          if (map.queryRenderedFeatures([x, y], { layers: labels }).length === 0) continue;
+          if (labels.includes(topLayer(x, y) ?? '')) return toPage(x, y);
         }
       }
       return null;
     }
 
-    for (let fx = 0.3; fx <= 0.7; fx += 0.05) {
-      for (let fy = 0.25; fy <= 0.6; fy += 0.05) {
-        const x = rect.width * fx;
-        const y = rect.height * fy;
+    for (let column = 0; column <= 8; column++) {
+      for (let row = 0; row <= 7; row++) {
+        const x = Math.round(rect.width * (0.3 + column * 0.05));
+        const y = Math.round(rect.height * (0.25 + row * 0.05));
         const ids = map.queryRenderedFeatures([x, y]).map((feature) => feature.layer.id);
         if (ids.some((id) => id.endsWith('-fill')) && !ids.some((id) => above.includes(id))) {
           return toPage(x, y);
@@ -120,29 +199,29 @@ async function findMapPoint(
   }, kind);
 }
 
-/**
- * The markers arrive after the provinces, and the map draws them again when a
- * second response replaces them. A point picked before that can have a marker
- * on it at the click, and a marker can be gone for a moment. Wait until the
- * same number of markers was drawn three looks in a row.
- */
-async function waitForSettledMarkers(page: Page): Promise<void> {
-  let previous = -1;
-  let unchanged = 0;
+/** The point to click, once the map has one: the point the last look found, not a second look. */
+async function mapPoint(page: Page, kind: MapFeatureKind): Promise<Point> {
+  const found: { point: Point | null } = { point: null };
   await expect
     .poll(
       async () => {
-        const count = await page.evaluate(() => {
-          const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
-          return map?.queryRenderedFeatures(undefined, { layers: ['markers-layer'] }).length ?? 0;
-        });
-        unchanged = count > 0 && count === previous ? unchanged + 1 : 0;
-        previous = count;
-        return unchanged;
+        found.point = await findMapPoint(page, kind);
+        return found.point;
       },
-      { timeout: 30_000, intervals: [400] }
+      { timeout: 30_000, message: `the map shows no ${kind} to click on` }
     )
-    .toBeGreaterThanOrEqual(2);
+    .not.toBeNull();
+  if (!found.point) throw new Error(`the map shows no ${kind} to click on`);
+  return found.point;
+}
+
+/**
+ * The helpers above read the map directly. A query that names a layer the map
+ * does not have yet makes MapLibre report an error, and the app then shows its
+ * map as broken (`data-map-state="error"`) for the rest of the page's life.
+ */
+async function expectHealthyMap(page: Page): Promise<void> {
+  await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
 }
 
 /** Every parameter of select_area, sorted: a misspelled or extra name fails the test. */
@@ -233,9 +312,9 @@ test.describe('Analytics events', () => {
     await page.getByTestId('year-dialog-input').fill('1500');
     await page.getByTestId('year-dialog-search').click();
 
-    await expect.poll(() => trackedEvents(page, 'year_change'), { timeout: 5_000 }).toEqual([
-      { name: 'year_change', params: { year: 1500 } },
-    ]);
+    await expect
+      .poll(() => trackedEvents(page, 'year_change'), { timeout: 5_000 })
+      .toEqual([{ name: 'year_change', params: { year: 1500 } }]);
   });
 
   test('autoplay_start, and no year_change for the steps of autoplay', async ({ page }) => {
@@ -283,12 +362,10 @@ test.describe('Analytics events', () => {
   });
 
   test('select_area for a click on a province', async ({ page }) => {
-    await openApp(page);
-    await waitForSettledMarkers(page);
+    await openAppWithMarkers(page);
 
-    await expect.poll(() => findMapPoint(page, 'province'), { timeout: 30_000 }).not.toBeNull();
-    const point = await findMapPoint(page, 'province');
-    await page.mouse.click(point?.x ?? 0, point?.y ?? 0);
+    const point = await mapPoint(page, 'province');
+    await page.mouse.click(point.x, point.y);
     await expect(page.getByTestId('right-drawer-title')).toBeVisible();
 
     const selections = await trackedEvents(page, 'select_area');
@@ -301,15 +378,16 @@ test.describe('Analytics events', () => {
     });
     expect(Object.keys(selections[0]?.params ?? {}).sort()).toEqual(SELECT_AREA_PARAMS);
     expect(String(selections[0]?.params['area_id'])).not.toBe('');
+    await expectHealthyMap(page);
   });
 
   test('select_area for a click on the label of an empire', async ({ page }) => {
+    // Labels lie above the markers, so this test does not wait for them
     await openApp(page);
-    await waitForSettledMarkers(page);
+    await waitForIdleMap(page);
 
-    await expect.poll(() => findMapPoint(page, 'label'), { timeout: 30_000 }).not.toBeNull();
-    const point = await findMapPoint(page, 'label');
-    await page.mouse.click(point?.x ?? 0, point?.y ?? 0);
+    const point = await mapPoint(page, 'label');
+    await page.mouse.click(point.x, point.y);
     await expect(page.getByTestId('right-drawer-title')).toBeVisible();
 
     // The label stands for the whole empire, not for the province under it
@@ -323,15 +401,14 @@ test.describe('Analytics events', () => {
     });
     expect(Object.keys(selections[0]?.params ?? {}).sort()).toEqual(SELECT_AREA_PARAMS);
     expect(String(selections[0]?.params['area_id'])).not.toBe('');
+    await expectHealthyMap(page);
   });
 
   test('select_marker for a click on a marker', async ({ page }) => {
-    await openApp(page);
-    await waitForSettledMarkers(page);
+    await openAppWithMarkers(page);
 
-    await expect.poll(() => findMapPoint(page, 'marker'), { timeout: 30_000 }).not.toBeNull();
-    const point = await findMapPoint(page, 'marker');
-    await page.mouse.click(point?.x ?? 0, point?.y ?? 0);
+    const point = await mapPoint(page, 'marker');
+    await page.mouse.click(point.x, point.y);
 
     await expect.poll(() => trackedEvents(page, 'select_marker')).toHaveLength(1);
     const [selection] = await trackedEvents(page, 'select_marker');
@@ -344,5 +421,6 @@ test.describe('Analytics events', () => {
     ]);
     expect(String(selection?.params['marker_id'])).not.toBe('');
     expect(await trackedEvents(page, 'select_area')).toEqual([]);
+    await expectHealthyMap(page);
   });
 });
