@@ -264,7 +264,6 @@
     "article": {
       "loading": "Laddar artikeln...",
       "loadFailed": "Det gick inte att ladda Wikipedia-artikeln",
-      "loadFailedShort": "Det gick inte att ladda artikeln",
       "retryLabel": "Försök ladda artikeln igen",
       "none": "Ingen Wikipedia-artikel tillgänglig",
       "invalidUrl": "Ogiltig artikel-URL. Endast Wikipedia-artiklar stöds."

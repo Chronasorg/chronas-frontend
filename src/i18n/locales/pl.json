@@ -264,7 +264,6 @@
     "article": {
       "loading": "Ładowanie artykułu...",
       "loadFailed": "Nie udało się załadować artykułu z Wikipedii",
-      "loadFailedShort": "Nie udało się załadować artykułu",
       "retryLabel": "Załaduj artykuł ponownie",
       "none": "Brak artykułu w Wikipedii",
       "invalidUrl": "Nieprawidłowy adres artykułu. Obsługiwane są tylko artykuły z Wikipedii."

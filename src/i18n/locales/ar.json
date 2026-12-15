@@ -264,7 +264,6 @@
     "article": {
       "loading": "جاري تحميل المقالة...",
       "loadFailed": "تعذّر تحميل مقالة Wikipedia",
-      "loadFailedShort": "تعذّر تحميل المقالة",
       "retryLabel": "إعادة محاولة تحميل المقالة",
       "none": "لا توجد مقالة Wikipedia",
       "invalidUrl": "رابط المقالة غير صالح. مقالات Wikipedia فقط مدعومة."

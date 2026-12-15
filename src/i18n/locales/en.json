@@ -264,7 +264,6 @@
     "article": {
       "loading": "Loading article...",
       "loadFailed": "Failed to load Wikipedia article",
-      "loadFailedShort": "Failed to load article",
       "retryLabel": "Retry loading article",
       "none": "No Wikipedia article available",
       "invalidUrl": "Invalid article URL. Only Wikipedia articles are supported."

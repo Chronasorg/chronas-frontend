@@ -16,7 +16,9 @@ export const handler = async (): Promise<string> => {
   const config = readCanaryConfig(process.env);
   try {
     const browser = await synthetics.launch();
-    const context = await browser.newContext();
+    // The map check reads the app's English messages (readDom in mapHealth.ts),
+    // and the app takes its language from the browser
+    const context = await browser.newContext({ locale: 'en-US' });
     const page = await synthetics.getPage(context);
     const result = await runCanary({
       config,

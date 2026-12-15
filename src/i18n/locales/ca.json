@@ -264,7 +264,6 @@
     "article": {
       "loading": "Carregant l'article...",
       "loadFailed": "No s'ha pogut carregar l'article de Wikipedia",
-      "loadFailedShort": "No s'ha pogut carregar l'article",
       "retryLabel": "Tornar a carregar l'article",
       "none": "No hi ha cap article de Wikipedia disponible",
       "invalidUrl": "L'URL de l'article no és vàlid. Només s'admeten articles de Wikipedia."

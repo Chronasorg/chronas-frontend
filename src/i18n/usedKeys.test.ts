@@ -8,6 +8,11 @@ import en from './locales/en.json';
  * not typed, so a mistyped key shows the key itself on the page, without an
  * error. locales.test.ts then checks that the other languages have the keys
  * of en.json.
+ *
+ * What it does not see: a key built at run time (`layers.markerTypes.${type}`)
+ * and a key in double quotes (`t("…")`). And it takes every quoted string that
+ * starts with a namespace of en.json for a key, so `'settings.json'` in the
+ * code would fail here.
  */
 
 const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], {

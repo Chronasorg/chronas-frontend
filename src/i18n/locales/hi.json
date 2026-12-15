@@ -264,7 +264,6 @@
     "article": {
       "loading": "लेख लोड हो रहा है...",
       "loadFailed": "Wikipedia लेख लोड नहीं हो सका",
-      "loadFailedShort": "लेख लोड नहीं हो सका",
       "retryLabel": "लेख फिर से लोड करें",
       "none": "कोई Wikipedia लेख उपलब्ध नहीं",
       "invalidUrl": "लेख का URL अमान्य है। केवल Wikipedia लेख समर्थित हैं।"

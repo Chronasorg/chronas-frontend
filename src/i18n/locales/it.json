@@ -264,7 +264,6 @@
     "article": {
       "loading": "Caricamento della voce...",
       "loadFailed": "Impossibile caricare la voce di Wikipedia",
-      "loadFailedShort": "Impossibile caricare la voce",
       "retryLabel": "Riprova a caricare la voce",
       "none": "Nessuna voce di Wikipedia disponibile",
       "invalidUrl": "URL della voce non valido. Sono supportate solo le voci di Wikipedia."

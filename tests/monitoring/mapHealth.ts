@@ -151,7 +151,15 @@ export function classifyConsoleError(
   return location === 'own' || location === 'api' ? 'hard' : 'ignore';
 }
 
-/** Runs in the browser; must not use anything from this module. */
+/**
+ * Runs in the browser; must not use anything from this module.
+ *
+ * The headings and the loading text are the English ones of `en.json`
+ * (`map.webglTitle`, `errors.appTitle`, `map.errorTitle`, `map.loading`), so
+ * the browser of a check must be English: both Playwright configs and the
+ * canary set `locale: 'en-US'`. In another language a broken map still fails
+ * the check, but as a timeout of `data-map-state` and not with its message.
+ */
 function readDom(): MapDomSnapshot {
   const container = document.querySelector('[data-testid="map-container"]');
   const headings = Array.from(document.querySelectorAll('h1, h2, h3')).map((heading) =>

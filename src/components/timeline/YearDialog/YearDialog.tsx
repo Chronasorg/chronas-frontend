@@ -96,7 +96,8 @@ export const YearDialog: React.FC<YearDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   const [inputValue, setInputValue] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  // Whether the input is invalid; the text is chosen when it is shown
+  const [error, setError] = useState(false);
   
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -115,7 +116,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
       } else {
         setInputValue('');
       }
-      setError(null);
+      setError(false);
     }
   }, [isOpen, initialYear]);
 
@@ -206,7 +207,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
     // Allow empty, minus sign, or numeric input
     if (value === '' || value === '-' || /^-?\d*$/.test(value)) {
       setInputValue(value);
-      setError(null);
+      setError(false);
     }
   }, []);
 
@@ -215,7 +216,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
     const parsed = parseAndValidateYear(inputValue);
     
     if (parsed === null) {
-      setError(t('timeline.yearDialog.invalid'));
+      setError(true);
       return;
     }
 
@@ -230,7 +231,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
 
     onSubmit(parsed);
     onClose();
-  }, [inputValue, parseAndValidateYear, onSubmit, onClose, t]);
+  }, [inputValue, parseAndValidateYear, onSubmit, onClose]);
 
   // Handle Enter key submission (Requirement 7.7)
   const handleInputKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -314,7 +315,7 @@ export const YearDialog: React.FC<YearDialogProps> = ({
             role="alert"
             aria-live="polite"
           >
-            {error}
+            {t('timeline.yearDialog.invalid')}
           </div>
         )}
 

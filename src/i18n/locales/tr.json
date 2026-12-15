@@ -264,7 +264,6 @@
     "article": {
       "loading": "Madde yükleniyor...",
       "loadFailed": "Wikipedia maddesi yüklenemedi",
-      "loadFailedShort": "Madde yüklenemedi",
       "retryLabel": "Maddeyi yeniden yüklemeyi dene",
       "none": "Wikipedia maddesi yok",
       "invalidUrl": "Geçersiz madde adresi. Yalnızca Wikipedia maddeleri desteklenir."

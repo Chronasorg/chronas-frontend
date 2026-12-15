@@ -264,7 +264,6 @@
     "article": {
       "loading": "正在加载条目...",
       "loadFailed": "无法加载 Wikipedia 条目",
-      "loadFailedShort": "无法加载条目",
       "retryLabel": "重新加载条目",
       "none": "没有可用的 Wikipedia 条目",
       "invalidUrl": "条目网址无效。仅支持 Wikipedia 条目。"

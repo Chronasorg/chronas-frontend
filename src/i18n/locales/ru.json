@@ -264,7 +264,6 @@
     "article": {
       "loading": "Загрузка статьи...",
       "loadFailed": "Не удалось загрузить статью из Wikipedia",
-      "loadFailedShort": "Не удалось загрузить статью",
       "retryLabel": "Загрузить статью ещё раз",
       "none": "Статьи в Wikipedia нет",
       "invalidUrl": "Неверный адрес статьи. Поддерживаются только статьи Wikipedia."

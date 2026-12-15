@@ -9,7 +9,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { trackRenderError } from '../../../analytics/trackExceptions';
-import i18n from '../../../i18n/i18n';
+import { useTranslation } from 'react-i18next';
 import styles from './MapView.module.css';
 
 /**
@@ -30,6 +30,49 @@ export interface MapErrorBoundaryState {
   hasError: boolean;
   /** The caught error */
   error: Error | null;
+}
+
+interface MapErrorFallbackProps {
+  /** The caught error */
+  error: Error | null;
+  onRetry: () => void;
+  onRefresh: () => void;
+}
+
+const BUTTON_STYLE = {
+  padding: '8px 16px',
+  fontSize: '14px',
+  cursor: 'pointer',
+  color: 'white',
+  border: 'none',
+  borderRadius: '4px',
+} as const;
+
+/**
+ * What the boundary shows in place of the map. A function component, because
+ * a class cannot call useTranslation(): the hook renders the texts again when
+ * the language changes.
+ */
+function MapErrorFallback({ error, onRetry, onRefresh }: MapErrorFallbackProps) {
+  const { t } = useTranslation();
+
+  return (
+    <div className={styles['container']}>
+      <div className={styles['webglError']}>
+        <h2>{t('errors.appTitle')}</h2>
+        <p>{t('errors.mapMessage')}</p>
+        <p>{error?.message ?? t('errors.unexpected')}</p>
+        <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
+          <button onClick={onRetry} style={{ ...BUTTON_STYLE, backgroundColor: '#1976d2' }}>
+            {t('errors.tryAgain')}
+          </button>
+          <button onClick={onRefresh} style={{ ...BUTTON_STYLE, backgroundColor: '#666' }}>
+            {t('errors.refreshPage')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -83,45 +126,11 @@ export class MapErrorBoundary extends Component<MapErrorBoundaryProps, MapErrorB
   override render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className={styles['container']}>
-          <div className={styles['webglError']}>
-            <h2>{i18n.t('errors.appTitle')}</h2>
-            <p>{i18n.t('errors.mapMessage')}</p>
-            <p>
-              {this.state.error?.message ?? i18n.t('errors.unexpected')}
-            </p>
-            <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
-              <button
-                onClick={this.handleRetry}
-                style={{
-                  padding: '8px 16px',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  backgroundColor: '#1976d2',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                }}
-              >
-                {i18n.t('errors.tryAgain')}
-              </button>
-              <button
-                onClick={this.handleRefresh}
-                style={{
-                  padding: '8px 16px',
-                  fontSize: '14px',
-                  cursor: 'pointer',
-                  backgroundColor: '#666',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                }}
-              >
-                {i18n.t('errors.refreshPage')}
-              </button>
-            </div>
-          </div>
-        </div>
+        <MapErrorFallback
+          error={this.state.error}
+          onRetry={this.handleRetry}
+          onRefresh={this.handleRefresh}
+        />
       );
     }
 

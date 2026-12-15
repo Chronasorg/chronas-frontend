@@ -264,7 +264,6 @@
     "article": {
       "loading": "Cargando artículo...",
       "loadFailed": "No se pudo cargar el artículo de Wikipedia",
-      "loadFailedShort": "No se pudo cargar el artículo",
       "retryLabel": "Volver a cargar el artículo",
       "none": "No hay ningún artículo de Wikipedia disponible",
       "invalidUrl": "URL del artículo no válida. Solo se admiten artículos de Wikipedia."

@@ -116,7 +116,8 @@ export const Timeline: React.FC<TimelineProps> = ({
    */
   const timelineGroups = useMemo((): TimelineGroup[] => [{
     id: 1,
-    content: t('layers.epics'),
+    // vis-timeline takes the content as HTML
+    content: escapeHtml(t('layers.epics')),
     className: 'timelineGroup_epics',
   }], [t]);
 

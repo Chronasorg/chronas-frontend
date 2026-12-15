@@ -54,11 +54,10 @@ const LoadingSpinner: React.FC = () => {
  * Error display component with retry option
  */
 interface ErrorDisplayProps {
-  error: Error;
   onRetry: () => void;
 }
 
-const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
+const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ onRetry }) => {
   const { t } = useTranslation();
   const errorContainerClass = styles['errorContainer'] ?? '';
   const errorIconClass = styles['errorIcon'] ?? '';
@@ -75,9 +74,8 @@ const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, onRetry }) => {
       <span className={errorIconClass} aria-hidden="true">
         ⚠️
       </span>
-      <p className={errorMessageClass}>
-        {error.message || t('drawer.article.loadFailedShort')}
-      </p>
+      {/* The text is chosen here, not kept in the Error, so it follows a language change */}
+      <p className={errorMessageClass}>{t('drawer.article.loadFailed')}</p>
       <button
         type="button"
         className={retryButtonClass}
@@ -152,7 +150,6 @@ export const ArticleIframe: React.FC<ArticleIframeProps> = ({
   title,
   onLoadStateChange,
 }) => {
-  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -177,11 +174,12 @@ export const ArticleIframe: React.FC<ArticleIframeProps> = ({
     setError(null);
   }, []);
 
-  // Handle iframe load error. The message is shown in the drawer (ErrorDisplay).
+  // Handle iframe load error. The Error goes to onLoadStateChange and is not
+  // shown; ErrorDisplay shows the text of the language files.
   const handleError = useCallback(() => {
     setIsLoading(false);
-    setError(new Error(t('drawer.article.loadFailed')));
-  }, [t]);
+    setError(new Error('Failed to load Wikipedia article'));
+  }, []);
 
   // Handle retry button click
   const handleRetry = useCallback(() => {
@@ -224,7 +222,7 @@ export const ArticleIframe: React.FC<ArticleIframeProps> = ({
         )}
 
         {/* Error display with retry (Requirement 11.4) */}
-        {error && <ErrorDisplay error={error} onRetry={handleRetry} />}
+        {error && <ErrorDisplay onRetry={handleRetry} />}
 
         {/* Wikipedia iframe */}
         {!error && (

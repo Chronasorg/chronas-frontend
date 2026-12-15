@@ -264,7 +264,6 @@
     "article": {
       "loading": "Đang tải bài viết...",
       "loadFailed": "Không tải được bài viết Wikipedia",
-      "loadFailedShort": "Không tải được bài viết",
       "retryLabel": "Thử tải lại bài viết",
       "none": "Không có bài viết Wikipedia",
       "invalidUrl": "URL bài viết không hợp lệ. Chỉ hỗ trợ bài viết Wikipedia."

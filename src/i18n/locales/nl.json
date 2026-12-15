@@ -264,7 +264,6 @@
     "article": {
       "loading": "Artikel laden...",
       "loadFailed": "Het Wikipedia-artikel kon niet worden geladen",
-      "loadFailedShort": "Het artikel kon niet worden geladen",
       "retryLabel": "Artikel opnieuw laden",
       "none": "Geen Wikipedia-artikel beschikbaar",
       "invalidUrl": "Ongeldige artikel-URL. Alleen Wikipedia-artikelen worden ondersteund."
