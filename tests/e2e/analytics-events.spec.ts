@@ -105,6 +105,9 @@ async function findMapPoint(
   }, kind);
 }
 
+/** Every parameter of select_area, sorted: a misspelled or extra name fails the test. */
+const SELECT_AREA_PARAMS = ['area_id', 'area_type', 'dimension', 'method', 'year'];
+
 test.describe('Analytics events', () => {
   test('sends no custom event while the app loads', async ({ page }) => {
     await openApp(page);
@@ -238,6 +241,7 @@ test.describe('Analytics events', () => {
       method: 'search',
       year: 1000,
     });
+    expect(Object.keys(selections[0]?.params ?? {}).sort()).toEqual(SELECT_AREA_PARAMS);
   });
 
   test('select_area for a click on a province', async ({ page }) => {
@@ -256,6 +260,7 @@ test.describe('Analytics events', () => {
       method: 'map',
       year: 1000,
     });
+    expect(Object.keys(selections[0]?.params ?? {}).sort()).toEqual(SELECT_AREA_PARAMS);
     expect(String(selections[0]?.params['area_id'])).not.toBe('');
   });
 
@@ -269,6 +274,12 @@ test.describe('Analytics events', () => {
     await expect.poll(() => trackedEvents(page, 'select_marker')).toHaveLength(1);
     const [selection] = await trackedEvents(page, 'select_marker');
     expect(selection?.params).toMatchObject({ method: 'map', year: 1000 });
+    expect(Object.keys(selection?.params ?? {}).sort()).toEqual([
+      'marker_id',
+      'marker_type',
+      'method',
+      'year',
+    ]);
     expect(String(selection?.params['marker_id'])).not.toBe('');
     expect(await trackedEvents(page, 'select_area')).toEqual([]);
   });

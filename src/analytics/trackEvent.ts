@@ -32,21 +32,37 @@ export type AnalyticsEvent =
   | 'exception';
 
 /**
- * Parameter names that do not arrive as the event's own parameter.
+ * Parameter names that do not arrive as the event's own parameter. They apply
+ * to the events sent through trackEvent; `page_view` (useAnalytics) calls gtag
+ * itself, where `page_title` and `page_path` are the right names.
  *
- * - Google Analytics reads `source`, `medium`, `campaign`, `term`, `content`
- *   and `gclid` as where the visit came from. `select_area` once sent
- *   `source: 'map'`, and the reports showed sessions that came from "map".
- *   (`source` was seen in the reports; the others are the same set of
- *   campaign parameters.)
- * - `value` is the money value of an event: Google Analytics adds up a number
- *   sent under that name in its "Event value" metric.
- * - gtag.js takes the others for the request itself and sends no parameter:
- *   `language` replaces the browser language of that event, `client_id` the
- *   visitor's id, `page_location` the address, and so on (checked against the
- *   requests gtag.js sends, 2026-12-15).
+ * Seen in the reports:
+ * - `source`: Google Analytics reads it as where the visit came from.
+ *   `select_area` once sent `source: 'map'`, and sessions from "map" appeared.
  *
- * The type refuses these names, and trackEvent leaves them out.
+ * Seen in the requests gtag.js sends (2026-12-15): gtag.js takes these for the
+ * request itself and sends no parameter. `language` replaces the browser
+ * language of that event, `client_id` the visitor's id, `page_location` the
+ * address, `traffic_type` marks internal traffic, `send_to` picks another
+ * property, and so on.
+ * - `language`, `page_title`, `page_location`, `page_referrer`, `page_path`,
+ *   `screen_resolution`, `user_id`, `client_id`, `session_id`, `currency`,
+ *   `non_interaction`, `engagement_time_msec`, `traffic_type`,
+ *   `ignore_referrer`, `send_to`, `event_timeout`, `groups`,
+ *   `user_properties`, `items` and the `campaign_*` names.
+ *
+ * From Google's documentation, not seen here:
+ * - `medium`, `campaign`, `term`, `content`, `gclid`: the campaign parameters
+ *   that belong to `source`.
+ * - `value`: the money value of an event; a number is added up in the "Event
+ *   value" metric.
+ * - `debug_mode`: marks the event as a test.
+ * - `event_callback`: a function gtag.js calls, not a parameter.
+ *
+ * The type refuses these names, and with them any object whose names it
+ * cannot see (a `Record<string, …>`, a computed key): write the parameters
+ * out. trackEvent leaves a reserved name out as well and says so on the
+ * console in development, for a caller that got around the type.
  */
 export const RESERVED_PARAMS = [
   'source',
@@ -66,17 +82,36 @@ export const RESERVED_PARAMS = [
   'page_title',
   'page_location',
   'page_referrer',
+  'page_path',
   'screen_resolution',
   'user_id',
   'client_id',
   'session_id',
   'currency',
   'non_interaction',
+  'engagement_time_msec',
+  'traffic_type',
+  'ignore_referrer',
+  'debug_mode',
+  'send_to',
+  'event_callback',
+  'event_timeout',
+  'groups',
+  'user_properties',
+  'items',
 ] as const;
 
-type ReservedParam = (typeof RESERVED_PARAMS)[number];
+/** Google Analytics keeps parameter names that start like this for itself. */
+export const RESERVED_PREFIXES = ['_', 'ga_', 'google_', 'firebase_', 'gtag.'] as const;
+
+type ReservedParam =
+  (typeof RESERVED_PARAMS)[number] | `${(typeof RESERVED_PREFIXES)[number]}${string}`;
 
 const reservedParams: ReadonlySet<string> = new Set(RESERVED_PARAMS);
+
+function isReservedParam(key: string): boolean {
+  return reservedParams.has(key) || RESERVED_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
 
 export type AnalyticsParams = Record<string, string | number | boolean | undefined> &
   Partial<Record<ReservedParam, never>>;
@@ -85,13 +120,25 @@ export type AnalyticsParams = Record<string, string | number | boolean | undefin
 const MAX_PARAM_LENGTH = 100;
 
 export function trackEvent(name: AnalyticsEvent, params: AnalyticsParams = {}): void {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+  if (typeof window === 'undefined') return;
 
   const cleaned: Record<string, string | number | boolean> = {};
   for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || reservedParams.has(key)) continue;
+    if (value === undefined) continue;
+    if (isReservedParam(key)) {
+      // Said before the gtag check: the dev server and the unit tests have no gtag,
+      // and that is where the mistake has to show.
+      if (import.meta.env.DEV) {
+        console.error(
+          `[analytics] ${name}: Google Analytics reads the parameter "${key}" for itself, so it was left out. Give it another name (RESERVED_PARAMS in trackEvent.ts).`
+        );
+      }
+      continue;
+    }
     cleaned[key] = typeof value === 'string' ? value.slice(0, MAX_PARAM_LENGTH) : value;
   }
+
+  if (typeof window.gtag !== 'function') return;
 
   try {
     window.gtag('event', name, cleaned);
