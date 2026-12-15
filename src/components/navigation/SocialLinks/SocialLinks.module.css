@@ -53,6 +53,13 @@
 .link[data-network='facebook'] {
   --brand: #1877f2;
 }
+/* Reddit's #ff4500 is 2.9:1 on the rail; darkened to 3.8:1 */
+.link[data-network='reddit'] {
+  --brand: #d93a00;
+}
+.link[data-network='twitter'] {
+  --brand: #0f6fb8;
+}
 
 .link:hover,
 .link:focus-visible {
@@ -99,6 +106,12 @@
 }
 [data-theme='dark'] .link[data-network='facebook'] {
   --brand: #6aa7ff;
+}
+[data-theme='dark'] .link[data-network='reddit'] {
+  --brand: #ff7a45;
+}
+[data-theme='dark'] .link[data-network='twitter'] {
+  --brand: #5eb5f7;
 }
 
 /* Luther theme — cream on navy; brand colors would fight the palette */

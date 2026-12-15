@@ -15,7 +15,7 @@ describe('SocialLinks (navigation rail)', () => {
     });
   });
 
-  it('links Instagram and Facebook with accessible names', () => {
+  it('links Instagram, Facebook, Reddit and Twitter with accessible names', () => {
     render(<SocialLinks />);
     expect(screen.getByRole('link', { name: 'Follow us on Instagram' })).toHaveAttribute(
       'href',
@@ -24,6 +24,14 @@ describe('SocialLinks (navigation rail)', () => {
     expect(screen.getByRole('link', { name: 'Follow us on Facebook' })).toHaveAttribute(
       'href',
       'https://www.facebook.com/profile.php?id=61597263405869'
+    );
+    expect(screen.getByRole('link', { name: 'Follow us on Reddit' })).toHaveAttribute(
+      'href',
+      'https://www.reddit.com/user/chronas_map/'
+    );
+    expect(screen.getByRole('link', { name: 'Follow us on Twitter' })).toHaveAttribute(
+      'href',
+      'https://twitter.com/Chronasorg'
     );
   });
 

@@ -257,9 +257,10 @@
 }
 
 /* Brand colors, darkened where needed for 4.5:1 on the white dialog
- * (Instagram 5.1:1, Facebook 5.4:1, Twitter 5.2:1) */
+ * (Instagram 5.1:1, Facebook 5.4:1, Reddit 5.4:1, Twitter 5.2:1) */
 .socialLink[data-network='instagram'] { --brand: #c13584; }
 .socialLink[data-network='facebook'] { --brand: #1565d8; }
+.socialLink[data-network='reddit'] { --brand: #c43500; }
 .socialLink[data-network='twitter'] { --brand: #0f6fb8; }
 
 .socialLink:hover {

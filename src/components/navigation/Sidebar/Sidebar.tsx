@@ -228,7 +228,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {bottomItems.map(renderNavItem)}
         </nav>
 
-        {/* Social channels (Instagram, Facebook), below the navigation */}
+        {/* Social channels (SOCIAL_LINKS with inRail), below the navigation */}
         <SocialLinks />
       </div>
 
