@@ -6,7 +6,8 @@
  * (or one field of it), not the page: a marker type that is not a string, a
  * province without geometry or a color MapLibre can't parse used to stop the
  * map or the whole app. For the data the API returns today these functions
- * change nothing.
+ * change one thing: a marker name the API stored URL-encoded is decoded (see
+ * decodeMarkerName).
  *
  * Dictionaries keyed by API values are built without a prototype (see
  * createDictionary), so `__proto__` or `constructor` are ordinary keys.
@@ -237,12 +238,44 @@ function isOptionalYear(value: unknown): boolean {
   return value === null || isFiniteNumber(value);
 }
 
+/** A percent escape ("%C3"), in upper or lower case. */
+const PERCENT_ESCAPE = /%[0-9A-Fa-f]{2}/;
+
+/** A control character (a NUL, a tab, a line feed). */
+const CONTROL_CHARACTER = /\p{Cc}/u;
+
+/**
+ * A marker name as it is written. The API has names of persons that were
+ * stored URL-encoded: "%C3%8D%C3%B1igo of O%C3%B1a" for "Íñigo of Oña" (about
+ * 7 % of the persons, 2026-12). The drawer title, the search result and the
+ * label on the map showed the escapes, and a search for the name did not find
+ * the marker.
+ *
+ * The name is decoded once, as a whole. It stays as the API sent it when it
+ * is not URL-encoded text: it has no escape, it has a percent sign that starts
+ * no escape next to one ("50% of %C3%96l"), or its escapes are not UTF-8
+ * ("Caf%E9"). It also stays when the text would have a control character
+ * once decoded. This is no filter for names: one the API sends unencoded is
+ * kept as before, whatever characters it has.
+ */
+function decodeMarkerName(name: string): string {
+  if (!PERCENT_ESCAPE.test(name)) return name;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+  return CONTROL_CHARACTER.test(decoded) ? name : decoded;
+}
+
 /**
  * A marker, or null if it lacks what every marker has: a non-empty string
- * `_id`, a string `name` and `type`, and a finite `year`. Optional fields with
- * the wrong shape are removed (coordinates outside the map, an `end` that is
- * not a year, non-string `wiki` or description, `names` or `capital` that are
- * not lists); other fields are kept as they are.
+ * `_id`, a string `name` and `type`, and a finite `year`. A URL-encoded name
+ * is decoded (see decodeMarkerName). Optional fields with the wrong shape are
+ * removed (coordinates outside the map, an `end` that is not a year,
+ * non-string `wiki` or description, `names` or `capital` that are not lists);
+ * other fields are kept as they are.
  */
 export function sanitizeMarker(value: unknown): Marker | null {
   if (!isRecord(value)) return null;
@@ -257,7 +290,7 @@ export function sanitizeMarker(value: unknown): Marker | null {
     return null;
   }
 
-  const marker: Record<string, unknown> = { ...value };
+  const marker: Record<string, unknown> = { ...value, name: decodeMarkerName(name) };
 
   const coo = toLngLat(marker['coo']);
   if (coo) marker['coo'] = coo;

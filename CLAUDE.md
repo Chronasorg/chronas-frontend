@@ -128,6 +128,7 @@ Values from the API, from links and from the basemap providers are checked befor
 
 - **API data** is checked where the stores take it in (`src/api/sanitize.ts`). A malformed record loses that record or that field, never the whole response. New API fields should go through these checks.
   - `sanitizeAreaData`, `sanitizeLocalizedNames`, `sanitizeProvincesGeoJSON`, and `sanitizeMarkers` (also used for cities).
+  - `sanitizeMarker` decodes a marker name the API stored URL-encoded (`%C3%8D%C3%B1igo of O%C3%B1a` for "Íñigo of Oña", about 7 % of the persons), so the drawer title, the search and the label on the map have the name as it is written. The `_id` of such a marker is not encoded.
   - `sanitizeMetadataDimension`: colors must pass `isSafeColor`, because one color MapLibre can't parse makes it refuse the whole fill expression. When a localized name replaces the API's name, the API's name is kept as `baseName`.
   - Epics in `timelineStore`: years clamped to ±10000 with end >= start, duplicate ids skipped. `VisTimelineWrapper` skips duplicate ids too.
 - **Lookups by API or URL values** (ids, types, subtypes) use own properties or null-prototype dictionaries: `getOwn`, `hasOwnKey` and `createDictionary` in `src/utils/ownProperty.ts`, and `getOwnProvinceData` for area data. Never index a plain object with such a value.
@@ -153,9 +154,9 @@ Values from the API, from links and from the basemap providers are checked befor
 
 ## Testing
 
-- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-15: 93 files, 2643 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
+- **Unit/integration:** Vitest + React Testing Library. Tests live alongside source as `*.test.ts` / `*.test.tsx`. 2026-12-15: 93 files, 2648 tests passing, 13 skipped. `src/App.test.tsx` counts App's renders with a React Profiler, with the routes mocked.
 - **Property-based:** fast-check library, files named `*.property.test.ts` / `*.property.test.tsx`.
-- **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-12: 426 tests in 23 files, all passing (17–21 minutes with `--workers=3`; the config default is 1 worker and 2 retries). `test:e2e` leaves out `deployment.spec.ts` (`--grep-invert deployment`).
+- **E2E:** Playwright (Chromium only), tests in `tests/e2e/`. `npm run test:e2e` runs the whole suite against the local dev server (it starts one, or reuses the one on port 5173) with data from the production API; no env var is needed. 2026-12-15: 463 tests in 27 files, all passing, a screenshot comparison at times only on its retry (21–23 minutes with `--workers=3`; the config default is 1 worker and 2 retries). `test:e2e` leaves out `deployment.spec.ts` (`--grep-invert deployment`).
   - The specs read the MapLibre instance the dev build exposes as `window.__chronasMap`, so they are for the dev server, not for a production build.
   - Screenshot baselines are per platform (`*-chromium-darwin.png`) and not run in CI. After an intended visual change, regenerate with `--update-snapshots` and look at the new images before committing.
   - **Deployed site (the post-deploy check, issue #95):** `npm run test:deploy` runs `playwright.deploy.config.ts` against `https://chronas.org` (`BASE_URL` overrides the target), in this order:
@@ -163,7 +164,7 @@ Values from the API, from links and from the basemap providers are checked befor
     2. `tests/e2e/deployment.spec.ts` (project `deployment`, 20 tests, only after step 1): the asset contract first (a HEAD to every file of `$DIST_DIR`, or of `public/` without it, plus the `/assets/*` the deployed `index.html` names: 200, the content type of the extension, the built size, the Cache-Control of the "Cache strategy" below), then `checkMapHealth`, a legacy link, the older checks, and last what `infra/edge/` sets.
     - The rules are in `tests/monitoring/deployContract.ts`; `deployContract.test.ts` shows each failure (a missing file, `text/html`, a wrong Cache-Control, a stale `index.html`). A new kind of file in `public/` needs an entry in `CONTENT_TYPES` (a unit test checks it). `tests/e2e/map-health.spec.ts` (dev server) shows `checkMapHealth` warns when OpenFreeMap is blocked and fails when no province renders.
   - **Comprehensive UI suite:** `tests/e2e/comprehensive-ui.spec.ts` — navigation sidebar, layers panel (area dimensions, marker filters, epic filters, advanced section), settings panel, right drawer, timeline controls, announcement banner, keyboard accessibility, and section collapse/expand.
-  - **Input checks:** `tests/e2e/input-checks.spec.ts` (15 tests): drawer links, also with a German UI; a `//` path; malformed API data and ids named like prototype members (route mocks); basemap content (provider JSON altered with `page.route`; requests to example.org are recorded and aborted).
+  - **Input checks:** `tests/e2e/input-checks.spec.ts` (16 tests): drawer links, also with a German UI; a `//` path; malformed API data and ids named like prototype members (route mocks); basemap content (provider JSON altered with `page.route`; requests to example.org are recorded and aborted).
   - **Other E2E suites:** `navigation.spec.ts`, `layer-controls.spec.ts`, `map-interactions.spec.ts`, `marker-features.spec.ts`, `timeline-interactions.spec.ts`, `basemap-maplibre.spec.ts`, etc.
 - **Setup file:** `tests/setup.ts` — mocks localStorage, atob/btoa, and environment.
 - **Mocks:** `tests/__mocks__/` — react-map-gl is mocked in unit tests.

@@ -335,6 +335,76 @@ describe('sanitizeMarker(s)', () => {
     expect(sanitizeMarker(city)).toEqual(city);
   });
 
+  it('decodes a name the API stored URL-encoded', () => {
+    const person = {
+      _id: 'Íñigo_of_Oña',
+      name: '%C3%8D%C3%B1igo of O%C3%B1a',
+      type: 'p',
+      year: 1000,
+      coo: [-3.4, 42.7],
+      wiki: null,
+    };
+    expect(sanitizeMarker(person)?.name).toBe('Íñigo of Oña');
+    // The id, which links and the article use, stays as it is. `wiki: null` is
+    // removed as before: it is not a string.
+    expect(sanitizeMarker(person)).toEqual({
+      _id: 'Íñigo_of_Oña',
+      name: 'Íñigo of Oña',
+      type: 'p',
+      year: 1000,
+      coo: [-3.4, 42.7],
+    });
+    for (const [stored, shown] of [
+      ['Al-Sha%60rani', 'Al-Sha`rani'],
+      ['%C5%9Eah Sultan (daughter of Selim I)', 'Şah Sultan (daughter of Selim I)'],
+      ['Aleksander Ma%C5%82ecki', 'Aleksander Małecki'],
+      ['Al-Ma%CA%BFarri', 'Al-Maʿarri'],
+      // Lower-case escapes, as some encoders write them
+      ['Dromt%c3%b6n', 'Dromtön'],
+    ]) {
+      expect(sanitizeMarker({ ...person, name: stored })?.name, stored).toBe(shown);
+    }
+  });
+
+  it('keeps a name that is not URL-encoded, or not a text once decoded', () => {
+    for (const name of [
+      'Battle of Hastings',
+      'Íñigo of Oña',
+      '',
+      // A percent sign that starts no escape
+      '100% Design',
+      'Fifty %',
+      '%',
+      '%4',
+      '%zz',
+      // A percent sign that starts no escape next to an escape: not URL-encoded text
+      '50% of %C3%96l',
+      // Escapes that are not UTF-8 (Latin-1 "é", a lone continuation byte)
+      'Caf%E9',
+      '%80',
+      // A line break, a NUL and a C1 control once decoded
+      'First%0ASecond',
+      'Name%00',
+      'Name%C2%85',
+    ]) {
+      expect(sanitizeMarker({ ...marker, name })?.name, JSON.stringify(name)).toBe(name);
+    }
+  });
+
+  it('decodes a name once', () => {
+    // "%2541" is the encoded form of the text "%41", not of "A"
+    expect(sanitizeMarker({ ...marker, name: '%2541' })?.name).toBe('%41');
+    expect(sanitizeMarker({ ...marker, name: '50%25 of %C3%96l' })?.name).toBe('50% of Öl');
+  });
+
+  it('decodes the names of a whole response', () => {
+    const result = sanitizeMarkers([
+      marker,
+      { _id: 'Dromtön', name: 'Dromt%C3%B6n', type: 'p', year: 1005 },
+    ]);
+    expect(result?.map((entry) => entry.name)).toEqual(['Battle of Hastings', 'Dromtön']);
+  });
+
   it('drops entries that are not markers and repeated ids', () => {
     const result = sanitizeMarkers([marker, null, { ...marker, name: 'Again' }, { _id: 'x' }]);
     expect(result).toEqual([marker]);
