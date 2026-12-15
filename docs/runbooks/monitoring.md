@@ -87,12 +87,22 @@ Recovers (OK email) after 2 good runs in 3.
 
 ## Slow load
 
-`chronas-map-slow-load`, **low**. `TimeToMapReady` p90 > 10 s in 3 of 3 runs.
+`chronas-map-slow-load`, **low**. `TimeToMapReady` p90 > 25 s in 3 of 3 runs.
 Runs where the map never got ready send no `TimeToMapReady` and count as
 good here (those fire "map broken").
 
 Means: our part of the page (HTML, scripts, the API data, the province layer)
 takes long. Basemap tiles are not in this number.
+
+What the number is: in mode `data-map-state`, the time until the provinces are
+drawn. The canary's browser runs in a Lambda without a GPU, so drawing the
+province layer takes most of that time: the network is done after about
+2.5 s, the provinces are drawn after 7–18 s (p90 about 15–16 s, measured
+2026-12-14/15). On a laptop the same page is ready in about 2 s. So 15 s is
+normal here and doesn't mean visitors wait 15 s; look for a step change. The
+first threshold, 10 s, came from the fallback mode, which stops the clock when
+"Loading map..." is gone (about 4 s). Once chronas.org had `data-map-state`,
+it fired and cleared all night of 2026-12-14 with the map healthy.
 
 1. In the run's HAR file: the slow requests. Usually the API
    (`/v1/metadata` is the big one) or a cold API start (#48 measured a ~5 s

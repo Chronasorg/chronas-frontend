@@ -17,7 +17,13 @@ export interface MonitoringConfig {
   expectedAccount: string | undefined;
 }
 
-export const DEFAULT_SLOW_LOAD_THRESHOLD_MS = 10_000;
+/**
+ * With `data-map-state`, TimeToMapReady ends when the provinces are drawn. The
+ * canary's browser has no GPU, so drawing alone takes several seconds: measured
+ * 7.3-17.8 s, p90 about 15-16 s (2026-12-14/15), against about 2 s on a laptop.
+ * 10 s, set from the fallback mode's ~4 s, fired all night with the map healthy.
+ */
+export const DEFAULT_SLOW_LOAD_THRESHOLD_MS = 25_000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Lookup = (key: string) => unknown;

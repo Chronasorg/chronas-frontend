@@ -153,11 +153,11 @@ describe('MonitoringStack', () => {
     });
   });
 
-  it('slow load: TimeToMapReady p90 > 10 s in 3 of 3 runs; the threshold can be lowered', () => {
+  it('slow load: TimeToMapReady p90 > 25 s in 3 of 3 runs; the threshold can be lowered', () => {
     expect(alarm(ALARM_NAMES.slowLoad)).toMatchObject({
       MetricName: 'TimeToMapReady',
       ExtendedStatistic: 'p90',
-      Threshold: 10_000,
+      Threshold: 25_000,
       ComparisonOperator: 'GreaterThanThreshold',
       EvaluationPeriods: 3,
       DatapointsToAlarm: 3,
