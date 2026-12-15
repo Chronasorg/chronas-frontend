@@ -364,7 +364,7 @@ describe('SearchContent', () => {
 
       expect(events()).toContainEqual([
         'select_area',
-        { area_id: 'Rome', area_type: 'province', dimension: 'ruler', year: 1453, source: 'search' },
+        { area_id: 'Rome', area_type: 'province', dimension: 'ruler', year: 1453, method: 'search' },
       ]);
     });
 
@@ -375,7 +375,7 @@ describe('SearchContent', () => {
 
       expect(events()).toContainEqual([
         'select_marker',
-        { marker_id: 'm1', marker_type: 'b', year: 1453, source: 'search' },
+        { marker_id: 'm1', marker_type: 'b', year: 1453, method: 'search' },
       ]);
     });
   });

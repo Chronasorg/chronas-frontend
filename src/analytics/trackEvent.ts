@@ -10,6 +10,8 @@
  *   years, counts and setting values are fine.
  * - Parameter values are short strings, numbers or booleans. GA4 cuts string
  *   values at 100 characters.
+ * - No parameter may have a name of RESERVED_PARAMS: Google Analytics gives
+ *   those a meaning of its own.
  *
  * Without Google Analytics (`window.gtag` is only defined when
  * VITE_GA_MEASUREMENT_ID is set, see googleAnalytics.ts) the call does nothing.
@@ -29,19 +31,114 @@ export type AnalyticsEvent =
   | 'patreon_click'
   | 'exception';
 
-export type AnalyticsParams = Record<string, string | number | boolean | undefined>;
+/**
+ * Parameter names that do not arrive as the event's own parameter. They apply
+ * to the events sent through trackEvent; `page_view` (useAnalytics) calls gtag
+ * itself, where `page_title` and `page_path` are the right names.
+ *
+ * Seen in the reports:
+ * - `source`: Google Analytics reads it as where the visit came from.
+ *   `select_area` once sent `source: 'map'`, and sessions from "map" appeared.
+ *
+ * Seen in the requests gtag.js sends (2026-12-15): gtag.js takes these for the
+ * request itself and sends no parameter. `language` replaces the browser
+ * language of that event, `client_id` the visitor's id, `page_location` the
+ * address, `traffic_type` marks internal traffic, `send_to` picks another
+ * property, and so on.
+ * - `language`, `page_title`, `page_location`, `page_referrer`, `page_path`,
+ *   `screen_resolution`, `user_id`, `client_id`, `session_id`, `currency`,
+ *   `non_interaction`, `engagement_time_msec`, `traffic_type`,
+ *   `ignore_referrer`, `send_to`, `event_timeout`, `groups`,
+ *   `user_properties`, `items` and the `campaign_*` names.
+ *
+ * From Google's documentation, not seen here:
+ * - `medium`, `campaign`, `term`, `content`, `gclid`: the campaign parameters
+ *   that belong to `source`.
+ * - `value`: the money value of an event; a number is added up in the "Event
+ *   value" metric.
+ * - `debug_mode`: marks the event as a test.
+ * - `event_callback`: a function gtag.js calls, not a parameter.
+ *
+ * The type refuses these names, and with them any object whose names it
+ * cannot see (a `Record<string, …>`, a computed key): write the parameters
+ * out. trackEvent leaves a reserved name out as well and says so on the
+ * console in development, for a caller that got around the type.
+ */
+export const RESERVED_PARAMS = [
+  'source',
+  'medium',
+  'campaign',
+  'term',
+  'content',
+  'gclid',
+  'value',
+  'campaign_id',
+  'campaign_source',
+  'campaign_medium',
+  'campaign_name',
+  'campaign_term',
+  'campaign_content',
+  'language',
+  'page_title',
+  'page_location',
+  'page_referrer',
+  'page_path',
+  'screen_resolution',
+  'user_id',
+  'client_id',
+  'session_id',
+  'currency',
+  'non_interaction',
+  'engagement_time_msec',
+  'traffic_type',
+  'ignore_referrer',
+  'debug_mode',
+  'send_to',
+  'event_callback',
+  'event_timeout',
+  'groups',
+  'user_properties',
+  'items',
+] as const;
+
+/** Google Analytics keeps parameter names that start like this for itself. */
+export const RESERVED_PREFIXES = ['_', 'ga_', 'google_', 'firebase_', 'gtag.'] as const;
+
+type ReservedParam =
+  (typeof RESERVED_PARAMS)[number] | `${(typeof RESERVED_PREFIXES)[number]}${string}`;
+
+const reservedParams: ReadonlySet<string> = new Set(RESERVED_PARAMS);
+
+function isReservedParam(key: string): boolean {
+  return reservedParams.has(key) || RESERVED_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
+
+export type AnalyticsParams = Record<string, string | number | boolean | undefined> &
+  Partial<Record<ReservedParam, never>>;
 
 /** GA4 truncates longer parameter values itself; cutting here keeps the limit visible. */
 const MAX_PARAM_LENGTH = 100;
 
 export function trackEvent(name: AnalyticsEvent, params: AnalyticsParams = {}): void {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
+  if (typeof window === 'undefined') return;
 
   const cleaned: Record<string, string | number | boolean> = {};
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined) continue;
+    if (isReservedParam(key)) {
+      // Said before the gtag check: the dev server and the unit tests have no gtag,
+      // and that is where the mistake has to show.
+      if (import.meta.env.DEV) {
+        console.error(
+          `[analytics] ${name}: Google Analytics reads the parameter "${key}" for itself, so it was left out. Give it another name (RESERVED_PARAMS in trackEvent.ts).`
+        );
+      }
+      continue;
+    }
     cleaned[key] = typeof value === 'string' ? value.slice(0, MAX_PARAM_LENGTH) : value;
   }
+
+  if (typeof window.gtag !== 'function') return;
 
   try {
     window.gtag('event', name, cleaned);

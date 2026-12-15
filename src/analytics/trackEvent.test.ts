@@ -1,11 +1,23 @@
-import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+  type MockInstance,
+} from 'vitest';
 import {
   BUNDLE_DELAY_MS,
   cancelBundledEvent,
   flushBundledEvents,
   hasBundledEvent,
+  RESERVED_PARAMS,
+  RESERVED_PREFIXES,
   trackEvent,
   trackEventBundled,
+  type AnalyticsParams,
 } from './trackEvent';
 
 describe('trackEvent', () => {
@@ -46,9 +58,102 @@ describe('trackEvent', () => {
     const gtag = vi.fn();
     window.gtag = gtag;
 
-    trackEvent('layer_change', { layer: 'basemap', value: undefined });
+    trackEvent('layer_change', { layer: 'basemap', layer_value: undefined });
 
     expect(gtag).toHaveBeenCalledWith('event', 'layer_change', { layer: 'basemap' });
+  });
+
+  describe('parameter names Google Analytics reads for itself', () => {
+    let consoleError: MockInstance<typeof console.error>;
+
+    beforeEach(() => {
+      consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      consoleError.mockRestore();
+    });
+
+    it.each([...RESERVED_PARAMS, ...RESERVED_PREFIXES.map((prefix) => `${prefix}custom`)])(
+      'leaves out %s and says so',
+      (name) => {
+        const gtag = vi.fn();
+        window.gtag = gtag;
+
+        // The type refuses a computed key; the cast stands for a caller that got around it.
+        trackEvent('select_area', {
+          area_id: 'Athens',
+          [name]: 'map',
+        } as unknown as AnalyticsParams);
+
+        expect(gtag).toHaveBeenCalledWith('event', 'select_area', { area_id: 'Athens' });
+        expect(consoleError).toHaveBeenCalledTimes(1);
+        expect(consoleError.mock.calls[0]?.[0]).toContain(`select_area`);
+        expect(consoleError.mock.calls[0]?.[0]).toContain(`"${name}"`);
+      }
+    );
+
+    it('leaves out a number named value, which would count as money', () => {
+      const gtag = vi.fn();
+      window.gtag = gtag;
+
+      trackEvent('layer_change', {
+        layer: 'marker_limit',
+        value: 300,
+      } as unknown as AnalyticsParams);
+
+      expect(gtag).toHaveBeenCalledWith('event', 'layer_change', { layer: 'marker_limit' });
+    });
+
+    it('does not accept an object whose names the type cannot see', () => {
+      const gtag = vi.fn();
+      window.gtag = gtag;
+      const params: Record<string, string | number> = { layer: 'basemap', source: 'map' };
+
+      // @ts-expect-error a Record<string, …> could hold a reserved name
+      trackEvent('layer_change', params);
+
+      expect(gtag).toHaveBeenCalledWith('event', 'layer_change', { layer: 'basemap' });
+      expect(consoleError).toHaveBeenCalledTimes(1);
+    });
+
+    it('says so without Google Analytics too, as on the dev server', () => {
+      delete window.gtag;
+
+      trackEvent('select_area', { source: 'map' } as unknown as AnalyticsParams);
+
+      expect(consoleError).toHaveBeenCalledTimes(1);
+    });
+
+    it('says nothing about a reserved name without a value', () => {
+      window.gtag = vi.fn();
+
+      trackEvent('layer_change', {
+        layer: 'basemap',
+        value: undefined,
+      } as unknown as AnalyticsParams);
+
+      expect(consoleError).not.toHaveBeenCalled();
+    });
+
+    it('does not accept a reserved name at compile time', () => {
+      window.gtag = vi.fn();
+
+      // @ts-expect-error `source` would be read as the visit's traffic source
+      trackEvent('select_area', { source: 'map' });
+      // @ts-expect-error `language` would replace the browser language of the event
+      trackEvent('language_change', { language: 'de' });
+      // @ts-expect-error Google Analytics keeps the `ga_` prefix for itself
+      trackEvent('select_area', { ga_area: 'Athens' });
+
+      trackEvent('select_area', { method: 'map' });
+      trackEvent('language_change', { new_language: 'de', previous_language: 'en' });
+      expect(window.gtag).toHaveBeenCalledTimes(5);
+      expect(window.gtag).toHaveBeenLastCalledWith('event', 'language_change', {
+        new_language: 'de',
+        previous_language: 'en',
+      });
+    });
   });
 
   it('cuts string parameters at 100 characters', () => {
@@ -123,7 +228,7 @@ describe('trackEventBundled', () => {
 
   it('bundles per key, so different actions do not replace each other', () => {
     trackEventBundled('year_change', { year: 1500 });
-    trackEventBundled('layer_change', { layer: 'marker_limit', value: 300 }, 'marker_limit');
+    trackEventBundled('layer_change', { layer: 'marker_limit', layer_value: 300 }, 'marker_limit');
     vi.advanceTimersByTime(BUNDLE_DELAY_MS);
 
     expect(gtag.mock.calls.map((call) => call[1])).toEqual(['year_change', 'layer_change']);

@@ -51,7 +51,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({ onClose: _onCl
   };
 
   const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    trackEvent('language_change', { language: e.target.value, previous_language: locale });
+    trackEvent('language_change', { new_language: e.target.value, previous_language: locale });
     setLocale(e.target.value);
   };
 

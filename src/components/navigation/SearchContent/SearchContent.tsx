@@ -158,7 +158,7 @@ export const SearchContent: React.FC<SearchContentProps> = ({
         area_type: 'province',
         dimension: map.activeColor,
         year: useTimelineStore.getState().selectedYear,
-        source: 'search',
+        method: 'search',
       });
 
       // Outline the province's entity (ruler, culture or religion of the active
@@ -203,7 +203,7 @@ export const SearchContent: React.FC<SearchContentProps> = ({
         marker_id: marker._id,
         marker_type: marker.type,
         year: useTimelineStore.getState().selectedYear,
-        source: 'search',
+        method: 'search',
       });
       // Same as province selection: fly to without auto-opening the right drawer.
       useMapStore.getState().flyTo({

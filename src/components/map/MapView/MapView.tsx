@@ -1231,7 +1231,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
             area_type: 'entity',
             dimension: activeLabel,
             year: useTimelineStore.getState().selectedYear,
-            source: 'label',
+            method: 'label',
           });
           
           // Update URL state
@@ -1303,7 +1303,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
               marker_id: markerId,
               marker_type: clickedMarker.type,
               year: useTimelineStore.getState().selectedYear,
-              source: 'map',
+              method: 'map',
             });
             
             // Update URL state with marker type and ID
@@ -1331,7 +1331,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
           area_type: 'province',
           dimension: activeColor,
           year: useTimelineStore.getState().selectedYear,
-          source: 'map',
+          method: 'map',
         });
 
         // Get province data from currentAreaData for the drawer

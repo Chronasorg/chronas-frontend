@@ -103,7 +103,7 @@ interface ListItemProps {
  * value (a dimension, a marker or epic type, a basemap), and on/off for switches.
  */
 function trackLayerChange(layer: string, value?: string, enabled?: boolean): void {
-  trackEvent('layer_change', { layer, value, enabled });
+  trackEvent('layer_change', { layer, layer_value: value, enabled });
 }
 
 const ListItem: React.FC<ListItemProps> = ({ icon, label, expanded, onToggle, children, testId }) => (
@@ -194,7 +194,7 @@ const MarkerFilters: React.FC<{
             const limit = Number(e.target.value);
             onMarkerLimitChange(limit);
             // Dragging the slider fires for every step: report where it stopped
-            trackEventBundled('layer_change', { layer: 'marker_limit', value: limit }, 'marker_limit');
+            trackEventBundled('layer_change', { layer: 'marker_limit', layer_value: limit }, 'marker_limit');
           }}
           className={styles['slider']}
           aria-label={t('layers.markerLimit', 'Marker Limit')} data-testid="marker-limit-slider" />

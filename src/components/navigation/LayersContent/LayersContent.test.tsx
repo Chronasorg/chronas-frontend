@@ -1071,7 +1071,7 @@ describe('LayersContent', () => {
 
       fireEvent.click(screen.getByTestId('area-radio-religion'));
 
-      expect(layerChanges()).toEqual([{ layer: 'area_color', value: 'religion' }]);
+      expect(layerChanges()).toEqual([{ layer: 'area_color', layer_value: 'religion' }]);
     });
 
     it('sends the new area label for a click in the label column', () => {
@@ -1079,7 +1079,7 @@ describe('LayersContent', () => {
 
       fireEvent.click(screen.getByTestId('label-radio-culture'));
 
-      expect(layerChanges()).toEqual([{ layer: 'area_label', value: 'culture' }]);
+      expect(layerChanges()).toEqual([{ layer: 'area_label', layer_value: 'culture' }]);
     });
 
     it('sends nothing for a click on the radio that is already selected', () => {
@@ -1096,7 +1096,7 @@ describe('LayersContent', () => {
 
       fireEvent.click(within(screen.getByTestId('marker-filter-b')).getByRole('checkbox'));
 
-      expect(layerChanges()).toEqual([{ layer: 'marker', value: 'b', enabled: false }]);
+      expect(layerChanges()).toEqual([{ layer: 'marker', layer_value: 'b', enabled: false }]);
     });
 
     it('sends one event for "Uncheck All", not one per marker type', () => {
@@ -1105,7 +1105,7 @@ describe('LayersContent', () => {
       fireEvent.click(screen.getByTestId('toggle-all-markers'));
 
       expect(mockMapState.setMarkerFilter.mock.calls.length).toBeGreaterThan(1);
-      expect(layerChanges()).toEqual([{ layer: 'marker', value: 'all', enabled: false }]);
+      expect(layerChanges()).toEqual([{ layer: 'marker', layer_value: 'all', enabled: false }]);
     });
 
     it('sends epic type changes', () => {
@@ -1115,8 +1115,8 @@ describe('LayersContent', () => {
       fireEvent.click(screen.getByTestId('toggle-all-epics'));
 
       expect(layerChanges()).toEqual([
-        { layer: 'epic', value: 'war', enabled: false },
-        { layer: 'epic', value: 'all', enabled: false },
+        { layer: 'epic', layer_value: 'war', enabled: false },
+        { layer: 'epic', layer_value: 'all', enabled: false },
       ]);
     });
 
@@ -1128,7 +1128,7 @@ describe('LayersContent', () => {
       fireEvent.click(screen.getByTestId('show-provinces-switch'));
 
       expect(layerChanges()).toEqual([
-        { layer: 'basemap', value: 'satellite' },
+        { layer: 'basemap', layer_value: 'satellite' },
         { layer: 'province_borders', enabled: false },
       ]);
     });
@@ -1145,7 +1145,7 @@ describe('LayersContent', () => {
 
       vi.advanceTimersByTime(BUNDLE_DELAY_MS);
 
-      expect(layerChanges()).toEqual([{ layer: 'marker_limit', value: 2000 }]);
+      expect(layerChanges()).toEqual([{ layer: 'marker_limit', layer_value: 2000 }]);
     });
   });
 });
