@@ -6,7 +6,7 @@
  * claimed there, the address can become https://www.facebook.com/chronas.map.
  */
 
-export type SocialNetwork = 'instagram' | 'facebook' | 'twitter';
+export type SocialNetwork = 'instagram' | 'facebook' | 'reddit' | 'twitter';
 
 export interface SocialLink {
   network: SocialNetwork;
@@ -31,9 +31,15 @@ export const SOCIAL_LINKS: readonly SocialLink[] = [
     inRail: true,
   },
   {
+    network: 'reddit',
+    href: 'https://www.reddit.com/user/chronas_map/',
+    labelKey: 'info.followReddit',
+    inRail: true,
+  },
+  {
     network: 'twitter',
     href: 'https://twitter.com/Chronasorg',
     labelKey: 'info.followTwitter',
-    inRail: false,
+    inRail: true,
   },
 ];
