@@ -27,8 +27,9 @@ interface MapLike {
   project: (lngLat: [number, number]) => { x: number; y: number };
   getCanvas: () => HTMLCanvasElement;
   getLayer: (id: string) => unknown;
-  once: (event: 'idle', listener: () => void) => void;
-  triggerRepaint: () => void;
+  getSource: (id: string) => unknown;
+  isSourceLoaded: (id: string) => boolean;
+  isMoving: () => boolean;
 }
 
 interface Point {
@@ -37,6 +38,10 @@ interface Point {
 }
 
 type MapFeatureKind = 'province' | 'marker' | 'label';
+
+/** The sources the app fills itself: provinces, markers and the labels of the empires. */
+const OWN_SOURCES = ['provinces', 'markers', 'area-label-lines', 'area-labels'];
+const LABEL_LAYERS = ['area-labels-layer', 'area-labels-points'];
 
 /** Records `gtag()` calls, and starts with all markers visible and unclustered. */
 async function recordGtag(page: Page): Promise<void> {
@@ -76,67 +81,101 @@ async function openApp(page: Page, url = '/#/?year=1000'): Promise<void> {
 }
 
 /**
- * Waits until the map has drawn everything it has: the app reports its
- * provinces as drawn (`data-map-state="ready"`), and MapLibre has no source,
- * tile or fading label left to work on (its `idle` event).
+ * Waits until the app's own data is on the map and the map stands still: the
+ * app reports its provinces as drawn (`data-map-state="ready"`), MapLibre has
+ * worked through the provinces, markers and labels it was given, and two frames
+ * have passed for it to place the labels and icons. The basemap is not waited
+ * for (so not MapLibre's `idle` event either): its tiles can take minutes, and
+ * the app does not wait for them (docs/adr/0001-openfreemap-hosted-basemaps.md).
  */
-async function waitForIdleMap(page: Page): Promise<void> {
-  await page.waitForSelector('[data-testid="map-container"][data-map-state="ready"]', {
-    timeout: 30_000,
-  });
+async function waitForOwnMapData(page: Page): Promise<void> {
+  await expect(
+    page.getByTestId('map-container'),
+    'the map did not get ready: see its data-map-state'
+  ).toHaveAttribute('data-map-state', 'ready', { timeout: 30_000 });
+  await expect
+    .poll(
+      () =>
+        page.evaluate((sources) => {
+          const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
+          if (!map) return 'window.__chronasMap is missing';
+          if (map.isMoving()) return 'the map is moving';
+          // Ask for a source only once the map has it: MapLibre reports an error otherwise
+          const open = sources.filter((id) => !map.getSource(id) || !map.isSourceLoaded(id));
+          return open.length === 0 ? 'loaded' : `still loading: ${open.join(', ')}`;
+        }, OWN_SOURCES),
+      { timeout: 30_000, message: 'the map did not finish loading its own sources' }
+    )
+    .toBe('loaded');
   await page.evaluate(
     () =>
-      new Promise<void>((resolve, reject) => {
-        const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
-        if (!map) {
-          reject(new Error('window.__chronasMap is missing: not a dev build?'));
-          return;
-        }
-        const timer = setTimeout(() => {
-          reject(new Error('the map did not become idle within 15 s'));
-        }, 15_000);
-        map.once('idle', () => {
-          clearTimeout(timer);
-          resolve();
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
         });
-        // An idle map sends `idle` again after its next frame
-        map.triggerRepaint();
       })
   );
 }
 
-async function renderedMarkerCount(page: Page): Promise<number> {
-  return page.evaluate(() => {
+/** How many features of these layers the map has drawn in the current view. */
+async function renderedCount(page: Page, layers: string[]): Promise<number> {
+  return page.evaluate((wanted) => {
     const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
+    if (!map) return 0;
     // MapLibre reports an error for a query that names a layer it does not have yet
-    if (!map?.getLayer('markers-layer')) return 0;
-    return map.queryRenderedFeatures(undefined, { layers: ['markers-layer'] }).length;
-  });
+    const present = wanted.filter((id) => map.getLayer(id) !== undefined);
+    if (present.length === 0) return 0;
+    return map.queryRenderedFeatures(undefined, { layers: present }).length;
+  }, layers);
 }
 
 /**
- * Opens the app and waits until the markers of the year 1000 are on the map.
- * They arrive after the provinces. A click point picked before that can have a
- * marker on it at the click, and a marker may not be drawn yet. A year without
- * markers, or a failed request, is not waited for.
+ * Opens the app and waits for everything that can lie on top of a province:
+ * the markers of the year 1000 and the labels of the empires. Both arrive
+ * after the provinces (the labels need /metadata as well). A click point picked
+ * before that can have a marker or a label on it at the click, and a marker
+ * may not be drawn yet. A year for which the API has no markers is fine.
  */
-async function openAppWithMarkers(page: Page): Promise<void> {
-  const response = page.waitForResponse(
-    (candidate) => candidate.url().includes('/markers?') && candidate.url().includes('year=1000'),
-    { timeout: 30_000 }
-  );
-  await openApp(page);
-  const markers: unknown = await (await response).json().catch(() => null);
-  await waitForIdleMap(page);
-  if (!Array.isArray(markers) || markers.length === 0) return;
+async function openAppWithMarkersAndLabels(page: Page): Promise<void> {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (candidate) => {
+        const url = new URL(candidate.url());
+        return (
+          candidate.request().method() === 'GET' &&
+          url.pathname.endsWith('/markers') &&
+          url.searchParams.get('year') === '1000' &&
+          url.searchParams.has('limit')
+        );
+      },
+      { timeout: 30_000 }
+    ),
+    openApp(page),
+  ]);
+  expect(
+    response.ok(),
+    `the markers request failed: ${String(response.status())} ${response.url()}`
+  ).toBe(true);
+  const markers: unknown = await response.json();
+  await waitForOwnMapData(page);
 
+  if (Array.isArray(markers) && markers.length > 0) {
+    await expect
+      .poll(() => renderedCount(page, ['markers-layer']), {
+        timeout: 30_000,
+        message: 'the API sent markers for the year 1000, but the map has drawn none',
+      })
+      .toBeGreaterThan(0);
+  }
   await expect
-    .poll(() => renderedMarkerCount(page), {
+    .poll(() => renderedCount(page, LABEL_LAYERS), {
       timeout: 30_000,
-      message: 'the API sent markers for the year 1000, but the map has drawn none',
+      message: 'the map has drawn no label of an empire',
     })
     .toBeGreaterThan(0);
-  await waitForIdleMap(page);
+  await waitForOwnMapData(page);
 }
 
 /**
@@ -150,6 +189,8 @@ async function findMapPoint(page: Page, kind: MapFeatureKind): Promise<Point | n
     const rect = map.getCanvas().getBoundingClientRect();
     const above = ['markers-layer', 'clusters', 'area-labels-layer', 'area-labels-points'];
     const toPage = (x: number, y: number) => ({ x: rect.left + x, y: rect.top + y });
+    // Of all layers, not only of those a click sees (`interactiveLayerIds`):
+    // stricter than needed, so a point may be refused, never wrongly accepted
     const topLayer = (x: number, y: number) => map.queryRenderedFeatures([x, y])[0]?.layer.id;
 
     if (wanted === 'marker') {
@@ -201,6 +242,7 @@ async function findMapPoint(page: Page, kind: MapFeatureKind): Promise<Point | n
 
 /** The point to click, once the map has one: the point the last look found, not a second look. */
 async function mapPoint(page: Page, kind: MapFeatureKind): Promise<Point> {
+  // An object, because TypeScript would take a `let` set inside the callback for still null
   const found: { point: Point | null } = { point: null };
   await expect
     .poll(
@@ -312,9 +354,9 @@ test.describe('Analytics events', () => {
     await page.getByTestId('year-dialog-input').fill('1500');
     await page.getByTestId('year-dialog-search').click();
 
-    await expect
-      .poll(() => trackedEvents(page, 'year_change'), { timeout: 5_000 })
-      .toEqual([{ name: 'year_change', params: { year: 1500 } }]);
+    await expect.poll(() => trackedEvents(page, 'year_change'), { timeout: 5_000 }).toEqual([
+      { name: 'year_change', params: { year: 1500 } },
+    ]);
   });
 
   test('autoplay_start, and no year_change for the steps of autoplay', async ({ page }) => {
@@ -362,7 +404,7 @@ test.describe('Analytics events', () => {
   });
 
   test('select_area for a click on a province', async ({ page }) => {
-    await openAppWithMarkers(page);
+    await openAppWithMarkersAndLabels(page);
 
     const point = await mapPoint(page, 'province');
     await page.mouse.click(point.x, point.y);
@@ -384,7 +426,7 @@ test.describe('Analytics events', () => {
   test('select_area for a click on the label of an empire', async ({ page }) => {
     // Labels lie above the markers, so this test does not wait for them
     await openApp(page);
-    await waitForIdleMap(page);
+    await waitForOwnMapData(page);
 
     const point = await mapPoint(page, 'label');
     await page.mouse.click(point.x, point.y);
@@ -405,7 +447,7 @@ test.describe('Analytics events', () => {
   });
 
   test('select_marker for a click on a marker', async ({ page }) => {
-    await openAppWithMarkers(page);
+    await openAppWithMarkersAndLabels(page);
 
     const point = await mapPoint(page, 'marker');
     await page.mouse.click(point.x, point.y);
