@@ -134,11 +134,18 @@ describe('InfoDialog', () => {
       expect(instagramLink).toHaveTextContent('Follow us on Instagram');
     });
 
+    it('shows Reddit social link', () => {
+      render(<InfoDialog isOpen={true} onClose={onClose} />);
+      const redditLink = screen.getByTestId('social-reddit');
+      expect(redditLink).toHaveAttribute('href', 'https://www.reddit.com/user/chronas_map/');
+      expect(redditLink).toHaveTextContent('Follow us on Reddit');
+    });
+
     it('opens every social link in a new tab without an opener', () => {
       render(<InfoDialog isOpen={true} onClose={onClose} />);
       const list = screen.getByRole('list', { name: 'Chronas on social media' });
       const links = list.querySelectorAll('a');
-      expect(links).toHaveLength(3);
+      expect(links).toHaveLength(4);
       links.forEach((link) => {
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
