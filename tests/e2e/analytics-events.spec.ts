@@ -97,6 +97,10 @@ async function waitForOwnMapData(page: Page): Promise<void> {
     .poll(
       () =>
         page.evaluate((sources) => {
+          const state = document
+            .querySelector('[data-testid="map-container"]')
+            ?.getAttribute('data-map-state');
+          if (state !== 'ready') return `data-map-state is ${String(state)}`;
           const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
           if (!map) return 'window.__chronasMap is missing';
           if (map.isMoving()) return 'the map is moving';
@@ -165,7 +169,7 @@ async function openAppWithMarkersAndLabels(page: Page): Promise<void> {
     await expect
       .poll(() => renderedCount(page, ['markers-layer']), {
         timeout: 30_000,
-        message: 'the API sent markers for the year 1000, but the map has drawn none',
+        message: `the API sent ${String(markers.length)} marker records for the year 1000, but the map has drawn no marker`,
       })
       .toBeGreaterThan(0);
   }
@@ -183,61 +187,62 @@ async function openAppWithMarkersAndLabels(page: Page): Promise<void> {
  * nothing that lies above it. Null while the map has not drawn such a feature.
  */
 async function findMapPoint(page: Page, kind: MapFeatureKind): Promise<Point | null> {
-  return page.evaluate((wanted) => {
-    const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
-    if (!map) return null;
-    const rect = map.getCanvas().getBoundingClientRect();
-    const above = ['markers-layer', 'clusters', 'area-labels-layer', 'area-labels-points'];
-    const toPage = (x: number, y: number) => ({ x: rect.left + x, y: rect.top + y });
-    // Of all layers, not only of those a click sees (`interactiveLayerIds`):
-    // stricter than needed, so a point may be refused, never wrongly accepted
-    const topLayer = (x: number, y: number) => map.queryRenderedFeatures([x, y])[0]?.layer.id;
+  return page.evaluate(
+    ({ wanted, labelLayers }) => {
+      const map = (window as unknown as { __chronasMap?: MapLike }).__chronasMap;
+      if (!map) return null;
+      const rect = map.getCanvas().getBoundingClientRect();
+      const above = ['markers-layer', 'clusters', ...labelLayers];
+      const toPage = (x: number, y: number) => ({ x: rect.left + x, y: rect.top + y });
+      // Of all layers, not only of those a click sees (`interactiveLayerIds`):
+      // stricter than needed, so a point may be refused, never wrongly accepted
+      const topLayer = (x: number, y: number) => map.queryRenderedFeatures([x, y])[0]?.layer.id;
 
-    if (wanted === 'marker') {
-      // MapLibre reports an error for a query that names a layer it does not have yet
-      if (!map.getLayer('markers-layer')) return null;
-      for (const feature of map.queryRenderedFeatures(undefined, { layers: ['markers-layer'] })) {
-        if (feature.geometry.type !== 'Point') continue;
-        const projected = map.project(feature.geometry.coordinates as [number, number]);
-        const x = Math.round(projected.x);
-        const y = Math.round(projected.y);
-        // Away from the sidebar, the banner and the timeline, and the marker on top
-        if (x < 80 || x > rect.width - 80 || y < 80 || y > rect.height - 220) continue;
-        if (topLayer(x, y) === 'markers-layer') return toPage(x, y);
+      if (wanted === 'marker') {
+        // MapLibre reports an error for a query that names a layer it does not have yet
+        if (!map.getLayer('markers-layer')) return null;
+        for (const feature of map.queryRenderedFeatures(undefined, { layers: ['markers-layer'] })) {
+          if (feature.geometry.type !== 'Point') continue;
+          const projected = map.project(feature.geometry.coordinates as [number, number]);
+          const x = Math.round(projected.x);
+          const y = Math.round(projected.y);
+          // Away from the sidebar, the banner and the timeline, and the marker on top
+          if (x < 80 || x > rect.width - 80 || y < 80 || y > rect.height - 220) continue;
+          if (topLayer(x, y) === 'markers-layer') return toPage(x, y);
+        }
+        return null;
       }
-      return null;
-    }
 
-    if (wanted === 'label') {
-      // The name of an empire, written across its territory. A finer grid than
-      // for provinces: a label is a narrow strip.
-      const labels = ['area-labels-layer', 'area-labels-points'].filter(
-        (id) => map.getLayer(id) !== undefined
-      );
-      if (labels.length === 0) return null;
-      for (let column = 0; column <= 25; column++) {
-        for (let row = 0; row <= 20; row++) {
-          const x = Math.round(rect.width * (0.25 + column * 0.02));
-          const y = Math.round(rect.height * (0.2 + row * 0.02));
-          if (map.queryRenderedFeatures([x, y], { layers: labels }).length === 0) continue;
-          if (labels.includes(topLayer(x, y) ?? '')) return toPage(x, y);
+      if (wanted === 'label') {
+        // The name of an empire, written across its territory. A finer grid than
+        // for provinces: a label is a narrow strip.
+        const labels = labelLayers.filter((id) => map.getLayer(id) !== undefined);
+        if (labels.length === 0) return null;
+        for (let column = 0; column <= 25; column++) {
+          for (let row = 0; row <= 20; row++) {
+            const x = Math.round(rect.width * (0.25 + column * 0.02));
+            const y = Math.round(rect.height * (0.2 + row * 0.02));
+            if (map.queryRenderedFeatures([x, y], { layers: labels }).length === 0) continue;
+            if (labels.includes(topLayer(x, y) ?? '')) return toPage(x, y);
+          }
+        }
+        return null;
+      }
+
+      for (let column = 0; column <= 8; column++) {
+        for (let row = 0; row <= 7; row++) {
+          const x = Math.round(rect.width * (0.3 + column * 0.05));
+          const y = Math.round(rect.height * (0.25 + row * 0.05));
+          const ids = map.queryRenderedFeatures([x, y]).map((feature) => feature.layer.id);
+          if (ids.some((id) => id.endsWith('-fill')) && !ids.some((id) => above.includes(id))) {
+            return toPage(x, y);
+          }
         }
       }
       return null;
-    }
-
-    for (let column = 0; column <= 8; column++) {
-      for (let row = 0; row <= 7; row++) {
-        const x = Math.round(rect.width * (0.3 + column * 0.05));
-        const y = Math.round(rect.height * (0.25 + row * 0.05));
-        const ids = map.queryRenderedFeatures([x, y]).map((feature) => feature.layer.id);
-        if (ids.some((id) => id.endsWith('-fill')) && !ids.some((id) => above.includes(id))) {
-          return toPage(x, y);
-        }
-      }
-    }
-    return null;
-  }, kind);
+    },
+    { wanted: kind, labelLayers: LABEL_LAYERS }
+  );
 }
 
 /** The point to click, once the map has one: the point the last look found, not a second look. */
