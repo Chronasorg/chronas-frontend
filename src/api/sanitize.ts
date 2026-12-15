@@ -241,7 +241,7 @@ function isOptionalYear(value: unknown): boolean {
 /** A percent escape ("%C3"), in upper or lower case. */
 const PERCENT_ESCAPE = /%[0-9A-Fa-f]{2}/;
 
-/** A control character (a NUL, a tab, a line feed): never part of a name. */
+/** A control character (a NUL, a tab, a line feed). */
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
 /**
@@ -254,7 +254,9 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
  * The name is decoded once, as a whole. It stays as the API sent it when it
  * is not URL-encoded text: it has no escape, it has a percent sign that starts
  * no escape next to one ("50% of %C3%96l"), or its escapes are not UTF-8
- * ("Caf%E9"). It also stays when the decoded text has a control character.
+ * ("Caf%E9"). It also stays when the text would have a control character
+ * once decoded. This is no filter for names: one the API sends unencoded is
+ * kept as before, whatever characters it has.
  */
 function decodeMarkerName(name: string): string {
   if (!PERCENT_ESCAPE.test(name)) return name;

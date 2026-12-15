@@ -345,7 +345,8 @@ describe('sanitizeMarker(s)', () => {
       wiki: null,
     };
     expect(sanitizeMarker(person)?.name).toBe('Íñigo of Oña');
-    // Every other field stays as it is; the id is what links and the article use
+    // The id, which links and the article use, stays as it is. `wiki: null` is
+    // removed as before: it is not a string.
     expect(sanitizeMarker(person)).toEqual({
       _id: 'Íñigo_of_Oña',
       name: 'Íñigo of Oña',
