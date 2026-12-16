@@ -17,6 +17,7 @@ import {
   deployFiles,
   encodePath,
   extensionOf,
+  fontFaceProblems,
   listFiles,
   waitForBuild,
   type HttpAnswer,
@@ -380,5 +381,34 @@ describe('scripts/deploy.ts', () => {
     expect(deploy).toContain(`--cache-control "${YEAR}"`);
     expect(deploy).toContain(`--cache-control "${HOUR}"`);
     expect(deploy).toContain(`--cache-control "${NO_CACHE}"`);
+  });
+});
+
+describe('the font faces of the built CSS', () => {
+  const FACE = (src: string) =>
+    `a{color:red}@font-face{font-family:Fraunces;src:${src} format("woff2");font-weight:500}`;
+
+  it('passes for the story digits face Vite fingerprints into /assets/', () => {
+    expect(fontFaceProblems(FACE('url(/assets/fraunces-digits-Bx3aZ_9q.woff2)'))).toEqual([]);
+    expect(fontFaceProblems(FACE('url("/assets/fraunces-digits-Bx3aZ_9q.woff2")'))).toEqual([]);
+  });
+
+  it('fails for a face inlined as a data: URL (the CSP font-src blocks it)', () => {
+    const problems = fontFaceProblems(FACE('url(data:font/woff2;base64,d09GMgABAAAAAAi8)'));
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toMatch(/data: URL.*CSP/);
+    expect(problems[1]).toMatch(/no @font-face loads/);
+  });
+
+  it('fails when the face is missing or loads from another place', () => {
+    expect(fontFaceProblems('a{color:red}')).toEqual([
+      'no @font-face loads /assets/fraunces-digits-<hash>.woff2 (the story digits)',
+    ]);
+    expect(
+      fontFaceProblems(FACE('url(https://fonts.gstatic.com/s/fraunces/v31/x.woff2)'))
+    ).toContain(
+      '@font-face URL https://fonts.gstatic.com/s/fraunces/v31/x.woff2 is not under /assets/'
+    );
+    expect(fontFaceProblems(FACE('url(/assets/fraunces-digits.woff2)'))).toHaveLength(1);
   });
 });

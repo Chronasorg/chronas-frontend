@@ -356,3 +356,38 @@ export async function waitForBuild({
     await sleep(intervalMs);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Font faces of the built CSS (the story digits, issue #17)
+// ---------------------------------------------------------------------------
+
+/** The `url(…)` values of each `@font-face` block of a stylesheet. */
+export function fontFaceUrls(css: string): string[] {
+  return [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].flatMap((block) =>
+    [...(block[1] ?? '').matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)].flatMap((match) =>
+      match[2] === undefined ? [] : [match[2]]
+    )
+  );
+}
+
+/**
+ * Every problem of the `@font-face` rules in the built CSS: the story digits'
+ * face must load `/assets/fraunces-digits-<hash>.woff2` from our origin, and no
+ * face may use a `data:` URL (the CSP's `font-src` has no `data:`, so the
+ * browser would refuse it and draw Georgia). Vite inlines files under 4 KB as
+ * `data:` unless `assetsInlineLimit` in `vite.config.ts` keeps fonts out.
+ */
+export function fontFaceProblems(css: string): string[] {
+  const urls = fontFaceUrls(css);
+  const problems = urls
+    .filter((url) => /^data:/i.test(url))
+    .map(
+      (url) => `@font-face with a data: URL (${url.slice(0, 40)}…), blocked by the CSP font-src`
+    );
+  const external = urls.filter((url) => !/^data:/i.test(url) && !url.startsWith('/assets/'));
+  for (const url of external) problems.push(`@font-face URL ${url} is not under /assets/`);
+  if (!urls.some((url) => /^\/assets\/fraunces-digits-[\w-]{6,}\.woff2$/.test(url))) {
+    problems.push('no @font-face loads /assets/fraunces-digits-<hash>.woff2 (the story digits)');
+  }
+  return problems;
+}
