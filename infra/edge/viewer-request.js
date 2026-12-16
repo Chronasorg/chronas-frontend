@@ -21,13 +21,15 @@
  *    still loads its chunks and language files, which as module scripts
  *    from another origin would need CORS headers that S3 doesn't send.
  *    The query string is rebuilt from the values as CloudFront passes them
- *    (as sent, still percent-encoded). The event holds one field per key, so
- *    the values of a repeated key come together at its first place
- *    (?a=1&b=2&a=3 -> ?a=1&a=3&b=2), keys that look like numbers come first
- *    (the order of Object.keys), and a key without = gets one (?markersOff ->
- *    ?markersOff=). The app reads all of these the same. The host must be
- *    www.chronas.org exactly, in any case: with a port or a trailing dot the
- *    request gets the app on www, as before.
+ *    (as sent, still percent-encoded), with the keys sorted: CloudFront's
+ *    runtime doesn't keep the key order of the event (test-function gave
+ *    value, a, year for year, value, a on 2026-12-16), so only a sorted
+ *    order is the same there and in the unit tests. The event holds one field
+ *    per key, so the values of a repeated key stay together, in their order
+ *    (?b=2&a=1&a=3 -> ?a=1&a=3&b=2), and a key without = gets one
+ *    (?markersOff -> ?markersOff=). The app reads all of these the same, by
+ *    name. The host must be www.chronas.org exactly, in any case: with a port
+ *    or a trailing dot the request gets the app on www, as before.
  * 4. The app for every path without a file extension (/, /de/, /a/b): when
  *    the last path segment has no dot, the request gets /index.html. Files
  *    keep their path, so a missing file gets the error from S3, not the app.
@@ -36,13 +38,16 @@
 var WWW_HOST = 'www.chronas.org';
 var APEX_ORIGIN = 'https://chronas.org';
 
-// forEach, not for-of: the runtime has no for-of statement.
+// forEach, not for-of: the runtime has no for-of statement. sort() compares
+// UTF-16 code units, the same in every runtime.
 function queryString(querystring) {
   var parts = [];
-  Object.keys(querystring).forEach((key) => {
-    var field = querystring[key];
-    (field.multiValue ?? [field]).forEach((item) => parts.push(key + '=' + item.value));
-  });
+  Object.keys(querystring)
+    .sort()
+    .forEach((key) => {
+      var field = querystring[key];
+      (field.multiValue ?? [field]).forEach((item) => parts.push(key + '=' + item.value));
+    });
   return parts.length > 0 ? '?' + parts.join('&') : '';
 }
 

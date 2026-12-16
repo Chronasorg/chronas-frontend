@@ -589,7 +589,7 @@ export const FUNCTION_TESTS = [
       response: {
         statusCode: 301,
         headers: {
-          location: { value: `${APEX_ORIGIN}/?year=1789&value=Holy%20Roman%20Empire&a=1&a=2` },
+          location: { value: `${APEX_ORIGIN}/?a=1&a=2&value=Holy%20Roman%20Empire&year=1789` },
           'cache-control': { value: 'max-age=86400' },
         },
       },
@@ -723,23 +723,27 @@ export function httpsRedirectProblem(response, host) {
 }
 
 /**
- * The pages of www.chronas.org verify requests: each must be redirected to
- * chronas.org with its path and query string as sent.
+ * The pages of www.chronas.org verify requests, each with the Location it
+ * must get: the same path on chronas.org and the query string as sent, its
+ * keys sorted (viewer-request.js).
  */
-export function wwwPagePaths(id) {
+export function wwwPageChecks(id) {
   return [
-    '/',
-    `/edge-check/${id}?year=1789&value=Holy%20Roman%20Empire&markersOff=&a=1&a=2`,
-    '/index.html',
+    { target: '/', location: `${APEX_ORIGIN}/` },
+    {
+      // Sent unsorted, so the check sees the function sort the keys of a real request.
+      target: `/edge-check/${id}?year=1789&value=Holy%20Roman%20Empire&markersOff=&a=1&a=2`,
+      location: `${APEX_ORIGIN}/edge-check/${id}?a=1&a=2&markersOff=&value=Holy%20Roman%20Empire&year=1789`,
+    },
+    { target: '/index.html', location: `${APEX_ORIGIN}/index.html` },
   ];
 }
 
 /** A file verify requests on www.chronas.org: files are served there, not redirected. */
 export const WWW_FILE = '/favicon.svg';
 
-/** verify: a page of www.chronas.org gets a 301 to the same path and query on chronas.org. */
-export function wwwRedirectProblem(response, target) {
-  const expected = `${APEX_ORIGIN}${target}`;
+/** verify: a page of www.chronas.org gets a 301 to `expected` (a location of wwwPageChecks). */
+export function wwwRedirectProblem(response, expected) {
   const location = response.headers?.location;
   return response.status === 301 && location === expected && !isApp(response)
     ? null
