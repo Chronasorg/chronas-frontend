@@ -34,7 +34,11 @@ import type {
   ProvinceData,
 } from './types';
 import { createDictionary, getOwn, hasOwnKey } from '../utils/ownProperty';
-import { isWikimediaImage } from '../utils/wikimediaImage';
+import {
+  WIKIMEDIA_THUMBNAIL_WIDTHS,
+  isWikimediaImage,
+  wikimediaThumbnail,
+} from '../utils/wikimediaImage';
 
 /** A non-null object that is not an array, such as a parsed JSON object. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -371,11 +375,23 @@ export function sanitizeMarkers(data: unknown): Marker[] | null {
  */
 export const STORY_YEAR_LIMIT = 10000;
 
-/** A finite number as a whole year within ±STORY_YEAR_LIMIT, or undefined. */
+/**
+ * A finite number as a whole year, or undefined when it lies beyond
+ * ±STORY_YEAR_LIMIT. Such a year is not clamped: a point at the limit would
+ * stretch the chart and the lifetime of the empire by thousands of years.
+ */
 function storyYear(value: unknown): number | undefined {
   if (!isFiniteNumber(value)) return undefined;
-  return Math.max(-STORY_YEAR_LIMIT, Math.min(STORY_YEAR_LIMIT, Math.round(value)));
+  const year = Math.round(value);
+  return Math.abs(year) > STORY_YEAR_LIMIT ? undefined : year;
 }
+
+/**
+ * The most provinces an entity can have in a year. The map has about 2,400
+ * provinces (2,429 in the year 1000); a larger count is no count the chart can
+ * show, and one such value would flatten every other point of it.
+ */
+export const STORY_PROVINCE_LIMIT = 10000;
 
 /** An integer year as the API writes it in a key ("-771", "1453"). */
 const YEAR_KEY = /^-?\d{1,6}$/;
@@ -385,8 +401,9 @@ const YEAR_KEY = /^-?\d{1,6}$/;
  * `/metadata/a_<dimension>_<id>`, or null if it has no `data.influence` list.
  * Each entry is `{ "<year>": [provinces, population, share] }`; only the
  * provinces are kept (the population numbers are not trustworthy). An entry
- * whose year is not an integer or whose provinces are not a non-negative
- * integer is left out, and so is a second entry for the same year.
+ * whose year is not an integer within ±STORY_YEAR_LIMIT or whose provinces
+ * are not an integer from 0 to STORY_PROVINCE_LIMIT is left out, and so is a
+ * second entry for the same year.
  */
 export function sanitizeInfluence(data: unknown): InfluencePoint[] | null {
   const inner = isRecord(data) ? data['data'] : undefined;
@@ -406,8 +423,9 @@ export function sanitizeInfluence(data: unknown): InfluencePoint[] | null {
         year === undefined ||
         seen.has(year) ||
         !isFiniteNumber(provinces) ||
-        !Number.isInteger(provinces) ||
-        provinces < 0
+        !Number.isSafeInteger(provinces) ||
+        provinces < 0 ||
+        provinces > STORY_PROVINCE_LIMIT
       ) {
         continue;
       }
@@ -556,14 +574,18 @@ function sanitizeLinkedItem(value: unknown): LinkedItem | null {
 
 /**
  * The linked records of an entity from a getLinked response, or null if it
- * is not an object. `map` gives the people and events; `media` gives the
- * pictures, kept only on Wikimedia (`id` passes isWikimediaImage), and the
+ * is not an object or has neither a `map` nor a `media` array (an error
+ * payload, a changed response shape; an entity without links gets
+ * `{ map: [], media: [] }`). `map` gives the people and events; `media` gives
+ * the pictures, kept only on Wikimedia (`id` passes isWikimediaImage), and the
  * videos (`t` `v`), kept only with a YouTube id. A record of the wrong shape
- * is left out, and so is a second picture of the same address or a second
- * video of the same id; a list that is missing or not an array is empty.
+ * is left out, and so is a second picture of the same file (an original and a
+ * thumbnail of it count as one) or a second video of the same id; one list
+ * that is missing or not an array is empty.
  */
 export function sanitizeLinkedItems(data: unknown): LinkedStoryItems | null {
   if (!isRecord(data)) return null;
+  if (!Array.isArray(data['map']) && !Array.isArray(data['media'])) return null;
   const result: LinkedStoryItems = { items: [], pictures: [], videos: [] };
 
   const map: unknown = data['map'];
@@ -601,8 +623,11 @@ export function sanitizeLinkedItems(data: unknown): LinkedStoryItems | null {
 
     const kind = getOwn(PICTURE_KINDS, code);
     const image = properties['id'];
-    if (kind === undefined || !isWikimediaImage(image) || seenPictures.has(image)) continue;
-    seenPictures.add(image);
+    if (kind === undefined || !isWikimediaImage(image)) continue;
+    // One key for the original and every thumbnail of the same file.
+    const file = wikimediaThumbnail(image, WIKIMEDIA_THUMBNAIL_WIDTHS[0]) ?? image;
+    if (seenPictures.has(file)) continue;
+    seenPictures.add(file);
     const picture: LinkedPicture = { ...base, kind, image };
     if (year !== undefined) picture.year = year;
     result.pictures.push(picture);

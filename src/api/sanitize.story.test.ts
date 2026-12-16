@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
+  STORY_PROVINCE_LIMIT,
   STORY_YEAR_LIMIT,
   sanitizeInfluence,
   sanitizeLinkedItems,
@@ -121,11 +122,39 @@ describe('sanitizeInfluence', () => {
     ]);
   });
 
-  it('clamps years beyond the story limit', () => {
-    const data = { data: { influence: [{ '-999999': [1, 0, 0] }, { '999999': [2, 0, 0] }] } };
+  it('drops years beyond the story limit instead of clamping them', () => {
+    const data = {
+      data: {
+        influence: [
+          { '-999999': [1, 0, 0] },
+          { '999999': [2, 0, 0] },
+          { [String(STORY_YEAR_LIMIT + 1)]: [3, 0, 0] },
+          { [String(-STORY_YEAR_LIMIT)]: [4, 0, 0] },
+          { [String(STORY_YEAR_LIMIT)]: [5, 0, 0] },
+        ],
+      },
+    };
     expect(sanitizeInfluence(data)).toEqual([
-      { year: -STORY_YEAR_LIMIT, provinces: 1 },
-      { year: STORY_YEAR_LIMIT, provinces: 2 },
+      { year: -STORY_YEAR_LIMIT, provinces: 4 },
+      { year: STORY_YEAR_LIMIT, provinces: 5 },
+    ]);
+  });
+
+  it('drops a province count above the limit or beyond safe integers', () => {
+    const data = {
+      data: {
+        influence: [
+          { '700': [Number.MAX_VALUE, 0, 0] },
+          { '701': [Number.MAX_SAFE_INTEGER + 2, 0, 0] },
+          { '702': [STORY_PROVINCE_LIMIT + 1, 0, 0] },
+          { '703': [STORY_PROVINCE_LIMIT, 0, 0] },
+          { '704': [0, 0, 0] },
+        ],
+      },
+    };
+    expect(sanitizeInfluence(data)).toEqual([
+      { year: 703, provinces: STORY_PROVINCE_LIMIT },
+      { year: 704, provinces: 0 },
     ]);
   });
 
@@ -144,10 +173,18 @@ describe('sanitizeLinkedItems', () => {
     expect(sanitizeLinkedItems([])).toBeNull();
   });
 
-  it('gives empty lists for missing or malformed lists', () => {
+  it('returns null for an object with neither a map nor a media list', () => {
+    expect(sanitizeLinkedItems({})).toBeNull();
+    expect(sanitizeLinkedItems({ error: 'Internal error' })).toBeNull();
+    expect(sanitizeLinkedItems({ map: 'x', media: { a: 1 } })).toBeNull();
+  });
+
+  it('gives an empty list for one missing or malformed list', () => {
     const empty = { items: [], pictures: [], videos: [] };
-    expect(sanitizeLinkedItems({})).toEqual(empty);
-    expect(sanitizeLinkedItems({ map: 'x', media: { a: 1 } })).toEqual(empty);
+    expect(sanitizeLinkedItems({ map: [], media: [] })).toEqual(empty);
+    expect(sanitizeLinkedItems({ map: [] })).toEqual(empty);
+    expect(sanitizeLinkedItems({ map: 'x', media: [] })).toEqual(empty);
+    expect(sanitizeLinkedItems({ map: [person()], media: null })?.items).toHaveLength(1);
   });
 
   describe('people and events (map)', () => {
@@ -250,11 +287,17 @@ describe('sanitizeLinkedItems', () => {
       expect(items?.map((item) => item.name)).toEqual(['Íñigo of Oña', '50% of %C3%96l']);
     });
 
-    it('clamps and rounds years', () => {
+    it('rounds years and drops a record whose year is beyond the limit', () => {
       const items = sanitizeLinkedItems({
-        map: [person({ y: 1e9 }), person({ y: -1e9 }), person({ y: 565.6 })],
+        map: [
+          person({ y: 1e9 }),
+          person({ y: -1e9 }),
+          person({ y: STORY_YEAR_LIMIT }),
+          person({ y: 565.6, yd: 1e9 }),
+        ],
       })?.items;
-      expect(items?.map((item) => item.year)).toEqual([STORY_YEAR_LIMIT, -STORY_YEAR_LIMIT, 566]);
+      expect(items?.map((item) => item.year)).toEqual([STORY_YEAR_LIMIT, 566]);
+      expect(items?.[1]).not.toHaveProperty('death');
     });
 
     it('accepts names per language, a year of death and a source when they are valid', () => {
@@ -361,6 +404,21 @@ describe('sanitizeLinkedItems', () => {
         sanitizeLinkedItems({ media: [feature({ n: 'X', id: PICTURE, t: 'misc' })] })?.pictures ??
         [];
       expect(noPlace).toEqual({ name: 'X', kind: 'misc', image: PICTURE });
+    });
+
+    it('drops a thumbnail of a file it already has, and the original after a thumbnail', () => {
+      const thumb = (width: number, file: string): string =>
+        `https://upload.wikimedia.org/wikipedia/commons/thumb/${file}/${String(width)}px-${file.split('/')[2] ?? ''}`;
+      const media = [
+        picture(),
+        picture({ n: 'Thumb', id: thumb(250, '5/50/San_Bonifacio_IV_papa1.gif') }),
+        picture({ n: 'Thumb 2', id: thumb(500, '2/27/Anatolios.jpg') }),
+        picture({ n: 'Original 2', id: PICTURE_2 }),
+      ];
+      expect(sanitizeLinkedItems({ media })?.pictures.map((p) => p.name)).toEqual([
+        'Pope Boniface IV',
+        'Thumb 2',
+      ]);
     });
 
     it('keeps a video with a YouTube id, without its address as a Wikipedia title', () => {
