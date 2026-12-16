@@ -355,7 +355,21 @@
     "provinceCount": "Prowincje: {{number}}",
     "noTerritory": "brak terytorium",
     "loading": "Wczytywanie historii…",
-    "placeholder": "Tutaj pojawią się osoby, wydarzenia i obrazy z tego okresu.",
+    "unavailable": "Nie udało się wczytać historii.",
+    "nothingLinked": "Nic nie jest jeszcze powiązane z: {{name}}.",
+    "now": {
+      "title": "W tym czasie",
+      "empty": "Nic nie jest powiązane z tymi latami.",
+      "showMore": "Pokaż więcej",
+      "showFewer": "Pokaż mniej",
+      "roles": {
+        "religious": "religia",
+        "scholars": "nauka",
+        "artists": "sztuka",
+        "military": "wojsko",
+        "explorers": "odkrycia"
+      }
+    },
     "views": {
       "label": "Widoki: {{name}}",
       "story": "Historia",

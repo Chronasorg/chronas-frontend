@@ -355,7 +355,21 @@
     "provinceCount": "{{number}}个省",
     "noTerritory": "无领土",
     "loading": "正在加载故事…",
-    "placeholder": "这一时期的人物、事件和图片将显示在这里。",
+    "unavailable": "无法加载故事。",
+    "nothingLinked": "{{name}} 暂无关联内容。",
+    "now": {
+      "title": "这一时期",
+      "empty": "这些年份没有关联的内容。",
+      "showMore": "显示更多",
+      "showFewer": "收起",
+      "roles": {
+        "religious": "宗教",
+        "scholars": "学术",
+        "artists": "艺术",
+        "military": "军事",
+        "explorers": "探险"
+      }
+    },
     "views": {
       "label": "{{name}}的视图",
       "story": "故事",

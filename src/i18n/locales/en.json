@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} provinces",
     "noTerritory": "no territory",
     "loading": "Loading the story…",
-    "placeholder": "People, events and pictures of this time follow here.",
+    "unavailable": "The story could not be loaded.",
+    "nothingLinked": "Nothing is linked to {{name}} yet.",
+    "now": {
+      "title": "At this time",
+      "empty": "Nothing is linked to these years.",
+      "showMore": "Show more",
+      "showFewer": "Show fewer",
+      "roles": {
+        "religious": "cleric",
+        "scholars": "scholar",
+        "artists": "artist",
+        "military": "general",
+        "explorers": "explorer"
+      }
+    },
     "views": {
       "label": "Views of {{name}}",
       "story": "Story",

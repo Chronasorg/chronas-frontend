@@ -11,6 +11,10 @@
  * The Wikipedia article is mounted the first time Article is shown and kept
  * while the ruler stays, so switching back does not load it again.
  *
+ * The Story view shows "At this time" (AtThisTime) when the ruler has linked
+ * people or events, a line while they load, when they failed and when the
+ * ruler has no linked records at all.
+ *
  * The underline of the selected view is drawn in the ruler's colour where
  * that colour reaches 3:1 on the theme's surface, else in the theme's ink.
  */
@@ -20,11 +24,12 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MetadataEntry } from '@/api/types';
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
+import { AtThisTime } from '@/components/content/AtThisTime/AtThisTime';
 import { StoryHeader } from '@/components/content/StoryHeader/StoryHeader';
 import { useStoryStore } from '@/stores/storyStore';
 import { type RgbaColor, indicatorColorOn, rgbTriplet } from '@/utils/colorContrast';
 import styles from './ProvinceDrawerContent.module.css';
-import { initialStoryView, type StoryView } from './ProvinceDrawerContent.utils';
+import { hasLinkedStory, initialStoryView, type StoryView } from './ProvinceDrawerContent.utils';
 
 const VIEWS: readonly StoryView[] = ['story', 'article'];
 
@@ -113,11 +118,10 @@ export function RulerStory({
   const isCurrent = storyEntity?.dimension === 'ruler' && storyEntity.entityId === entityId;
   const linkedStatus = isCurrent ? linked.status : 'loading';
   const points = isCurrent && influence.status === 'ready' ? influence.data : null;
+  const linkedData = isCurrent && linked.status === 'ready' ? linked.data : null;
 
   const view: StoryView =
-    chosen?.entityId === entityId
-      ? chosen.view
-      : initialStoryView(linkedStatus, isCurrent ? linked.data : null);
+    chosen?.entityId === entityId ? chosen.view : initialStoryView(linkedStatus, linkedData);
   const showArticle = view === 'article' || articleKeptFor === entityId;
 
   // The panel switched views without the visitor (the records came back empty
@@ -156,14 +160,13 @@ export function RulerStory({
   const loading = linkedStatus === 'idle' || linkedStatus === 'loading';
 
   return (
-    <div className={styles['story']} data-testid="ruler-story">
+    <div className={styles['story']} style={accentStyle} data-testid="ruler-story">
       <StoryHeader entity={entry} influence={points} />
 
       <div
         role="tablist"
         aria-label={t('story.views.label', { name: entry.name })}
         className={styles['viewList']}
-        style={accentStyle}
         data-testid="story-views"
       >
         {VIEWS.map((id) => (
@@ -196,14 +199,29 @@ export function RulerStory({
         className={styles['storyView']}
         data-testid="story-view-panel"
       >
-        <section
-          className={styles['storyPlaceholder']}
-          aria-label={t('story.views.story')}
-          aria-busy={loading}
-          data-testid="story-placeholder"
-        >
-          <p>{loading ? t('story.loading') : t('story.placeholder')}</p>
-        </section>
+        {loading && (
+          <section
+            className={styles['storyMessage']}
+            aria-label={t('story.views.story')}
+            aria-busy="true"
+            data-testid="story-loading"
+          >
+            <p>{t('story.loading')}</p>
+          </section>
+        )}
+        {linkedStatus === 'error' && (
+          <p className={styles['storyMessage']} data-testid="story-message">
+            {t('story.unavailable')}
+          </p>
+        )}
+        {linkedData && linkedData.items.length > 0 && (
+          <AtThisTime key={entityId} items={linkedData.items} />
+        )}
+        {linkedStatus === 'ready' && !hasLinkedStory(linkedData) && (
+          <p className={styles['storyMessage']} data-testid="story-message">
+            {t('story.nothingLinked', { name: entry.name })}
+          </p>
+        )}
       </div>
 
       <div

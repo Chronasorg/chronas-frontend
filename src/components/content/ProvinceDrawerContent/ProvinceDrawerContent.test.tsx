@@ -933,10 +933,13 @@ describe('ProvinceDrawerContent', () => {
       renderRuler();
 
       expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'false');
-      const placeholder = screen.getByTestId('story-placeholder');
-      expect(placeholder).toHaveAttribute('aria-busy', 'true');
-      expect(placeholder).toHaveTextContent('Loading the story…');
+      expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute(
+        'aria-selected',
+        'false'
+      );
+      const loading = screen.getByTestId('story-loading');
+      expect(loading).toHaveAttribute('aria-busy', 'true');
+      expect(loading).toHaveTextContent('Loading the story…');
       expect(screen.getByTestId('article-view-panel')).not.toBeVisible();
       expect(screen.queryByTestId('mock-article-iframe')).not.toBeInTheDocument();
     });
@@ -945,13 +948,8 @@ describe('ProvinceDrawerContent', () => {
       serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: ROM_LINKED_WITH_ITEM });
       renderRuler();
 
-      const placeholder = screen.getByRole('region', { name: 'Story' });
-      await waitFor(() => {
-        expect(placeholder).toHaveAttribute('aria-busy', 'false');
-      });
-      expect(placeholder).toHaveTextContent(
-        'People, events and pictures of this time follow here.'
-      );
+      expect(await screen.findByRole('region', { name: 'At this time' })).toBeInTheDocument();
+      expect(screen.queryByTestId('story-loading')).not.toBeInTheDocument();
       expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
       expect(screen.getByRole('tabpanel', { name: 'Story' })).toBeVisible();
       expect(screen.queryByTestId('mock-article-iframe')).not.toBeInTheDocument();
@@ -972,6 +970,26 @@ describe('ProvinceDrawerContent', () => {
 
       expect(await screen.findByTestId('mock-article-iframe')).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'true');
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Story' }));
+      expect(screen.getByTestId('story-message')).toHaveTextContent(
+        'The story could not be loaded.'
+      );
+      expect(screen.queryByTestId('at-this-time')).not.toBeInTheDocument();
+    });
+
+    it('says so in Story when the ruler has no linked records, without "At this time"', async () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: EMPTY_LINKED });
+      renderRuler();
+
+      expect(
+        await screen.findByRole('tab', { name: 'Article', selected: true })
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('tab', { name: 'Story' }));
+      expect(screen.getByTestId('story-message')).toHaveTextContent(
+        'Nothing is linked to Roman Empire yet.'
+      );
+      expect(screen.queryByTestId('at-this-time')).not.toBeInTheDocument();
     });
 
     it.each([
@@ -1012,7 +1030,7 @@ describe('ProvinceDrawerContent', () => {
     it('draws the selected view in the ruler colour, or the ink where it vanishes', () => {
       serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
       const { rerender } = renderRuler();
-      const views = screen.getByTestId('story-views');
+      const views = screen.getByTestId('ruler-story');
       // rgba(139, 0, 0, 1) stands out on white; on the dark surface #1e1e1e it does not
       expect(views.style.getPropertyValue('--story-accent')).toBe('139 0 0');
       expect(views.style.getPropertyValue('--story-accent-dark')).toBe('242 242 242');
@@ -1028,19 +1046,19 @@ describe('ProvinceDrawerContent', () => {
           }}
         />
       );
-      expect(screen.getByTestId('story-views').style.getPropertyValue('--story-accent')).toBe(
+      expect(screen.getByTestId('ruler-story').style.getPropertyValue('--story-accent')).toBe(
         '33 33 33'
       );
-      expect(
-        screen.getByTestId('story-views').style.getPropertyValue('--story-accent-dark')
-      ).toBe('255 255 255');
+      expect(screen.getByTestId('ruler-story').style.getPropertyValue('--story-accent-dark')).toBe(
+        '255 255 255'
+      );
     });
 
     it('switches between the views and keeps the article mounted', async () => {
       serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: ROM_LINKED_WITH_ITEM });
       renderRuler();
       await waitFor(() => {
-        expect(screen.getByTestId('story-placeholder')).toHaveAttribute('aria-busy', 'false');
+        expect(screen.getByTestId('at-this-time')).toBeInTheDocument();
       });
 
       fireEvent.click(screen.getByRole('tab', { name: 'Article' }));
@@ -1128,7 +1146,7 @@ describe('ProvinceDrawerContent', () => {
       });
       const { rerender } = renderRuler();
       await waitFor(() => {
-        expect(screen.getByTestId('story-placeholder')).toHaveAttribute('aria-busy', 'false');
+        expect(screen.getByTestId('at-this-time')).toBeInTheDocument();
       });
       expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
 
@@ -1196,10 +1214,12 @@ describe('ProvinceDrawerContent', () => {
       try {
         serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
         renderRuler();
-        expect(screen.getByRole('tablist', { name: 'Ansichten zu Roman Empire' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('tablist', { name: 'Ansichten zu Roman Empire' })
+        ).toBeInTheDocument();
         expect(screen.getByRole('tab', { name: 'Geschichte' })).toBeInTheDocument();
         expect(screen.getByRole('tab', { name: 'Artikel' })).toBeInTheDocument();
-        expect(screen.getByTestId('story-placeholder')).toHaveTextContent(
+        expect(screen.getByTestId('story-loading')).toHaveTextContent(
           'Die Geschichte wird geladen…'
         );
       } finally {

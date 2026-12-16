@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} provincias",
     "noTerritory": "sin territorio",
     "loading": "Cargando la historia…",
-    "placeholder": "Aquí aparecerán personas, acontecimientos e imágenes de esta época.",
+    "unavailable": "No se pudo cargar la historia.",
+    "nothingLinked": "Todavía no hay nada vinculado a {{name}}.",
+    "now": {
+      "title": "En esta época",
+      "empty": "No hay nada vinculado a estos años.",
+      "showMore": "Mostrar más",
+      "showFewer": "Mostrar menos",
+      "roles": {
+        "religious": "religión",
+        "scholars": "erudición",
+        "artists": "arte",
+        "military": "militar",
+        "explorers": "exploración"
+      }
+    },
     "views": {
       "label": "Vistas de {{name}}",
       "story": "Historia",

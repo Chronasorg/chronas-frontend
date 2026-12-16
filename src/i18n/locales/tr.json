@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} eyalet",
     "noTerritory": "toprak yok",
     "loading": "Hikâye yükleniyor…",
-    "placeholder": "Bu döneme ait kişiler, olaylar ve resimler burada yer alacak.",
+    "unavailable": "Hikâye yüklenemedi.",
+    "nothingLinked": "{{name}} ile henüz bağlantılı bir şey yok.",
+    "now": {
+      "title": "Bu dönemde",
+      "empty": "Bu yıllara bağlı bir şey yok.",
+      "showMore": "Daha fazla göster",
+      "showFewer": "Daha az göster",
+      "roles": {
+        "religious": "din",
+        "scholars": "bilim",
+        "artists": "sanat",
+        "military": "askerî",
+        "explorers": "keşif"
+      }
+    },
     "views": {
       "label": "{{name}} görünümleri",
       "story": "Hikâye",

@@ -321,13 +321,13 @@
   display: none;
 }
 
-.storyPlaceholder {
+.storyMessage {
   padding: 18px 20px;
   color: rgb(106, 106, 106);
   font-size: 14px;
 }
 
-.storyPlaceholder p {
+.storyMessage p {
   margin: 0;
 }
 
@@ -347,7 +347,7 @@
 }
 
 :global([data-theme='dark']) .viewTab,
-:global([data-theme='dark']) .storyPlaceholder {
+:global([data-theme='dark']) .storyMessage {
   color: #aaaaaa;
 }
 
@@ -366,7 +366,7 @@
 }
 
 :global([data-theme='luther']) .viewTab,
-:global([data-theme='luther']) .storyPlaceholder {
+:global([data-theme='luther']) .storyMessage {
   color: rgba(255, 243, 211, 0.7);
 }
 

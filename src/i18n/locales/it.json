@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} province",
     "noTerritory": "nessun territorio",
     "loading": "Caricamento della storia…",
-    "placeholder": "Qui seguiranno persone, eventi e immagini di quest'epoca.",
+    "unavailable": "Impossibile caricare la storia.",
+    "nothingLinked": "Ancora nulla è collegato a {{name}}.",
+    "now": {
+      "title": "In questo periodo",
+      "empty": "Nulla è collegato a questi anni.",
+      "showMore": "Mostra di più",
+      "showFewer": "Mostra di meno",
+      "roles": {
+        "religious": "religione",
+        "scholars": "erudizione",
+        "artists": "arte",
+        "military": "militare",
+        "explorers": "esplorazione"
+      }
+    },
     "views": {
       "label": "Viste di {{name}}",
       "story": "Storia",

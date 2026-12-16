@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} provinces",
     "noTerritory": "aucun territoire",
     "loading": "Chargement de l'histoire…",
-    "placeholder": "Ici suivront des personnes, des événements et des images de cette époque.",
+    "unavailable": "L'histoire n'a pas pu être chargée.",
+    "nothingLinked": "Rien n'est encore lié à {{name}}.",
+    "now": {
+      "title": "À cette époque",
+      "empty": "Rien n'est lié à ces années.",
+      "showMore": "Afficher plus",
+      "showFewer": "Afficher moins",
+      "roles": {
+        "religious": "religion",
+        "scholars": "savoir",
+        "artists": "art",
+        "military": "armée",
+        "explorers": "exploration"
+      }
+    },
     "views": {
       "label": "Vues de {{name}}",
       "story": "Histoire",

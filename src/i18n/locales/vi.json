@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} tỉnh",
     "noTerritory": "không có lãnh thổ",
     "loading": "Đang tải câu chuyện…",
-    "placeholder": "Con người, sự kiện và hình ảnh của thời kỳ này sẽ xuất hiện ở đây.",
+    "unavailable": "Không thể tải câu chuyện.",
+    "nothingLinked": "Chưa có gì liên kết với {{name}}.",
+    "now": {
+      "title": "Vào thời này",
+      "empty": "Không có gì liên kết với những năm này.",
+      "showMore": "Hiện thêm",
+      "showFewer": "Ẩn bớt",
+      "roles": {
+        "religious": "tôn giáo",
+        "scholars": "học thuật",
+        "artists": "nghệ thuật",
+        "military": "quân sự",
+        "explorers": "thám hiểm"
+      }
+    },
     "views": {
       "label": "Các chế độ xem của {{name}}",
       "story": "Câu chuyện",

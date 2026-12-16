@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} provincies",
     "noTerritory": "geen gebied",
     "loading": "Het verhaal wordt geladen…",
-    "placeholder": "Hier volgen personen, gebeurtenissen en afbeeldingen uit deze tijd.",
+    "unavailable": "Het verhaal kon niet worden geladen.",
+    "nothingLinked": "Er is nog niets aan {{name}} gekoppeld.",
+    "now": {
+      "title": "In deze tijd",
+      "empty": "Er is niets aan deze jaren gekoppeld.",
+      "showMore": "Meer tonen",
+      "showFewer": "Minder tonen",
+      "roles": {
+        "religious": "religie",
+        "scholars": "wetenschap",
+        "artists": "kunst",
+        "military": "leger",
+        "explorers": "ontdekking"
+      }
+    },
     "views": {
       "label": "Weergaven van {{name}}",
       "story": "Verhaal",

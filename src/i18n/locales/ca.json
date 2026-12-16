@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} províncies",
     "noTerritory": "sense territori",
     "loading": "S'està carregant la història…",
-    "placeholder": "Aquí seguiran persones, esdeveniments i imatges d'aquesta època.",
+    "unavailable": "No s'ha pogut carregar la història.",
+    "nothingLinked": "Encara no hi ha res vinculat a {{name}}.",
+    "now": {
+      "title": "En aquesta època",
+      "empty": "No hi ha res vinculat a aquests anys.",
+      "showMore": "Mostra'n més",
+      "showFewer": "Mostra'n menys",
+      "roles": {
+        "religious": "religió",
+        "scholars": "erudició",
+        "artists": "art",
+        "military": "militar",
+        "explorers": "exploració"
+      }
+    },
     "views": {
       "label": "Vistes de {{name}}",
       "story": "Història",

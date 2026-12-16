@@ -355,7 +355,21 @@
     "provinceCount": "عدد المقاطعات: {{number}}",
     "noTerritory": "لا إقليم",
     "loading": "جارٍ تحميل القصة…",
-    "placeholder": "سيظهر هنا أشخاص وأحداث وصور من هذه الفترة.",
+    "unavailable": "تعذّر تحميل القصة.",
+    "nothingLinked": "لا يرتبط شيء بـ{{name}} بعد.",
+    "now": {
+      "title": "في هذا الوقت",
+      "empty": "لا يرتبط شيء بهذه السنوات.",
+      "showMore": "عرض المزيد",
+      "showFewer": "عرض أقل",
+      "roles": {
+        "religious": "دين",
+        "scholars": "علم",
+        "artists": "فن",
+        "military": "عسكري",
+        "explorers": "استكشاف"
+      }
+    },
     "views": {
       "label": "طرق عرض {{name}}",
       "story": "القصة",

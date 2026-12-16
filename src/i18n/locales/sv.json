@@ -355,7 +355,21 @@
     "provinceCount": "{{number}} provinser",
     "noTerritory": "inget territorium",
     "loading": "Berättelsen laddas…",
-    "placeholder": "Här följer personer, händelser och bilder från den här tiden.",
+    "unavailable": "Berättelsen kunde inte läsas in.",
+    "nothingLinked": "Inget är kopplat till {{name}} ännu.",
+    "now": {
+      "title": "Vid denna tid",
+      "empty": "Inget är kopplat till dessa år.",
+      "showMore": "Visa fler",
+      "showFewer": "Visa färre",
+      "roles": {
+        "religious": "religion",
+        "scholars": "lärdom",
+        "artists": "konst",
+        "military": "militär",
+        "explorers": "upptäckt"
+      }
+    },
     "views": {
       "label": "Vyer för {{name}}",
       "story": "Berättelse",
