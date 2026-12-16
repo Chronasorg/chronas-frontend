@@ -374,6 +374,31 @@
       "label": "{{name}}の表示",
       "story": "ストーリー",
       "article": "記事"
+    },
+    "pictures": {
+      "title": "この時代の画像",
+      "all": "すべて（{{number}}）",
+      "empty": "表示できる画像はありません。",
+      "gallery": "画像",
+      "back": "戻る",
+      "filter": "画像の種類",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "さらに表示（残り{{number}}件）",
+      "video": "動画",
+      "close": "画像を閉じる",
+      "showOnMap": "地図で表示",
+      "article": "記事",
+      "youtube": "YouTubeで見る",
+      "kinds": {
+        "all": "すべて",
+        "people": "人物",
+        "battles": "戦い",
+        "artefacts": "工芸品",
+        "cities": "都市",
+        "sources": "史料",
+        "videos": "動画",
+        "misc": "その他"
+      }
     }
   }
 }

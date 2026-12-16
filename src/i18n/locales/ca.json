@@ -374,6 +374,31 @@
       "label": "Vistes de {{name}}",
       "story": "Història",
       "article": "Article"
+    },
+    "pictures": {
+      "title": "Imatges d’aquesta època",
+      "all": "Totes ({{number}})",
+      "empty": "No hi ha imatges per mostrar.",
+      "gallery": "Imatges",
+      "back": "Enrere",
+      "filter": "Tipus d’imatge",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Mostra’n més (en queden {{number}})",
+      "video": "Vídeo",
+      "close": "Tanca la imatge",
+      "showOnMap": "Mostra al mapa",
+      "article": "Article",
+      "youtube": "Mira-ho a YouTube",
+      "kinds": {
+        "all": "Totes",
+        "people": "Persones",
+        "battles": "Batalles",
+        "artefacts": "Artefactes",
+        "cities": "Ciutats",
+        "sources": "Fonts",
+        "videos": "Vídeos",
+        "misc": "Altres"
+      }
     }
   }
 }

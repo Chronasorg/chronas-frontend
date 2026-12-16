@@ -1,0 +1,372 @@
+/**
+ * StoryPictures (issue #17), as in docs/mockups/empire-story.html: a strip of
+ * square tiles, a gallery over the story panel and a dark picture view over
+ * both. The accent is the entity's colour where it reaches 3:1 on the theme's
+ * surface, else the theme's ink (`--story-accent*`, set by RulerStory).
+ */
+
+.section,
+.gallery {
+  --story-digits: 'Fraunces', Georgia, serif;
+  --pictures-accent: rgb(var(--story-accent, 33 33 33));
+  --pictures-ink: rgb(33, 33, 33);
+  --pictures-ink-2: rgb(106, 106, 106);
+  --pictures-surface: #ffffff;
+  --pictures-line: #eeeeee;
+  --pictures-tile: #efefef;
+}
+
+.section {
+  padding: 18px 20px 4px;
+  color: var(--pictures-ink);
+  font-size: 14px;
+}
+
+.headingRow {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.all,
+.back,
+.showMore {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--pictures-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.all {
+  margin-left: auto;
+}
+
+.all:hover,
+.back:hover,
+.showMore:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  margin: 0;
+  padding: 6px 0 12px;
+  color: var(--pictures-ink-2);
+}
+
+.strip {
+  display: flex;
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 4px 20px 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 20px;
+  scrollbar-width: thin;
+}
+
+/* A tile: the square, the name and the year */
+.stripTile,
+.gridTile {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stripTile {
+  flex: none;
+  width: 104px;
+  scroll-snap-align: start;
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--pictures-tile);
+  color: var(--pictures-ink-2);
+  transition: transform 0.15s;
+}
+
+.stripTile:hover .photo,
+.gridTile:hover .photo {
+  transform: scale(1.03);
+}
+
+.photoImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.play {
+  width: 40%;
+  height: 40%;
+}
+
+.tileName {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tileYear {
+  display: block;
+  color: var(--pictures-ink-2);
+  font: 500 12px var(--story-digits);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.stripTile:focus-visible,
+.gridTile:focus-visible,
+.all:focus-visible,
+.back:focus-visible,
+.chip:focus-visible,
+.showMore:focus-visible {
+  /* The accent reaches 3:1 on the theme's surface (RulerStory), so the ring does too */
+  outline: 2px solid var(--pictures-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    transition: none;
+  }
+
+  .stripTile:hover .photo,
+  .gridTile:hover .photo {
+    transform: none;
+  }
+}
+
+/* The gallery covers the whole story (RulerStory's overlay host) */
+.gallery {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--pictures-surface);
+  color: var(--pictures-ink);
+  font-size: 14px;
+}
+
+.galleryHeader {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--pictures-line);
+}
+
+.galleryTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.galleryBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 20px 4px;
+}
+
+.chip {
+  padding: 0 0 3px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--pictures-ink-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chipActive {
+  border-bottom-color: var(--pictures-accent);
+  color: var(--pictures-ink);
+  font-weight: 500;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 10px;
+  padding: 12px 20px 20px;
+}
+
+.showMore {
+  grid-column: 1 / -1;
+  padding: 10px;
+}
+
+/* The picture view covers the story and the gallery */
+.viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 20px;
+  background: rgba(20, 20, 20, 0.95);
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.close {
+  align-self: flex-end;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.stage .play {
+  width: 96px;
+  height: 96px;
+}
+
+/* Fills the stage, whatever the picture's size, and keeps its proportions */
+.largeImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.viewerTitle {
+  margin: 14px 0 2px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.viewerYear {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font: 500 13px var(--story-digits, Georgia, serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.action {
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.actionPrimary {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: rgb(33, 33, 33);
+}
+
+.action:hover {
+  text-decoration: underline;
+}
+
+.close:focus-visible,
+.action:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:global([data-theme='dark']) .section,
+:global([data-theme='dark']) .gallery {
+  --pictures-accent: rgb(var(--story-accent-dark, 242 242 242));
+  --pictures-ink: #f2f2f2;
+  --pictures-ink-2: #aaaaaa;
+  --pictures-surface: #1e1e1e;
+  --pictures-line: rgba(255, 255, 255, 0.12);
+  --pictures-tile: #2a2a2a;
+}
+
+:global([data-theme='luther']) .section,
+:global([data-theme='luther']) .gallery {
+  --pictures-accent: rgb(var(--story-accent-luther, 255 243 211));
+  --pictures-ink: #fff3d3;
+  --pictures-ink-2: rgba(255, 243, 211, 0.7);
+  --pictures-surface: #022a47;
+  --pictures-line: rgba(255, 243, 211, 0.2);
+  --pictures-tile: #0b3a5c;
+}

@@ -374,6 +374,31 @@
       "label": "Vyer för {{name}}",
       "story": "Berättelse",
       "article": "Artikel"
+    },
+    "pictures": {
+      "title": "Bilder från denna tid",
+      "all": "Alla {{number}}",
+      "empty": "Inga bilder att visa.",
+      "gallery": "Bilder",
+      "back": "Tillbaka",
+      "filter": "Typ av bild",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Visa fler ({{number}} kvar)",
+      "video": "Video",
+      "close": "Stäng bilden",
+      "showOnMap": "Visa på kartan",
+      "article": "Artikel",
+      "youtube": "Titta på YouTube",
+      "kinds": {
+        "all": "Alla",
+        "people": "Personer",
+        "battles": "Slag",
+        "artefacts": "Artefakter",
+        "cities": "Städer",
+        "sources": "Källor",
+        "videos": "Videor",
+        "misc": "Övrigt"
+      }
     }
   }
 }

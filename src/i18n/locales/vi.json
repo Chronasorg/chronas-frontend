@@ -374,6 +374,31 @@
       "label": "Các chế độ xem của {{name}}",
       "story": "Câu chuyện",
       "article": "Bài viết"
+    },
+    "pictures": {
+      "title": "Hình ảnh thời kỳ này",
+      "all": "Tất cả ({{number}})",
+      "empty": "Không có hình ảnh để hiển thị.",
+      "gallery": "Hình ảnh",
+      "back": "Quay lại",
+      "filter": "Loại hình ảnh",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Hiện thêm (còn {{number}})",
+      "video": "Video",
+      "close": "Đóng hình ảnh",
+      "showOnMap": "Hiện trên bản đồ",
+      "article": "Bài viết",
+      "youtube": "Xem trên YouTube",
+      "kinds": {
+        "all": "Tất cả",
+        "people": "Nhân vật",
+        "battles": "Trận đánh",
+        "artefacts": "Hiện vật",
+        "cities": "Thành phố",
+        "sources": "Nguồn",
+        "videos": "Video",
+        "misc": "Khác"
+      }
     }
   }
 }

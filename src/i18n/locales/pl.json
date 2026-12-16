@@ -374,6 +374,31 @@
       "label": "Widoki: {{name}}",
       "story": "Historia",
       "article": "Artykuł"
+    },
+    "pictures": {
+      "title": "Obrazy z tego czasu",
+      "all": "Wszystkie ({{number}})",
+      "empty": "Brak obrazów do pokazania.",
+      "gallery": "Obrazy",
+      "back": "Wstecz",
+      "filter": "Rodzaj obrazu",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Pokaż więcej (pozostało: {{number}})",
+      "video": "Wideo",
+      "close": "Zamknij obraz",
+      "showOnMap": "Pokaż na mapie",
+      "article": "Artykuł",
+      "youtube": "Obejrzyj w YouTube",
+      "kinds": {
+        "all": "Wszystkie",
+        "people": "Osoby",
+        "battles": "Bitwy",
+        "artefacts": "Artefakty",
+        "cities": "Miasta",
+        "sources": "Źródła",
+        "videos": "Filmy",
+        "misc": "Inne"
+      }
     }
   }
 }

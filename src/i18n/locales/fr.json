@@ -374,6 +374,31 @@
       "label": "Vues de {{name}}",
       "story": "Histoire",
       "article": "Article"
+    },
+    "pictures": {
+      "title": "Images de cette époque",
+      "all": "Toutes ({{number}})",
+      "empty": "Aucune image à afficher.",
+      "gallery": "Images",
+      "back": "Retour",
+      "filter": "Type d’image",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Afficher plus ({{number}} restantes)",
+      "video": "Vidéo",
+      "close": "Fermer l’image",
+      "showOnMap": "Afficher sur la carte",
+      "article": "Article",
+      "youtube": "Regarder sur YouTube",
+      "kinds": {
+        "all": "Toutes",
+        "people": "Personnes",
+        "battles": "Batailles",
+        "artefacts": "Artefacts",
+        "cities": "Villes",
+        "sources": "Sources",
+        "videos": "Vidéos",
+        "misc": "Autres"
+      }
     }
   }
 }

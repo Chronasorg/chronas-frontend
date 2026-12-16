@@ -15,7 +15,7 @@
  *   leaves its rows to the other.
  */
 
-import type { LinkedItem, LinkedItemKind } from '@/api/types';
+import type { LinkedItem, LinkedItemKind, LinkedRecordBase } from '@/api/types';
 import { getOwn } from '@/utils/ownProperty';
 
 /** How far an event may lie from the selected year, in years. */
@@ -139,7 +139,7 @@ export function selectRows(items: readonly LinkedItem[], year: number, limit: nu
 }
 
 /** The record's name in the language `locale` (`ln`), else its name. */
-export function nameIn(item: LinkedItem, locale: string): string {
+export function nameIn(item: LinkedRecordBase, locale: string): string {
   const localized = getOwn(item.localizedNames, locale);
   return typeof localized === 'string' && localized.trim() !== '' ? localized : item.name;
 }

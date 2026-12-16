@@ -866,7 +866,8 @@ describe('ProvinceDrawerContent', () => {
       const story = screen.getByTestId('ruler-story');
       const header = screen.getByTestId('story-header');
       const views = screen.getByRole('tablist', { name: 'Views of Roman Empire' });
-      expect(story.firstElementChild).toBe(header);
+      // Inside the wrapper that makes the story inert behind a picture overlay
+      expect(story.firstElementChild?.firstElementChild).toBe(header);
       expect(header.nextElementSibling).toBe(views);
       expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: 'Story' })).toBeInTheDocument();
@@ -998,6 +999,45 @@ describe('ProvinceDrawerContent', () => {
       expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
       expect(within(section).getByTestId('at-this-time-empty')).toBeVisible();
       expect(screen.queryByTestId('story-message')).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Pictures of this time' })).toBeInTheDocument();
+    });
+
+    it('opens the gallery over the whole story and makes the story behind it inert', async () => {
+      serve({
+        [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
+        [ROM_LINKED]: {
+          map: [],
+          media: [
+            {
+              type: 'Feature',
+              properties: {
+                n: 'Ara Pacis',
+                id: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Ara_Pacis.jpg',
+                y: -9,
+                t: 'artefacts',
+              },
+              geometry: { type: 'Point', coordinates: [12.47, 41.91] },
+            },
+          ],
+        },
+      });
+      renderRuler();
+
+      const all = await screen.findByRole('button', { name: /^All 1/ });
+      const body = screen.getByTestId('ruler-story').firstElementChild;
+      expect(body).not.toHaveAttribute('inert');
+
+      fireEvent.click(all);
+      const gallery = screen.getByRole('dialog', { name: 'Pictures' });
+      // Rendered into the host over the story, outside the inert part
+      expect(screen.getByTestId('story-overlay-host')).toContainElement(gallery);
+      expect(body).toHaveAttribute('inert');
+      expect(within(gallery).getByRole('button', { name: 'Back' })).toHaveFocus();
+
+      fireEvent.keyDown(within(gallery).getByRole('button', { name: 'Back' }), { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(body).not.toHaveAttribute('inert');
+      expect(all).toHaveFocus();
     });
 
     it('opens Article, with the province row, when the ruler has no linked records', async () => {

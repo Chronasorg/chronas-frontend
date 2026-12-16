@@ -374,6 +374,31 @@
       "label": "Weergaven van {{name}}",
       "story": "Verhaal",
       "article": "Artikel"
+    },
+    "pictures": {
+      "title": "Afbeeldingen uit deze tijd",
+      "all": "Alle {{number}}",
+      "empty": "Geen afbeeldingen om te tonen.",
+      "gallery": "Afbeeldingen",
+      "back": "Terug",
+      "filter": "Soort afbeelding",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Meer tonen (nog {{number}})",
+      "video": "Video",
+      "close": "Afbeelding sluiten",
+      "showOnMap": "Op de kaart tonen",
+      "article": "Artikel",
+      "youtube": "Bekijken op YouTube",
+      "kinds": {
+        "all": "Alle",
+        "people": "Personen",
+        "battles": "Veldslagen",
+        "artefacts": "Artefacten",
+        "cities": "Steden",
+        "sources": "Bronnen",
+        "videos": "Video’s",
+        "misc": "Overig"
+      }
     }
   }
 }

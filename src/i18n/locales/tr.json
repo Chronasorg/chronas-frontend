@@ -374,6 +374,31 @@
       "label": "{{name}} görünümleri",
       "story": "Hikâye",
       "article": "Makale"
+    },
+    "pictures": {
+      "title": "Bu dönemin görselleri",
+      "all": "Tümü ({{number}})",
+      "empty": "Gösterilecek görsel yok.",
+      "gallery": "Görseller",
+      "back": "Geri",
+      "filter": "Görsel türü",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Daha fazla göster ({{number}} kaldı)",
+      "video": "Video",
+      "close": "Görseli kapat",
+      "showOnMap": "Haritada göster",
+      "article": "Makale",
+      "youtube": "YouTube’da izle",
+      "kinds": {
+        "all": "Tümü",
+        "people": "Kişiler",
+        "battles": "Savaşlar",
+        "artefacts": "Eserler",
+        "cities": "Şehirler",
+        "sources": "Kaynaklar",
+        "videos": "Videolar",
+        "misc": "Diğer"
+      }
     }
   }
 }

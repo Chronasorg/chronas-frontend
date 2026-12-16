@@ -13,8 +13,11 @@
  *
  * The Story view shows "At this time" (AtThisTime) whenever the ruler has
  * linked records, also when they are only pictures or videos (then with its
- * empty line until the picture strip comes), a line while they load, when
- * they failed and when the ruler has no linked records at all.
+ * empty line), and "Pictures of this time" (StoryPictures) when it has
+ * pictures or videos; a line while they load, when they failed and when the
+ * ruler has no linked records at all. The gallery and the picture view of
+ * StoryPictures cover the whole story; while one is open the header, the view
+ * tabs and the views behind it are inert.
  *
  * The underline of the selected view is drawn in the ruler's colour where
  * that colour reaches 3:1 on the theme's surface, else in the theme's ink.
@@ -27,6 +30,7 @@ import type { MetadataEntry } from '@/api/types';
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
 import { AtThisTime } from '@/components/content/AtThisTime/AtThisTime';
 import { StoryHeader } from '@/components/content/StoryHeader/StoryHeader';
+import { StoryPictures } from '@/components/content/StoryPictures/StoryPictures';
 import { useStoryStore } from '@/stores/storyStore';
 import { type RgbaColor, indicatorColorOn, rgbTriplet } from '@/utils/colorContrast';
 import styles from './ProvinceDrawerContent.module.css';
@@ -103,6 +107,8 @@ export function RulerStory({
 
   const [chosen, setChosen] = useState<ChosenView | null>(null);
   const [articleKeptFor, setArticleKeptFor] = useState<string | null>(null);
+  const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null);
+  const [overlayOpen, setOverlayOpen] = useState(false);
   const tabRefs = useRef<Partial<Record<StoryView, HTMLButtonElement | null>>>({});
   const baseId = useId();
 
@@ -162,93 +168,107 @@ export function RulerStory({
 
   return (
     <div className={styles['story']} style={accentStyle} data-testid="ruler-story">
-      <StoryHeader entity={entry} influence={points} />
+      {/* display: contents; only makes the story inert while a picture overlay covers it */}
+      <div className={styles['storyBody']} inert={overlayOpen}>
+        <StoryHeader entity={entry} influence={points} />
 
-      <div
-        role="tablist"
-        aria-label={t('story.views.label', { name: entry.name })}
-        className={styles['viewList']}
-        data-testid="story-views"
-      >
-        {VIEWS.map((id) => (
-          <button
-            key={id}
-            ref={(node) => {
-              tabRefs.current[id] = node;
-            }}
-            type="button"
-            role="tab"
-            id={tabId(id)}
-            aria-selected={view === id}
-            aria-controls={panelId(id)}
-            tabIndex={view === id ? 0 : -1}
-            className={`${styles['viewTab'] ?? ''} ${view === id ? (styles['viewTabActive'] ?? '') : ''}`}
-            onClick={() => selectView(id)}
-            onKeyDown={onTabKeyDown}
-            data-testid={`story-view-${id}`}
-          >
-            {t(VIEW_LABEL_KEYS[id])}
-          </button>
-        ))}
-      </div>
-
-      <div
-        role="tabpanel"
-        id={panelId('story')}
-        aria-labelledby={tabId('story')}
-        hidden={view !== 'story'}
-        className={styles['storyView']}
-        data-testid="story-view-panel"
-      >
-        {loading && (
-          <section
-            className={styles['storyMessage']}
-            aria-label={t('story.views.story')}
-            aria-busy="true"
-            data-testid="story-loading"
-          >
-            <p>{t('story.loading')}</p>
-          </section>
-        )}
-        {linkedStatus === 'error' && (
-          <p className={styles['storyMessage']} data-testid="story-message">
-            {t('story.unavailable')}
-          </p>
-        )}
-        {linkedData && hasLinkedStory(linkedData) && (
-          <AtThisTime key={entityId} items={linkedData.items} />
-        )}
-        {linkedStatus === 'ready' && !hasLinkedStory(linkedData) && (
-          <p className={styles['storyMessage']} data-testid="story-message">
-            {t('story.nothingLinked', { name: entry.name })}
-          </p>
-        )}
-      </div>
-
-      <div
-        role="tabpanel"
-        id={panelId('article')}
-        aria-labelledby={tabId('article')}
-        hidden={view !== 'article'}
-        className={styles['articleView']}
-        data-testid="article-view-panel"
-      >
-        {showArticle && (
-          <>
-            {details}
-            <section
-              className={styles['articleSection']}
-              data-testid="article-section"
-              aria-label={t('drawer.wikiArticleFor', { name: entry.name })}
+        <div
+          role="tablist"
+          aria-label={t('story.views.label', { name: entry.name })}
+          className={styles['viewList']}
+          data-testid="story-views"
+        >
+          {VIEWS.map((id) => (
+            <button
+              key={id}
+              ref={(node) => {
+                tabRefs.current[id] = node;
+              }}
+              type="button"
+              role="tab"
+              id={tabId(id)}
+              aria-selected={view === id}
+              aria-controls={panelId(id)}
+              tabIndex={view === id ? 0 : -1}
+              className={`${styles['viewTab'] ?? ''} ${view === id ? (styles['viewTabActive'] ?? '') : ''}`}
+              onClick={() => selectView(id)}
+              onKeyDown={onTabKeyDown}
+              data-testid={`story-view-${id}`}
             >
-              <ArticleIframe
-                url={wikiUrl}
-                title={t('drawer.wikiArticleFor', { name: entry.name })}
-              />
+              {t(VIEW_LABEL_KEYS[id])}
+            </button>
+          ))}
+        </div>
+
+        <div
+          role="tabpanel"
+          id={panelId('story')}
+          aria-labelledby={tabId('story')}
+          hidden={view !== 'story'}
+          className={styles['storyView']}
+          data-testid="story-view-panel"
+        >
+          {loading && (
+            <section
+              className={styles['storyMessage']}
+              aria-label={t('story.views.story')}
+              aria-busy="true"
+              data-testid="story-loading"
+            >
+              <p>{t('story.loading')}</p>
             </section>
-          </>
-        )}
+          )}
+          {linkedStatus === 'error' && (
+            <p className={styles['storyMessage']} data-testid="story-message">
+              {t('story.unavailable')}
+            </p>
+          )}
+          {linkedData && hasLinkedStory(linkedData) && (
+            <AtThisTime key={entityId} items={linkedData.items} />
+          )}
+          {linkedData && (linkedData.pictures.length > 0 || linkedData.videos.length > 0) && (
+            <StoryPictures
+              key={`pictures-${entityId}`}
+              pictures={linkedData.pictures}
+              videos={linkedData.videos}
+              overlayHost={overlayHost}
+              onOverlayChange={setOverlayOpen}
+            />
+          )}
+          {linkedStatus === 'ready' && !hasLinkedStory(linkedData) && (
+            <p className={styles['storyMessage']} data-testid="story-message">
+              {t('story.nothingLinked', { name: entry.name })}
+            </p>
+          )}
+        </div>
+
+        <div
+          role="tabpanel"
+          id={panelId('article')}
+          aria-labelledby={tabId('article')}
+          hidden={view !== 'article'}
+          className={styles['articleView']}
+          data-testid="article-view-panel"
+        >
+          {showArticle && (
+            <>
+              {details}
+              <section
+                className={styles['articleSection']}
+                data-testid="article-section"
+                aria-label={t('drawer.wikiArticleFor', { name: entry.name })}
+              >
+                <ArticleIframe
+                  url={wikiUrl}
+                  title={t('drawer.wikiArticleFor', { name: entry.name })}
+                />
+              </section>
+            </>
+          )}
+        </div>
       </div>
+
+      <div ref={setOverlayHost} data-testid="story-overlay-host" />
     </div>
   );
 }

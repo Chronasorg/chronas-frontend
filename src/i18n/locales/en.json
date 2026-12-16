@@ -374,6 +374,31 @@
       "label": "Views of {{name}}",
       "story": "Story",
       "article": "Article"
+    },
+    "pictures": {
+      "title": "Pictures of this time",
+      "all": "All {{number}}",
+      "empty": "No pictures to show.",
+      "gallery": "Pictures",
+      "back": "Back",
+      "filter": "Kind of picture",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Show more ({{number}} left)",
+      "video": "Video",
+      "close": "Close the picture",
+      "showOnMap": "Show on the map",
+      "article": "Article",
+      "youtube": "Watch on YouTube",
+      "kinds": {
+        "all": "All",
+        "people": "People",
+        "battles": "Battles",
+        "artefacts": "Artefacts",
+        "cities": "Cities",
+        "sources": "Sources",
+        "videos": "Videos",
+        "misc": "Other"
+      }
     }
   }
 }

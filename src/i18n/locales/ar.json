@@ -374,6 +374,31 @@
       "label": "طرق عرض {{name}}",
       "story": "القصة",
       "article": "المقالة"
+    },
+    "pictures": {
+      "title": "صور هذا الوقت",
+      "all": "الكل ({{number}})",
+      "empty": "لا توجد صور لعرضها.",
+      "gallery": "الصور",
+      "back": "رجوع",
+      "filter": "نوع الصورة",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "عرض المزيد (المتبقي {{number}})",
+      "video": "فيديو",
+      "close": "إغلاق الصورة",
+      "showOnMap": "عرض على الخريطة",
+      "article": "المقالة",
+      "youtube": "المشاهدة على YouTube",
+      "kinds": {
+        "all": "الكل",
+        "people": "أشخاص",
+        "battles": "معارك",
+        "artefacts": "قطع أثرية",
+        "cities": "مدن",
+        "sources": "مصادر",
+        "videos": "فيديوهات",
+        "misc": "أخرى"
+      }
     }
   }
 }

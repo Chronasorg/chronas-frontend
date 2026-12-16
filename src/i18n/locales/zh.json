@@ -374,6 +374,31 @@
       "label": "{{name}}的视图",
       "story": "故事",
       "article": "文章"
+    },
+    "pictures": {
+      "title": "这一时期的图片",
+      "all": "全部（{{number}}）",
+      "empty": "没有可显示的图片。",
+      "gallery": "图片",
+      "back": "返回",
+      "filter": "图片类型",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "显示更多（还有 {{number}} 个）",
+      "video": "视频",
+      "close": "关闭图片",
+      "showOnMap": "在地图上显示",
+      "article": "文章",
+      "youtube": "在 YouTube 上观看",
+      "kinds": {
+        "all": "全部",
+        "people": "人物",
+        "battles": "战役",
+        "artefacts": "文物",
+        "cities": "城市",
+        "sources": "史料",
+        "videos": "视频",
+        "misc": "其他"
+      }
     }
   }
 }

@@ -374,6 +374,31 @@
       "label": "{{name}} के दृश्य",
       "story": "कहानी",
       "article": "लेख"
+    },
+    "pictures": {
+      "title": "इस समय के चित्र",
+      "all": "सभी {{number}}",
+      "empty": "दिखाने के लिए कोई चित्र नहीं।",
+      "gallery": "चित्र",
+      "back": "वापस",
+      "filter": "चित्र का प्रकार",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "और दिखाएँ ({{number}} शेष)",
+      "video": "वीडियो",
+      "close": "चित्र बंद करें",
+      "showOnMap": "मानचित्र पर दिखाएँ",
+      "article": "लेख",
+      "youtube": "YouTube पर देखें",
+      "kinds": {
+        "all": "सभी",
+        "people": "व्यक्ति",
+        "battles": "युद्ध",
+        "artefacts": "कलाकृतियाँ",
+        "cities": "शहर",
+        "sources": "स्रोत",
+        "videos": "वीडियो",
+        "misc": "अन्य"
+      }
     }
   }
 }

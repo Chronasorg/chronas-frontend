@@ -374,6 +374,31 @@
       "label": "Ansichten zu {{name}}",
       "story": "Geschichte",
       "article": "Artikel"
+    },
+    "pictures": {
+      "title": "Bilder dieser Zeit",
+      "all": "Alle {{number}}",
+      "empty": "Keine Bilder vorhanden.",
+      "gallery": "Bilder",
+      "back": "Zurück",
+      "filter": "Art des Bildes",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Mehr zeigen (noch {{number}})",
+      "video": "Video",
+      "close": "Bild schließen",
+      "showOnMap": "Auf der Karte zeigen",
+      "article": "Artikel",
+      "youtube": "Auf YouTube ansehen",
+      "kinds": {
+        "all": "Alle",
+        "people": "Personen",
+        "battles": "Schlachten",
+        "artefacts": "Artefakte",
+        "cities": "Städte",
+        "sources": "Quellen",
+        "videos": "Videos",
+        "misc": "Sonstiges"
+      }
     }
   }
 }
