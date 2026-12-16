@@ -259,7 +259,8 @@
   min-height: 0;
 }
 
-/* Only carries the inertness of the story behind a picture overlay (RulerStory) */
+/* Carries the inertness of the story behind a picture overlay (RulerStory); the
+ * scroll area of the story on short phone screens (see below) */
 .storyBody {
   display: contents;
 }
@@ -325,6 +326,41 @@
 .storyView[hidden],
 .articleView[hidden] {
   display: none;
+}
+
+/*
+ * Short phone screens (a phone held sideways, e.g. 667x375): the half-open
+ * sheet (62% of the screen) has no room for the story header and the views'
+ * tabs below the drawer title and the province tabs, and the containers clip.
+ * There the header, the views' tabs and the view scroll together in
+ * .storyBody instead of the view alone. The Article view keeps the height of
+ * that scroll area (100cqh), so the article fills it once the header is
+ * scrolled away. The overlay host is outside .storyBody, so the gallery and
+ * the picture view still cover the story wherever it is scrolled. The width
+ * is the one of useIsMobile; from a height of 540px the half-open sheet shows
+ * the whole header, the tabs and the start of the story (story-phone.spec.ts
+ * checks 360x540 and 667x375).
+ */
+@media (max-width: 767px) and (max-height: 539px) {
+  .storyBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    container-type: size;
+  }
+
+  .storyView {
+    flex: none;
+    overflow: visible;
+  }
+
+  .articleView {
+    flex: none;
+    height: 100cqh;
+  }
 }
 
 /* "At this time" and the pictures; hidden outside the ruler's lifetime (RulerStory) */

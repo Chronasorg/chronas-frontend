@@ -379,12 +379,29 @@
 /*
  * Phones (the width of useIsMobile): the gallery and the picture view fill the
  * width of the bottom sheet, with less padding and touch-sized controls (44px
- * for Back, the close button and the actions). Both stay inside the sheet,
- * which covers the timeline while it is open.
+ * for "All pictures", Back, the filter chips, "Show more", the close button
+ * and the actions). Both stay inside the sheet, which covers the timeline
+ * while it is open.
  */
 @media (max-width: 767px) {
+  /* Less padding above: the 44px "All pictures" button makes the row taller */
   .section {
-    padding: 16px 16px 4px;
+    padding: 6px 16px 4px;
+  }
+
+  .headingRow {
+    margin-bottom: 0;
+  }
+
+  .all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0 0 12px;
+  }
+
+  .showMore {
+    min-height: 44px;
   }
 
   .galleryHeader {
@@ -397,11 +414,15 @@
   }
 
   .chips {
-    padding: 10px 16px 4px;
+    gap: 0 16px;
+    padding: 0 16px;
   }
 
+  /* The tap area grows upward; the text stays on its underline */
   .chip {
-    min-height: 32px;
+    display: inline-flex;
+    align-items: flex-end;
+    min-height: 44px;
   }
 
   .grid {

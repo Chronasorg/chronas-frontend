@@ -143,7 +143,9 @@
  * Phones (StoryHeader's `data-compact`, set by useIsMobile at the width of the
  * `max-width: 767px` rules): a lower header, so the province title, the tabs
  * and the whole header with its chart and year line fit in the half-open
- * bottom sheet (62% of the screen) of a 375x667 phone.
+ * bottom sheet (62% of the screen) of a phone from 540px high (375x667,
+ * 360x540). On lower screens (a phone held sideways) the header scrolls with
+ * the story instead (.storyBody in ProvinceDrawerContent.module.css).
  */
 
 .header[data-compact] {

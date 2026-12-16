@@ -41,10 +41,16 @@ async function touchDrag(
 async function box(
   page: Page,
   testId: string
-): Promise<{ top: number; bottom: number; left: number; width: number }> {
+): Promise<{ top: number; bottom: number; left: number; width: number; height: number }> {
   const rect = await page.getByTestId(testId).first().boundingBox();
   if (!rect) throw new Error(`${testId} has no box`);
-  return { top: rect.y, bottom: rect.y + rect.height, left: rect.x, width: rect.width };
+  return {
+    top: rect.y,
+    bottom: rect.y + rect.height,
+    left: rect.x,
+    width: rect.width,
+    height: rect.height,
+  };
 }
 
 async function openStory(page: Page): Promise<void> {
@@ -55,9 +61,11 @@ async function openStory(page: Page): Promise<void> {
   await page.waitForTimeout(600);
 }
 
+// 360x540: the lowest screen that keeps this layout (ProvinceDrawerContent.module.css)
 for (const viewport of [
   { width: 375, height: 667 },
   { width: 390, height: 844 },
+  { width: 360, height: 540 },
 ]) {
   test.describe(`The story on a ${String(viewport.width)}x${String(viewport.height)} phone`, () => {
     test.use({ viewport, hasTouch: true, isMobile: true });
@@ -68,8 +76,10 @@ for (const viewport of [
       await openStory(page);
       const sheet = await box(page, 'right-drawer');
       const title = await box(page, 'right-drawer-title');
+      const provinceTabs = await box(page, 'province-tabs');
       const header = await box(page, 'story-header');
       const caption = await box(page, 'story-caption');
+      const views = await box(page, 'story-views');
 
       await expect(page.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
         'aria-expanded',
@@ -78,15 +88,75 @@ for (const viewport of [
       await expect(page.getByTestId('story-header')).toHaveAttribute('data-compact', 'true');
       expect(sheet.top).toBeGreaterThan(viewport.height * 0.3);
       expect(title.top).toBeGreaterThanOrEqual(sheet.top);
-      expect(header.top).toBeGreaterThan(title.bottom);
+      await expect(page.getByTestId('province-tabs')).toBeVisible();
+      await expect(page.getByTestId('story-views')).toBeVisible();
+      expect(provinceTabs.top).toBeGreaterThanOrEqual(title.bottom);
+      expect(header.top).toBeGreaterThanOrEqual(provinceTabs.bottom);
       expect(caption.bottom).toBeLessThanOrEqual(header.bottom);
-      expect(header.bottom).toBeLessThanOrEqual(viewport.height);
+      expect(views.top).toBeGreaterThanOrEqual(header.bottom);
+      expect(views.bottom).toBeLessThanOrEqual(sheet.bottom);
+      expect(sheet.bottom).toBeLessThanOrEqual(viewport.height);
       // The timeline hides behind the open sheet and takes no taps
       await expect(page.getByTestId('timeline')).toHaveAttribute('inert', '');
       await shot(page, `${String(viewport.width)}-half`);
     });
   });
 }
+
+test.describe('The story on a phone held sideways (667x375)', () => {
+  test.use({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
+
+  test('the header, the tabs and the view scroll together; nothing is clipped', async ({
+    page,
+  }) => {
+    await openStory(page);
+    const body = page.getByTestId('story-body');
+    const sheet = await box(page, 'right-drawer');
+    const title = await box(page, 'right-drawer-title');
+    const provinceTabs = await box(page, 'province-tabs');
+    await expect(page.getByTestId('story-header')).toHaveAttribute('data-compact', 'true');
+    expect(title.top).toBeGreaterThanOrEqual(sheet.top);
+    expect(provinceTabs.bottom).toBeLessThanOrEqual(sheet.bottom);
+    expect(await body.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+    expect(await body.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await shot(page, '667-half');
+
+    // Every part of the header and the views' tabs can be scrolled into the sheet
+    const area = await box(page, 'story-body');
+    for (const id of ['story-chart', 'story-caption', 'story-views']) {
+      await page.getByTestId(id).first().scrollIntoViewIfNeeded();
+      const part = await box(page, id);
+      expect(part.top, id).toBeGreaterThanOrEqual(area.top - 1);
+      expect(part.bottom, id).toBeLessThanOrEqual(area.bottom + 1);
+    }
+
+    // Expanded, the whole header and the tabs show at the top
+    await page.getByTestId('right-drawer-sheet-handle').click();
+    await expect(page.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    await page.waitForTimeout(400);
+    await body.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    const expanded = await box(page, 'story-body');
+    const header = await box(page, 'story-header');
+    const views = await box(page, 'story-views');
+    expect(header.top).toBeGreaterThanOrEqual(expanded.top);
+    expect(views.top).toBeGreaterThanOrEqual(header.bottom);
+    expect(views.bottom).toBeLessThanOrEqual(expanded.bottom);
+    await shot(page, '667-expanded');
+
+    // The article fills the scroll area once the header is scrolled away
+    await page.getByTestId('story-view-article').click();
+    const article = await box(page, 'article-view-panel');
+    expect(article.height).toBeCloseTo(expanded.height, 0);
+    await page.getByTestId('article-view-panel').scrollIntoViewIfNeeded();
+    const scrolled = await box(page, 'article-view-panel');
+    expect(scrolled.top).toBeCloseTo(expanded.top, 0);
+  });
+});
 
 test.describe('The story on a phone: touch', () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
@@ -144,7 +214,16 @@ test.describe('The story on a phone: touch', () => {
     );
     const all = page.getByTestId('story-pictures-all');
     await all.scrollIntoViewIfNeeded();
+    // Touch-sized: "All pictures", Back and the filter chips
+    expect((await box(page, 'story-pictures-all')).height).toBeGreaterThanOrEqual(44);
     await all.click();
+    expect((await box(page, 'gallery-back')).height).toBeGreaterThanOrEqual(44);
+    const chips = page.locator('[data-testid^="gallery-kind-"]');
+    expect(await chips.count()).toBeGreaterThan(0);
+    for (const chip of await chips.all()) {
+      const rect = await chip.boundingBox();
+      expect(rect?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
     const sheet = await box(page, 'right-drawer');
     const gallery = await box(page, 'story-gallery');
     expect(gallery.left).toBeCloseTo(sheet.left, 0);

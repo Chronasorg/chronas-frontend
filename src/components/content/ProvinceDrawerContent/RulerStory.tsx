@@ -231,8 +231,9 @@ export function RulerStory({
 
   return (
     <div className={styles['story']} style={accentStyle} data-testid="ruler-story">
-      {/* display: contents; only makes the story inert while a picture overlay covers it */}
-      <div className={styles['storyBody']} inert={overlayOpen}>
+      {/* Makes the story inert while a picture overlay covers it; display: contents,
+          except on short phone screens, where it scrolls (ProvinceDrawerContent.module.css) */}
+      <div className={styles['storyBody']} inert={overlayOpen} data-testid="story-body">
         <StoryHeader entity={entry} influence={points} />
 
         <div
