@@ -29,20 +29,23 @@ export function provincesAt(points: readonly InfluencePoint[], year: number): nu
   return provinces;
 }
 
-/** The first year an entity had provinces and the year of its last point. */
+/** The years of an entity's chart: its first and its last point. */
 export interface Lifetime {
   first: number;
   last: number;
 }
 
 /**
- * The lifetime of an entity, or null when no point has provinces or none
- * comes after the first that has. `points` are sorted by year.
+ * The lifetime of an entity, the years its chart spans: from its first point
+ * (the API's points begin with the founding year, often at 0 provinces, as
+ * Byzantium's 395) to its last. Null where `buildChart` draws nothing: fewer
+ * than two years, or no point with provinces. `points` are sorted by year.
  */
 export function lifetimeOf(points: readonly InfluencePoint[]): Lifetime | null {
-  const first = points.find((point) => point.provinces > 0);
+  const first = points[0];
   const last = points[points.length - 1];
   if (!first || !last || last.year <= first.year) return null;
+  if (!points.some((point) => point.provinces > 0)) return null;
   return { first: first.year, last: last.year };
 }
 

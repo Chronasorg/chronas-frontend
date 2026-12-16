@@ -2,26 +2,20 @@
  * StoryHeader (issue #17): the entity's map colour as background, the app font,
  * a serif only for year digits (as in docs/mockups/empire-story.html).
  *
- * `--story-color` is set inline (a colour isSafeColor accepted). `--story-ink`
- * is the text colour as an RGB triplet, light or dark by contrast, so the
- * chart's line and area use the same colour at other opacities.
+ * Set inline as RGB triplets: `--story-surface`, the entity's colour drawn over
+ * white (opaque, so a translucent colour looks the same in every theme), and
+ * `--story-ink`, the text colour chosen by contrast to it, which the chart's
+ * line and area use at other opacities. The `--story-*-alpha` opacities of
+ * the secondary texts keep them at 4.5:1 or more.
  */
 
 .header {
   --story-digits: 'Fraunces', Georgia, serif;
 
-  background-color: var(--story-color);
+  background-color: rgb(var(--story-surface));
   color: rgb(var(--story-ink));
   padding: 14px 20px 12px;
   font-family: var(--font-family-base);
-}
-
-.lightText {
-  --story-ink: 255 255 255;
-}
-
-.darkText {
-  --story-ink: 33 33 33;
 }
 
 /* Flag, name and lifetime */
@@ -54,7 +48,15 @@
 .lifetime {
   flex: none;
   font-size: 13px;
-  color: rgb(var(--story-ink) / 0.75);
+  color: rgb(var(--story-ink) / var(--story-lifetime-alpha, 1));
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 
 .digits {
@@ -107,7 +109,7 @@
   margin: -6px 0 0 -6px;
   border-radius: 50%;
   background-color: rgb(var(--story-ink));
-  box-shadow: 0 0 0 3px var(--story-color);
+  box-shadow: 0 0 0 3px rgb(var(--story-surface));
   pointer-events: none;
 }
 
@@ -118,7 +120,7 @@
   font-family: var(--story-digits);
   font-size: 11px;
   font-variant-numeric: lining-nums tabular-nums;
-  color: rgb(var(--story-ink) / 0.65);
+  color: rgb(var(--story-ink) / var(--story-ends-alpha, 1));
 }
 
 /* The selected year and its provinces */
@@ -138,5 +140,5 @@
 .separator,
 .provinces {
   font-size: 13px;
-  color: rgb(var(--story-ink) / 0.85);
+  color: rgb(var(--story-ink) / var(--story-caption-alpha, 1));
 }

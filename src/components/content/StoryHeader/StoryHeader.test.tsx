@@ -9,6 +9,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { InfluencePoint } from '@/api/types';
 import i18n from '@/i18n/i18n';
 import { useTimelineStore } from '@/stores/timelineStore';
+import { rgbTriplet, textInkFor } from '@/utils/colorContrast';
 import { FALLBACK_STORY_COLOR, StoryHeader } from './StoryHeader';
 import {
   CHART_HEIGHT,
@@ -31,6 +32,15 @@ const BYZANTIUM: InfluencePoint[] = [
   { year: 1453, provinces: 0 },
 ];
 
+/** The shape of the API's Byzantine points: the founding year at 0 provinces, the end at 0. */
+const BYZANTIUM_API: InfluencePoint[] = [
+  { year: 395, provinces: 0 },
+  { year: 396, provinces: 89 },
+  { year: 409, provinces: 91 },
+  { year: 1453, provinces: 3 },
+  { year: 1454, provinces: 0 },
+];
+
 const ENTITY = { name: 'Byzantine Empire', color: 'rgba(146,19,66,1)', icon: FLAG };
 
 function renderHeader(
@@ -43,13 +53,20 @@ function year(): number {
   return useTimelineStore.getState().selectedYear;
 }
 
-const { setYear: originalSetYear } = useTimelineStore.getState();
+const { setYear: originalSetYear, autoplayConfig: originalAutoplayConfig } =
+  useTimelineStore.getState();
 
 beforeEach(() => {
-  useTimelineStore.setState({ selectedYear: 1000, setYear: originalSetYear });
+  useTimelineStore.setState({
+    selectedYear: 1000,
+    setYear: originalSetYear,
+    autoplayConfig: { ...originalAutoplayConfig },
+  });
 });
 
 afterEach(() => {
+  useTimelineStore.getState().stopAutoplay();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -63,16 +80,18 @@ describe('StoryHeader.utils', () => {
     expect(provincesAt([], 1000)).toBe(0);
   });
 
-  it('lifetimeOf starts at the first point with provinces and ends at the last point', () => {
+  it('lifetimeOf spans the years of the chart, from the first to the last point', () => {
     expect(lifetimeOf(BYZANTIUM)).toEqual({ first: 330, last: 1453 });
+    expect(lifetimeOf(BYZANTIUM_API)).toEqual({ first: 395, last: 1454 });
+    const chart = buildChart(BYZANTIUM_API);
+    expect(chart && { first: chart.start, last: chart.end }).toEqual(lifetimeOf(BYZANTIUM_API));
+    expect(lifetimeOf([{ year: 100, provinces: 0 }])).toBeNull();
     expect(
       lifetimeOf([
         { year: 100, provinces: 0 },
-        { year: 150, provinces: 3 },
-        { year: 180, provinces: 0 },
+        { year: 150, provinces: 0 },
       ])
-    ).toEqual({ first: 150, last: 180 });
-    expect(lifetimeOf([{ year: 100, provinces: 0 }])).toBeNull();
+    ).toBeNull();
     expect(lifetimeOf([{ year: 100, provinces: 4 }])).toBeNull();
     expect(lifetimeOf([])).toBeNull();
   });
@@ -251,6 +270,51 @@ describe('StoryHeader', () => {
       expect(year()).toBe(1453);
     });
 
+    it.each([
+      ['an arrow key', (slider: HTMLElement) => fireEvent.keyDown(slider, { key: 'ArrowRight' })],
+      [
+        'the pointer',
+        (slider: HTMLElement) => fireEvent.pointerDown(slider, { button: 0, pointerId: 1 }),
+      ],
+    ])('stops a running autoplay when the year is picked with %s', (_label, pick) => {
+      vi.useFakeTimers();
+      useTimelineStore.getState().setAutoplayConfig({
+        startYear: 900,
+        endYear: 1400,
+        stepSize: 10,
+        delay: 1000,
+        repeat: false,
+      });
+      useTimelineStore.getState().startAutoplay();
+      expect(useTimelineStore.getState().isAutoplayActive).toBe(true);
+      renderHeader();
+      const slider = screen.getByRole('slider');
+      vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue({
+        left: 0,
+        width: 0,
+        top: 0,
+        height: CHART_HEIGHT,
+        right: 0,
+        bottom: CHART_HEIGHT,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      pick(slider);
+      expect(useTimelineStore.getState().isAutoplayActive).toBe(false);
+      const picked = year();
+      vi.advanceTimersByTime(5000);
+      expect(year()).toBe(picked);
+    });
+
+    it('leaves autoplay running for keys it does not use', () => {
+      vi.useFakeTimers();
+      useTimelineStore.getState().startAutoplay();
+      renderHeader();
+      fireEvent.keyDown(screen.getByRole('slider'), { key: 'Tab' });
+      expect(useTimelineStore.getState().isAutoplayActive).toBe(true);
+    });
+
     it('places the marker at the selected year and its provinces', () => {
       renderHeader();
       const knob = screen.getByTestId('story-chart-knob');
@@ -275,29 +339,73 @@ describe('StoryHeader', () => {
   });
 
   describe('text tone by contrast', () => {
+    const cssVar = (name: string): string =>
+      screen.getByTestId('story-header').style.getPropertyValue(name);
+
     it.each([
-      ['rgba(146,19,66,1)', 'light'],
-      ['#000080', 'light'],
-      ['rgb(255, 230, 120)', 'dark'],
-      ['#c8e6c9', 'dark'],
-      ['hsl(60, 100%, 50%)', 'dark'],
-      ['rgba(20, 20, 20, 0.1)', 'dark'],
-    ])('uses %s with %s text', (color, tone) => {
+      ['rgba(146,19,66,1)', 'light', '146 19 66', '255 255 255'],
+      ['#000080', 'light', '0 0 128', '255 255 255'],
+      ['rgb(255, 230, 120)', 'dark', '255 230 120', '33 33 33'],
+      ['#c8e6c9', 'dark', '200 230 201', '33 33 33'],
+      ['hsl(60, 100%, 50%)', 'dark', '255 255 0', '33 33 33'],
+      ['rgba(20, 20, 20, 0.1)', 'dark', '232 232 232', '33 33 33'],
+      // Neither white (4.12:1) nor #212121 (3.91:1) reaches 4.5:1 here
+      ['#7d7d7d', 'dark', '125 125 125', '0 0 0'],
+    ])('uses %s with %s text', (color, tone, surface, ink) => {
       renderHeader({ entity: { ...ENTITY, color } });
-      const header = screen.getByTestId('story-header');
-      expect(header).toHaveAttribute('data-tone', tone);
-      expect(header.style.getPropertyValue('--story-color')).toBe(color);
+      expect(screen.getByTestId('story-header')).toHaveAttribute('data-tone', tone);
+      expect(cssVar('--story-surface')).toBe(surface);
+      expect(cssVar('--story-ink')).toBe(ink);
     });
+
+    it('fades the secondary texts only as far as they keep 4.5:1', () => {
+      // White at 65 % on #921342 would be about 4.4:1
+      renderHeader();
+      const ends = Number(cssVar('--story-ends-alpha'));
+      expect(ends).toBeGreaterThan(0.65);
+      expect(ends).toBeLessThan(0.75);
+      expect(cssVar('--story-lifetime-alpha')).toBe('0.75');
+      expect(cssVar('--story-caption-alpha')).toBe('0.85');
+    });
+
+    it.each(['light', 'dark', 'luther'])(
+      'draws a translucent colour over white in the %s theme',
+      (theme) => {
+        document.documentElement.setAttribute('data-theme', theme);
+        try {
+          renderHeader({ entity: { ...ENTITY, color: 'rgba(20, 20, 20, 0.1)' } });
+          expect(screen.getByTestId('story-header')).toHaveAttribute('data-tone', 'dark');
+          expect(cssVar('--story-surface')).toBe('232 232 232');
+        } finally {
+          document.documentElement.removeAttribute('data-theme');
+        }
+      }
+    );
 
     it.each(['red', 'url(x)', 'rgb(300, 0, 0)', '', 'expression(alert(1))'])(
       'falls back to the neutral colour for %j',
       (color) => {
         renderHeader({ entity: { ...ENTITY, color } });
-        const header = screen.getByTestId('story-header');
-        expect(header.style.getPropertyValue('--story-color')).toBe(FALLBACK_STORY_COLOR);
-        expect(header).toHaveAttribute('data-tone', 'light');
+        const fallback = textInkFor(FALLBACK_STORY_COLOR);
+        expect(fallback?.tone).toBe('light');
+        expect(cssVar('--story-surface')).toBe(fallback && rgbTriplet(fallback.surface));
+        expect(cssVar('--story-ink')).toBe('255 255 255');
+        expect(screen.getByTestId('story-header')).toHaveAttribute('data-tone', 'light');
       }
     );
+  });
+
+  describe('lifetime and actions', () => {
+    it('shows the years of the chart as the lifetime, also when the first point has 0 provinces', () => {
+      renderHeader({ influence: BYZANTIUM_API });
+      expect(screen.getByTestId('story-lifetime')).toHaveTextContent('395 to 1454');
+      expect(screen.getByRole('slider')).toHaveAttribute('aria-valuemin', '395');
+    });
+
+    it('shows the actions in the name row', () => {
+      renderHeader({ actions: <button type="button">Close</button> });
+      expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    });
   });
 
   describe('without provinces per year', () => {

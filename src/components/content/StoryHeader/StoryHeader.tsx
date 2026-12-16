@@ -5,7 +5,13 @@
  * colour, its provinces over time as a chart, and the selected year with the
  * provinces it had then. The chart is a slider of the app's year: dragging it
  * or its arrow keys (5 years, 50 with Shift; Home and End) set the year
- * through the timeline store.
+ * through the timeline store and stop a running autoplay.
+ *
+ * The header is drawn in the entity's colour over white, the same in every
+ * theme, with text that reaches 4.5:1 on it (`textInkFor`); secondary text is
+ * faded only as far as it still does (`legibleAlpha`). `actions` go at the end
+ * of the name row: the drawer puts its close button there, so the story header
+ * replaces the drawer's own header rather than sitting below it.
  *
  * Without provinces per year (none loaded, or none the chart can draw) the
  * header shows the flag, the name and the year only.
@@ -16,7 +22,13 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { InfluencePoint, MetadataEntry } from '@/api/types';
 import { useTimelineStore } from '@/stores/timelineStore';
-import { textToneFor } from '@/utils/colorContrast';
+import {
+  LIGHT_TEXT,
+  legibleAlpha,
+  rgbTriplet,
+  textInkFor,
+  type TextInk,
+} from '@/utils/colorContrast';
 import { wikimediaSources } from '@/utils/wikimediaImage';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import styles from './StoryHeader.module.css';
@@ -35,6 +47,11 @@ import {
 /** The header colour when the entity's colour is missing or not a safe colour. */
 export const FALLBACK_STORY_COLOR = '#455a64';
 
+/** The opacities of the secondary texts in the mockup, raised where they would be below 4.5:1. */
+const LIFETIME_ALPHA = 0.75;
+const ENDS_ALPHA = 0.65;
+const CAPTION_ALPHA = 0.85;
+
 /** The width the flag is shown at, in CSS pixels (26), at twice the density. */
 const FLAG_WIDTH = 52;
 
@@ -43,6 +60,8 @@ export interface StoryHeaderProps {
   entity: Pick<MetadataEntry, 'name' | 'color' | 'icon'>;
   /** Its provinces per year, sorted by year; null or empty while there are none. */
   influence: readonly InfluencePoint[] | null;
+  /** Buttons at the end of the name row (the drawer's close button). */
+  actions?: React.ReactNode;
 }
 
 /** The entity's flag: each address of `wikimediaSources()` in turn, hidden when none loads. */
@@ -90,6 +109,7 @@ interface StoryChartProps {
 function StoryChart({ chart, points, name, year }: StoryChartProps): React.ReactElement {
   const { t } = useTranslation();
   const setYear = useTimelineStore((s) => s.setYear);
+  const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
   const provincesText = useProvincesText();
   const dragging = useRef(false);
 
@@ -106,6 +126,8 @@ function StoryChart({ chart, points, name, year }: StoryChartProps): React.React
 
   const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
     if (event.button !== 0) return;
+    // A year the visitor picks ends autoplay, which would otherwise move on from it
+    stopAutoplay();
     dragging.current = true;
     // jsdom has no pointer capture
     if ('setPointerCapture' in event.currentTarget) {
@@ -144,6 +166,7 @@ function StoryChart({ chart, points, name, year }: StoryChartProps): React.React
         return;
     }
     event.preventDefault();
+    stopAutoplay();
     setYear(clampToChart(chart, next));
   };
 
@@ -193,7 +216,19 @@ function StoryChart({ chart, points, name, year }: StoryChartProps): React.React
 /**
  * The story header of an entity.
  */
-export function StoryHeader({ entity, influence }: StoryHeaderProps): React.ReactElement {
+/** The colours of FALLBACK_STORY_COLOR (#455a64): white text. */
+const FALLBACK_INK: TextInk = {
+  tone: 'light',
+  ink: LIGHT_TEXT,
+  surface: { r: 0x45, g: 0x5a, b: 0x64, a: 1 },
+};
+
+/** The colours of the header: the entity's colour, or the fallback colour for an unsafe one. */
+function headerInk(color: string): TextInk {
+  return textInkFor(color) ?? FALLBACK_INK;
+}
+
+export function StoryHeader({ entity, influence, actions }: StoryHeaderProps): React.ReactElement {
   const { t } = useTranslation();
   const year = useTimelineStore((s) => s.selectedYear);
   const provincesText = useProvincesText();
@@ -202,17 +237,26 @@ export function StoryHeader({ entity, influence }: StoryHeaderProps): React.Reac
   const chart = useMemo(() => buildChart(points), [points]);
   const lifetime = useMemo(() => lifetimeOf(points), [points]);
 
-  const tone = textToneFor(entity.color);
-  const color = tone ? entity.color : FALLBACK_STORY_COLOR;
-  const shownTone = tone ?? textToneFor(FALLBACK_STORY_COLOR) ?? 'light';
+  const colors = useMemo(() => {
+    const { tone, ink, surface } = headerInk(entity.color);
+    const alpha = (wanted: number): string => String(legibleAlpha(ink, surface, wanted));
+    return {
+      tone,
+      style: {
+        '--story-surface': rgbTriplet(surface),
+        '--story-ink': rgbTriplet(ink),
+        '--story-lifetime-alpha': alpha(LIFETIME_ALPHA),
+        '--story-ends-alpha': alpha(ENDS_ALPHA),
+        '--story-caption-alpha': alpha(CAPTION_ALPHA),
+      } as React.CSSProperties,
+    };
+  }, [entity.color]);
 
   return (
     <header
-      className={[styles['header'], shownTone === 'dark' ? styles['darkText'] : styles['lightText']]
-        .filter(Boolean)
-        .join(' ')}
-      style={{ '--story-color': color } as React.CSSProperties}
-      data-tone={shownTone}
+      className={styles['header']}
+      style={colors.style}
+      data-tone={colors.tone}
       data-testid="story-header"
     >
       <div className={styles['who']}>
@@ -231,6 +275,7 @@ export function StoryHeader({ entity, influence }: StoryHeaderProps): React.Reac
             />
           </span>
         )}
+        {actions && <div className={styles['actions']}>{actions}</div>}
       </div>
 
       {chart && <StoryChart chart={chart} points={points} name={entity.name} year={year} />}
