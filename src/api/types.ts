@@ -241,9 +241,10 @@ export interface InfluencePoint {
 
 /**
  * The kind of a linked person or event. The API's codes are normalized:
- * `p` people, `r` religious, `s` scholars, `a` artists, `m` military,
- * `e` explorers, `b` battles, `si` sieges, `ew` wars, `ei` events,
- * `ps` sources.
+ * `p` and `wp` people, `r` religious, `s` scholars, `a` artists, `m` military,
+ * `e` explorers, `b` and `wb` battles, `si` sieges, `ew` wars, `ei` events,
+ * `ps` sources. `wp` and `wb` are the markers of the Wikidata import, which
+ * the map's default request does not load.
  */
 export type LinkedItemKind =
   | 'people'
@@ -264,21 +265,26 @@ export type LinkedItemKind =
  */
 export type LinkedPictureKind = 'people' | 'battles' | 'artefacts' | 'cities' | 'misc' | 'sources';
 
-/** Names of a linked record per language code (`de`, `fr`), without a prototype. */
+/**
+ * Names of a linked record per language code of the app (`de`, `fr`), without
+ * a prototype (`ln` of getLinked).
+ */
 export type LocalizedNames = Record<string, string>;
 
 /** What every linked record of a story has. */
 export interface LinkedRecordBase {
   /** The name as it is written (a URL-encoded name is decoded). */
   name: string;
-  /** Names in other languages, when the API sends them. */
-  names?: LocalizedNames;
+  /** Names in the app's languages (`ln`), when the API sends them. */
+  ln?: LocalizedNames;
   /** The Wikipedia article title (`w`). */
   wiki?: string;
   /** Longitude and latitude, when the record has a place on the map. */
   coordinates?: [number, number];
-  /** Where the record came from, e.g. `wikidata`, when the API sends it. */
-  source?: string;
+  /** The Wikidata id (`wd`, `Q12345`), when the API sends it. */
+  wd?: string;
+  /** `wikidata` for a record of the Wikidata import (`origin`); absent otherwise. */
+  origin?: 'wikidata';
 }
 
 /**
@@ -289,11 +295,16 @@ export interface LinkedRecordBase {
 export interface LinkedItem extends LinkedRecordBase {
   kind: LinkedItemKind;
   year: number;
-  /** The year of death of a person, when the API sends it. */
-  death?: number;
+  /** The year of death of a person (`end`), when the API sends it. */
+  end?: number;
   content?: 'marker' | 'metadata';
   /** The id of a metadata entry (`e_Vandalic_War`). */
   id?: string;
+  /**
+   * The picture of a marker (`img`), checked and normalized as
+   * LinkedPicture.image; the same picture is also in `pictures`.
+   */
+  image?: string;
 }
 
 /** A picture on Wikimedia linked to an entity (`media` of getLinked). */

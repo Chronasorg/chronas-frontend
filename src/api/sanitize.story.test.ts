@@ -12,9 +12,11 @@ import {
   sanitizeLinkedItems,
   youtubeVideoId,
 } from './sanitize';
+import { SUPPORTED_LANGUAGES } from '../i18n/i18n';
 
 const PICTURE = 'https://upload.wikimedia.org/wikipedia/commons/5/50/San_Bonifacio_IV_papa1.gif';
 const PICTURE_2 = 'https://upload.wikimedia.org/wikipedia/commons/2/27/Anatolios.jpg';
+const PICTURE_3 = 'https://upload.wikimedia.org/wikipedia/commons/f/f9/Justin_II.jpg';
 
 function feature(properties: Record<string, unknown>, coordinates?: unknown): unknown {
   return {
@@ -229,12 +231,14 @@ describe('sanitizeLinkedItems', () => {
     it('normalizes every kind code', () => {
       const codes = {
         p: 'people',
+        wp: 'people',
         r: 'religious',
         s: 'scholars',
         a: 'artists',
         m: 'military',
         e: 'explorers',
         b: 'battles',
+        wb: 'battles',
         si: 'sieges',
         ew: 'wars',
         ei: 'events',
@@ -295,50 +299,197 @@ describe('sanitizeLinkedItems', () => {
           person({ y: 1e9 }),
           person({ y: -1e9 }),
           person({ y: STORY_YEAR_LIMIT }),
-          person({ y: 565.6, yd: 1e9 }),
+          person({ y: 565.6, end: 1e9 }),
         ],
       })?.items;
       expect(items?.map((item) => item.year)).toEqual([STORY_YEAR_LIMIT, 566]);
-      expect(items?.[1]).not.toHaveProperty('death');
+      expect(items?.[1]).not.toHaveProperty('end');
     });
 
-    it('accepts names per language, a year of death and a source when they are valid', () => {
+    it('accepts names per language, a year of death, a Wikidata id and the origin', () => {
       const [item] =
         sanitizeLinkedItems({
           map: [
             person({
-              names: { de: 'Justin II.', fr: 'Justin%20II', xx1: 'bad', en: '', ja: 5 },
-              yd: 578,
-              source: 'wikidata',
+              t: 'wp',
+              ln: { de: 'Justin II.', fr: 'Justin%20II', xx: 'bad', en: '', ja: 5 },
+              end: 578,
+              wd: 'Q183445',
+              origin: 'wikidata',
             }),
           ],
         })?.items ?? [];
-      expect({ ...item?.names }).toEqual({ de: 'Justin II.', fr: 'Justin II' });
-      expect(item?.death).toBe(578);
-      expect(item?.source).toBe('wikidata');
+      expect({ ...item?.ln }).toEqual({ de: 'Justin II.', fr: 'Justin II' });
+      expect(item?.kind).toBe('people');
+      expect(item?.end).toBe(578);
+      expect(item?.wd).toBe('Q183445');
+      expect(item?.origin).toBe('wikidata');
+    });
+
+    it('does not read the fields of step 3 that the API never sends (names, yd, source)', () => {
+      const [item] =
+        sanitizeLinkedItems({
+          map: [person({ names: { de: 'Justin II.' }, yd: 578, source: 'wikidata' })],
+        })?.items ?? [];
+      expect(item).toBeDefined();
+      for (const field of ['names', 'ln', 'yd', 'end', 'source', 'origin']) {
+        expect(item).not.toHaveProperty(field);
+      }
+    });
+
+    it('accepts a year of death equal to the year and drops one before it', () => {
+      const items = sanitizeLinkedItems({
+        map: [person({ end: 565 }), person({ end: 564 }), person({ end: Infinity })],
+      })?.items;
+      expect(items?.map((item) => item.end)).toEqual([565, undefined, undefined]);
     });
 
     it('leaves out invalid optional future fields', () => {
-      const [item] =
-        sanitizeLinkedItems({
-          map: [person({ names: { xx1: 'bad' }, yd: 500, source: 'not a source!' })],
-        })?.items ?? [];
-      expect(item).toBeDefined();
-      expect(item).not.toHaveProperty('names');
-      expect(item).not.toHaveProperty('death');
-      expect(item).not.toHaveProperty('source');
-      const [other] =
-        sanitizeLinkedItems({ map: [person({ names: 'x', yd: 'x', source: 3 })] })?.items ?? [];
-      expect(other).not.toHaveProperty('names');
-      expect(other).not.toHaveProperty('death');
-      expect(other).not.toHaveProperty('source');
+      const invalid = [
+        { ln: { xx: 'bad' }, end: 500, wd: 'q42', origin: 'Wikidata' },
+        { ln: 'x', end: 'x', wd: 42, origin: 3 },
+        { ln: ['Justin'], end: null, wd: 'Q', origin: 'other' },
+        { ln: null, end: '578', wd: 'Q0', origin: '' },
+        { wd: 'Q42 ' },
+        { wd: `Q${'1'.repeat(13)}` },
+        { wd: 'P31' },
+      ];
+      for (const fields of invalid) {
+        const [item] = sanitizeLinkedItems({ map: [person(fields)] })?.items ?? [];
+        expect(item?.name).toBe('Justin II');
+        for (const field of ['ln', 'end', 'wd', 'origin']) {
+          expect(item).not.toHaveProperty(field);
+        }
+      }
     });
 
     it('keeps names per language in a dictionary without a prototype', () => {
-      const names = JSON.parse('{"__proto__": "x", "de": "Justin II."}') as unknown;
-      const [item] = sanitizeLinkedItems({ map: [person({ names })] })?.items ?? [];
-      expect(Object.getPrototypeOf(item?.names)).toBeNull();
-      expect(Object.keys(item?.names ?? {})).toEqual(['de']);
+      const ln = JSON.parse(
+        '{"__proto__": "x", "constructor": "y", "de": "Justin II."}'
+      ) as unknown;
+      const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
+      expect(Object.getPrototypeOf(item?.ln)).toBeNull();
+      expect(Object.keys(item?.ln ?? {})).toEqual(['de']);
+    });
+
+    it('keeps a name in each of the app languages and drops other codes', () => {
+      const codes = SUPPORTED_LANGUAGES.map((l) => l.code);
+      const ln: Record<string, string> = Object.fromEntries(codes.map((c) => [c, `N ${c}`]));
+      Object.assign(ln, { la: 'Iustinus', 'pt-BR': 'Justino', zh_Hant: 'x', EN: 'Y', ' de': 'z' });
+      const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
+      expect(Object.keys(item?.ln ?? {}).sort()).toEqual([...codes].sort());
+      expect(codes).toHaveLength(18);
+    });
+
+    it('reads only own language codes of ln, not inherited ones', () => {
+      const ln = Object.create({ de: 'Inherited' }) as Record<string, string>;
+      ln['fr'] = 'Justin II';
+      const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
+      expect({ ...item?.ln }).toEqual({ fr: 'Justin II' });
+    });
+  });
+
+  describe('pictures of markers (img)', () => {
+    it('keeps the picture of a marker on the item and as a picture of its kind', () => {
+      const result = sanitizeLinkedItems({
+        map: [
+          person({ t: 'wp', img: PICTURE_3, wd: 'Q183445', origin: 'wikidata', ln: { de: 'X' } }),
+          feature(
+            {
+              n: 'Battle of Ad Decimum',
+              w: 'Battle_of_Ad_Decimum',
+              y: 533,
+              t: 'wb',
+              ct: 'marker',
+              img: PICTURE_2,
+            },
+            [10.2, 36.8]
+          ),
+        ],
+      });
+      expect(result?.items.map((item) => item.image)).toEqual([PICTURE_3, PICTURE_2]);
+      expect(result?.pictures).toEqual([
+        {
+          name: 'Justin II',
+          kind: 'people',
+          image: PICTURE_3,
+          year: 565,
+          ln: { de: 'X' },
+          wiki: 'Justin_II',
+          coordinates: [28.98, 41.01],
+          wd: 'Q183445',
+          origin: 'wikidata',
+        },
+        {
+          name: 'Battle of Ad Decimum',
+          kind: 'battles',
+          image: PICTURE_2,
+          year: 533,
+          wiki: 'Battle_of_Ad_Decimum',
+          coordinates: [10.2, 36.8],
+        },
+      ]);
+    });
+
+    it('gives each kind of marker a picture kind', () => {
+      const kinds = {
+        p: 'people',
+        m: 'people',
+        b: 'battles',
+        si: 'battles',
+        ei: 'misc',
+        ps: 'sources',
+      };
+      const map = Object.keys(kinds).map((t, i) =>
+        person({ t, img: `https://upload.wikimedia.org/wikipedia/commons/a/ab/K${String(i)}.jpg` })
+      );
+      expect(sanitizeLinkedItems({ map })?.pictures.map((p) => p.kind)).toEqual(
+        Object.values(kinds)
+      );
+    });
+
+    it('keeps img only for a marker and only on Wikimedia', () => {
+      const result = sanitizeLinkedItems({
+        map: [
+          person({ img: 'https://i.redd.it/bk8dydfc3c4y.jpg' }),
+          person({ img: 42 }),
+          person({ img: 'javascript:alert(1)' }),
+          person({ ct: 'metadata', img: PICTURE }),
+          person({ ct: undefined, img: PICTURE }),
+        ],
+      });
+      expect(result?.items).toHaveLength(5);
+      for (const item of result?.items ?? []) expect(item).not.toHaveProperty('image');
+      expect(result?.pictures).toEqual([]);
+    });
+
+    it('normalizes img and adds no second picture of a file media already has', () => {
+      const result = sanitizeLinkedItems({
+        map: [
+          person({
+            img: 'http://upload.wikimedia.org/wikipedia/commons/5/50/San_Bonifacio_IV_papa1.gif',
+          }),
+          person({ n: 'Leo', img: PICTURE_3 }),
+          person({ n: 'Leo again', img: PICTURE_3 }),
+        ],
+        media: [picture()],
+      });
+      expect(result?.items[0]?.image).toBe(PICTURE);
+      expect(result?.items[2]?.image).toBe(PICTURE_3);
+      expect(result?.pictures.map((p) => [p.name, p.image])).toEqual([
+        ['Pope Boniface IV', PICTURE],
+        ['Leo', PICTURE_3],
+      ]);
+    });
+
+    it(`keeps at most ${String(STORY_RECORD_LIMIT)} pictures with those of the markers`, () => {
+      const media = Array.from({ length: STORY_RECORD_LIMIT - 1 }, (_, i) =>
+        picture({ id: `https://upload.wikimedia.org/wikipedia/commons/a/ab/M${String(i)}.jpg` })
+      );
+      const map = [person({ n: 'First', img: PICTURE_2 }), person({ n: 'Second', img: PICTURE_3 })];
+      const pictures = sanitizeLinkedItems({ map, media })?.pictures ?? [];
+      expect(pictures).toHaveLength(STORY_RECORD_LIMIT);
+      expect(pictures.at(-1)?.name).toBe('First');
     });
   });
 
@@ -525,20 +676,10 @@ describe('sanitizeLinkedItems', () => {
       expect(items[1]).not.toHaveProperty('wiki');
     });
 
-    it('drops such names per language and keeps at most 32 of them', () => {
-      const names = Object.fromEntries(
-        Array.from({ length: 40 }, (_, i) => [
-          String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26)),
-          `N${String(i)}`,
-        ])
-      );
-      names['aa'] = ' ';
-      names['ab'] = 'A\u0007';
-      const [item] = sanitizeLinkedItems({ map: [person({ names })] })?.items ?? [];
-      const codes = Object.keys(item?.names ?? {});
-      expect(codes).toHaveLength(32);
-      expect(codes).not.toContain('aa');
-      expect(codes).not.toContain('ab');
+    it('drops such names per language', () => {
+      const ln = { de: ' ', fr: 'A\u0007', it: '\u200B', es: ' Justino II ' };
+      const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
+      expect({ ...item?.ln }).toEqual({ es: 'Justino II' });
     });
   });
 });
