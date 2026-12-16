@@ -29,12 +29,15 @@ const RASTER = /\.(?:jpe?g|png|gif|webp)$/i;
 const VECTOR = /\.svg$/i;
 
 /**
- * The name of a thumbnail Wikimedia renders of a file a browser does not show
- * (a TIFF scan, a PDF): `lossy-page1-500px-Charter.tif.jpg`. Delivered in the
- * widths of `WIKIMEDIA_THUMBNAIL_WIDTHS` too (checked 2026-12-16).
+ * The name of a thumbnail: `250px-Anatolios.jpg`, `250px-Flag.svg.png` for a
+ * drawing, and `lossy-page1-500px-Charter.tif.jpg` for a file a browser does
+ * not show (a TIFF scan, a PDF), which Wikimedia renders in the widths of
+ * `WIKIMEDIA_THUMBNAIL_WIDTHS` too (checked 2026-12-16). Groups: the part in
+ * front of the width, and the part behind `px-`.
  */
-const RENDERED =
-  /^((?:lossy-|lossless-)?(?:page[1-9][0-9]{0,3}-)?)[1-9][0-9]{0,4}px-(.+)\.(jpg|png)$/;
+const THUMBNAIL_NAME = /^((?:lossy-|lossless-)?(?:page[1-9][0-9]{0,3}-)?)[1-9][0-9]{0,4}px-(.+)$/;
+/** Behind the file name in the name of a rendered thumbnail. */
+const RENDERED_TYPE = /^\.(jpg|png)$/;
 
 interface WikimediaFile {
   /** `commons`, or a wiki that keeps files of its own (`en`). */
@@ -83,23 +86,53 @@ function parseWikimediaFile(url: unknown): WikimediaFile | null {
   return file;
 }
 
+/**
+ * How Wikimedia names the thumbnails of `file`, or `null` when it makes none
+ * the app can show. For a thumbnail address the name behind the file must be
+ * the one Wikimedia gives a thumbnail of that file, in any width.
+ */
 function parseWikimediaPicture(url: unknown): WikimediaPicture | null {
   const file = parseWikimediaFile(url);
   if (!file) return null;
-  if (RASTER.test(file.name)) return { file, prefix: '', suffix: '', showsOriginal: true };
-  if (VECTOR.test(file.name)) return { file, prefix: '', suffix: '.png', showsOriginal: true };
+  let thumbnail: { prefix: string; rest: string } | null = null;
+  if (file.thumbnailName !== undefined) {
+    const [, prefix, rest] = THUMBNAIL_NAME.exec(file.thumbnailName) ?? [];
+    if (prefix === undefined || rest === undefined) return null;
+    thumbnail = { prefix, rest };
+  }
+
+  if (RASTER.test(file.name) || VECTOR.test(file.name)) {
+    const suffix = VECTOR.test(file.name) ? '.png' : '';
+    if (thumbnail && (thumbnail.prefix !== '' || thumbnail.rest !== `${file.name}${suffix}`)) {
+      return null;
+    }
+    return { file, prefix: '', suffix, showsOriginal: true };
+  }
   // Any other type only as a thumbnail Wikimedia rendered of it, named as the renderer names it.
-  if (file.thumbnailName === undefined) return null;
-  const [, prefix = '', source, type] = RENDERED.exec(file.thumbnailName) ?? [];
-  if (source !== file.name || type === undefined) return null;
-  return { file, prefix, suffix: `.${type}`, showsOriginal: false };
+  if (!thumbnail?.rest.startsWith(file.name)) return null;
+  const type = RENDERED_TYPE.exec(thumbnail.rest.slice(file.name.length))?.[1];
+  if (type === undefined) return null;
+  return { file, prefix: thumbnail.prefix, suffix: `.${type}`, showsOriginal: false };
 }
 
-/** The smallest width Wikimedia delivers that is at least `width`, or the largest one. */
+/**
+ * The smallest width Wikimedia delivers that is at least `width`, the largest
+ * one for a wider `width` (also `Infinity`), and the smallest one for `NaN`.
+ */
 function deliveredWidth(width: number): number {
   const largest = WIKIMEDIA_THUMBNAIL_WIDTHS[WIKIMEDIA_THUMBNAIL_WIDTHS.length - 1] ?? 960;
-  if (!Number.isFinite(width)) return WIKIMEDIA_THUMBNAIL_WIDTHS[0];
+  if (Number.isNaN(width)) return WIKIMEDIA_THUMBNAIL_WIDTHS[0];
   return WIKIMEDIA_THUMBNAIL_WIDTHS.find((step) => step >= width) ?? largest;
+}
+
+function thumbnailAddress(picture: WikimediaPicture, width: number): string {
+  const { file, prefix, suffix } = picture;
+  const folder = `https://${HOST}/wikipedia/${file.project}/thumb/${file.folders}/${file.name}`;
+  return `${folder}/${prefix}${String(width)}px-${file.name}${suffix}`;
+}
+
+function originalAddress({ file }: WikimediaPicture): string {
+  return `https://${HOST}/wikipedia/${file.project}/${file.folders}/${file.name}`;
 }
 
 /**
@@ -119,9 +152,7 @@ export function isWikimediaImage(url: unknown): url is string {
  */
 export function wikimediaOriginal(url: unknown): string | null {
   const picture = parseWikimediaPicture(url);
-  if (!picture?.showsOriginal) return null;
-  const { project, folders, name } = picture.file;
-  return `https://${HOST}/wikipedia/${project}/${folders}/${name}`;
+  return picture?.showsOriginal ? originalAddress(picture) : null;
 }
 
 /**
@@ -131,14 +162,30 @@ export function wikimediaOriginal(url: unknown): string | null {
  * `isWikimediaImage` accepts; a value from the API is never passed on as it is.
  *
  * Wikimedia answers with an error when the original is narrower than the
- * thumbnail asked for, so the `<img>` that shows the result should fall back
- * to `wikimediaOriginal()` in its `onError` (and hide itself when that is
- * `null` or fails too).
+ * thumbnail asked for. An `<img>` should therefore try the addresses of
+ * `wikimediaSources()` in turn.
  */
 export function wikimediaThumbnail(url: unknown, width: number): string | null {
   const picture = parseWikimediaPicture(url);
-  if (!picture) return null;
-  const { file, prefix, suffix } = picture;
-  const folder = `https://${HOST}/wikipedia/${file.project}/thumb/${file.folders}/${file.name}`;
-  return `${folder}/${prefix}${String(deliveredWidth(width))}px-${file.name}${suffix}`;
+  return picture ? thumbnailAddress(picture, deliveredWidth(width)) : null;
+}
+
+/**
+ * The addresses to try for a picture `width` CSS pixels wide, best first, for
+ * an `<img>` that takes the next one in its `onError` and hides itself when
+ * none is left. First `wikimediaThumbnail()`. When that is wider than the
+ * original, the original is narrower than the thumbnail, so for a photo or a
+ * drawing the original comes next; for a rendered scan, which has no original
+ * a browser shows, the smaller delivered widths come next, widest first.
+ * Empty for any value that is no picture `isWikimediaImage` accepts.
+ */
+export function wikimediaSources(url: unknown, width: number): string[] {
+  const picture = parseWikimediaPicture(url);
+  if (!picture) return [];
+  const delivered = deliveredWidth(width);
+  if (picture.showsOriginal)
+    return [thumbnailAddress(picture, delivered), originalAddress(picture)];
+  return WIKIMEDIA_THUMBNAIL_WIDTHS.filter((step) => step <= delivered)
+    .reverse()
+    .map((step) => thumbnailAddress(picture, step));
 }

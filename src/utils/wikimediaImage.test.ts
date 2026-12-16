@@ -3,6 +3,7 @@ import {
   WIKIMEDIA_THUMBNAIL_WIDTHS,
   isWikimediaImage,
   wikimediaOriginal,
+  wikimediaSources,
   wikimediaThumbnail,
 } from './wikimediaImage';
 
@@ -42,10 +43,15 @@ describe('wikimediaThumbnail', () => {
     expect(width(5000)).toBe('960');
   });
 
-  it('uses the smallest width for a width that is no number', () => {
+  it('uses the smallest width for a width that is no number or not positive', () => {
     expect(wikimediaThumbnail(ORIGINAL, Number.NaN)).toContain('/120px-');
-    expect(wikimediaThumbnail(ORIGINAL, Number.POSITIVE_INFINITY)).toContain('/120px-');
+    expect(wikimediaThumbnail(ORIGINAL, Number.NEGATIVE_INFINITY)).toContain('/120px-');
     expect(wikimediaThumbnail(ORIGINAL, -5)).toContain('/120px-');
+    expect(wikimediaThumbnail(ORIGINAL, 0)).toContain('/120px-');
+  });
+
+  it('uses the largest width for an infinite width', () => {
+    expect(wikimediaThumbnail(ORIGINAL, Number.POSITIVE_INFINITY)).toContain('/960px-');
   });
 
   it('only ever asks for a width of the list', () => {
@@ -127,6 +133,23 @@ describe('wikimediaThumbnail', () => {
     }
   });
 
+  it('refuses a thumbnail address of a photo or a drawing whose thumbnail is of another file', () => {
+    for (const url of [
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Anatolios.jpg/250px-Other.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Anatolios.jpg/Anatolios.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Anatolios.jpg/anything',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Anatolios.jpg/lossy-page1-250px-Anatolios.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Anatolios.jpg/250px-Anatolios.jpg.png',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Flag.svg/250px-Flag.svg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Flag.svg/250px-Other.svg.png',
+    ]) {
+      expect(wikimediaThumbnail(url, 250)).toBeNull();
+      expect(wikimediaOriginal(url)).toBeNull();
+      expect(wikimediaSources(url, 250)).toEqual([]);
+      expect(isWikimediaImage(url)).toBe(false);
+    }
+  });
+
   it('gives null for every other value, never the value itself', () => {
     const others: unknown[] = [
       'https://i.redd.it/abzpztjxlu801.jpg',
@@ -178,6 +201,38 @@ describe('wikimediaOriginal', () => {
   it('keeps an original, over HTTPS', () => {
     expect(wikimediaOriginal(ORIGINAL)).toBe(ORIGINAL);
     expect(wikimediaOriginal(ORIGINAL.replace('https:', 'http:'))).toBe(ORIGINAL);
+  });
+});
+
+describe('wikimediaSources', () => {
+  it('tries the original after the thumbnail of a photo or a drawing', () => {
+    expect(wikimediaSources(STORED_THUMBNAIL, 400)).toEqual([
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Anatolios.jpg/500px-Anatolios.jpg',
+      ORIGINAL,
+    ]);
+    expect(
+      wikimediaSources('https://upload.wikimedia.org/wikipedia/commons/5/58/Flag.svg', 120)
+    ).toEqual([
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Flag.svg/120px-Flag.svg.png',
+      'https://upload.wikimedia.org/wikipedia/commons/5/58/Flag.svg',
+    ]);
+  });
+
+  it('tries the smaller delivered widths of a rendered scan, widest first', () => {
+    const rendered = (width: number) =>
+      `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-${String(width)}px-Charter.tif.jpg`;
+    expect(wikimediaSources(rendered(1024), 400)).toEqual([
+      rendered(500),
+      rendered(330),
+      rendered(250),
+      rendered(120),
+    ]);
+    expect(wikimediaSources(rendered(400), 100)).toEqual([rendered(120)]);
+  });
+
+  it('is empty for a value that is no picture', () => {
+    expect(wikimediaSources('https://i.redd.it/abzpztjxlu801.jpg', 250)).toEqual([]);
+    expect(wikimediaSources(null, 250)).toEqual([]);
   });
 });
 

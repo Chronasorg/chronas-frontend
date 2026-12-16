@@ -1,6 +1,6 @@
 // Dev server for the mockups in this folder, on port 5174.
-// The API allows browser requests only from http://localhost:5173, so this
-// server sends the app's API calls through its own /v1 proxy.
+// http://localhost:5174 is not an origin the API accepts browser requests
+// from, so this server sends the app's API calls through its own /v1 proxy.
 import { mergeConfig } from 'vite';
 import base from '../../vite.config.ts';
 
