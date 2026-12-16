@@ -32,7 +32,8 @@ describe('wikimediaThumbnail', () => {
   });
 
   it('takes the next delivered width up, and the largest one above that', () => {
-    const width = (asked: number) => /\/(\d+)px-/.exec(wikimediaThumbnail(ORIGINAL, asked))?.[1];
+    const width = (asked: number) =>
+      /\/(\d+)px-/.exec(wikimediaThumbnail(ORIGINAL, asked) ?? '')?.[1];
     expect(width(1)).toBe('120');
     expect(width(120)).toBe('120');
     expect(width(121)).toBe('250');
@@ -49,7 +50,7 @@ describe('wikimediaThumbnail', () => {
 
   it('only ever asks for a width of the list', () => {
     for (let asked = 0; asked <= 1200; asked += 37) {
-      const width = Number(/\/(\d+)px-/.exec(wikimediaThumbnail(ORIGINAL, asked))?.[1]);
+      const width = Number(/\/(\d+)px-/.exec(wikimediaThumbnail(ORIGINAL, asked) ?? '')?.[1]);
       expect(WIKIMEDIA_THUMBNAIL_WIDTHS).toContain(width);
     }
   });
@@ -97,19 +98,37 @@ describe('wikimediaThumbnail', () => {
     ).toBe('https://upload.wikimedia.org/wikipedia/en/thumb/a/ab/Cover.png/250px-Cover.png');
   });
 
-  it('gives the original of a file type without a plain thumbnail', () => {
-    const scan = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Charter.tif';
-    expect(wikimediaThumbnail(scan, 250)).toBe(scan);
+  it('keeps the form of a thumbnail Wikimedia rendered of a scan', () => {
+    const rendered = (width: number) =>
+      `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-${String(width)}px-Charter.tif.jpg`;
+    expect(wikimediaThumbnail(rendered(400), 250)).toBe(rendered(250));
+    expect(wikimediaThumbnail(rendered(400), 5000)).toBe(rendered(960));
     expect(
       wikimediaThumbnail(
-        'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-400px-Charter.tif.jpg',
-        250
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Map.pdf/page2-1024px-Map.pdf.jpg',
+        300
       )
-    ).toBe(scan);
+    ).toBe(
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Map.pdf/page2-330px-Map.pdf.jpg'
+    );
   });
 
-  it('leaves every other address as it is', () => {
-    const others = [
+  it('refuses a scan without a rendered thumbnail, and a thumbnail of another file', () => {
+    for (const url of [
+      'https://upload.wikimedia.org/wikipedia/commons/a/ab/Charter.tif',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-400px-Other.tif.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/evil-400px-Charter.tif.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/400px-Charter.tif',
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Speech.ogg/400px-Speech.ogg.jpg.exe',
+    ]) {
+      expect(wikimediaThumbnail(url, 250)).toBeNull();
+      expect(wikimediaOriginal(url)).toBeNull();
+      expect(isWikimediaImage(url)).toBe(false);
+    }
+  });
+
+  it('gives null for every other value, never the value itself', () => {
+    const others: unknown[] = [
       'https://i.redd.it/abzpztjxlu801.jpg',
       'https://upload.wikimedia.org.example.org/wikipedia/commons/2/27/Anatolios.jpg',
       'https://example.org/upload.wikimedia.org/wikipedia/commons/2/27/Anatolios.jpg',
@@ -125,10 +144,14 @@ describe('wikimediaThumbnail', () => {
       'javascript:alert(1)',
       'not an address',
       '',
+      null,
+      undefined,
+      42,
+      { toString: () => ORIGINAL },
     ];
     for (const url of others) {
-      expect(wikimediaThumbnail(url, 250)).toBe(url);
-      expect(wikimediaOriginal(url)).toBe(url);
+      expect(wikimediaThumbnail(url, 250)).toBeNull();
+      expect(wikimediaOriginal(url)).toBeNull();
       expect(isWikimediaImage(url)).toBe(false);
     }
   });
@@ -142,6 +165,14 @@ describe('wikimediaOriginal', () => {
         'https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Flag.svg/400px-Flag.svg.png'
       )
     ).toBe('https://upload.wikimedia.org/wikipedia/commons/5/58/Flag.svg');
+  });
+
+  it('has no original to show for a rendered scan', () => {
+    expect(
+      wikimediaOriginal(
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-400px-Charter.tif.jpg'
+      )
+    ).toBeNull();
   });
 
   it('keeps an original, over HTTPS', () => {
@@ -163,6 +194,11 @@ describe('isWikimediaImage', () => {
     expect(isWikimediaImage('https://upload.wikimedia.org/wikipedia/commons/5/58/PHOTO.JPEG')).toBe(
       true
     );
+    expect(
+      isWikimediaImage(
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-400px-Charter.tif.jpg'
+      )
+    ).toBe(true);
   });
 
   it('refuses files that are no picture and values that are no text', () => {
