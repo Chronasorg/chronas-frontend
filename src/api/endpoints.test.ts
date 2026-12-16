@@ -3,7 +3,7 @@
  *
  * Tests endpoint URL generation for historical data visualization.
  * Requirements: 9.1
- * 
+ *
  * Note: Endpoints do NOT include /v1 prefix because the base URL
  * (VITE_API_BASE_URL) already includes /v1.
  */
@@ -28,9 +28,7 @@ describe('API Endpoints', () => {
     });
 
     it('should handle special characters in type parameter', () => {
-      expect(METADATA.GET_BY_TYPE('religion-general')).toBe(
-        '/metadata?type=religion-general'
-      );
+      expect(METADATA.GET_BY_TYPE('religion-general')).toBe('/metadata?type=religion-general');
     });
 
     it('should handle empty type parameter', () => {
@@ -77,30 +75,20 @@ describe('API Endpoints', () => {
     });
 
     it('should generate GET_BY_YEAR_AND_TYPE endpoint with both parameters', () => {
-      expect(MARKERS.GET_BY_YEAR_AND_TYPE(1500, 'battle')).toBe(
-        '/markers?year=1500&type=battle'
-      );
-      expect(MARKERS.GET_BY_YEAR_AND_TYPE(1800, 'city')).toBe(
-        '/markers?year=1800&type=city'
-      );
-      expect(MARKERS.GET_BY_YEAR_AND_TYPE(1900, 'capital')).toBe(
-        '/markers?year=1900&type=capital'
-      );
+      expect(MARKERS.GET_BY_YEAR_AND_TYPE(1500, 'battle')).toBe('/markers?year=1500&type=battle');
+      expect(MARKERS.GET_BY_YEAR_AND_TYPE(1800, 'city')).toBe('/markers?year=1800&type=city');
+      expect(MARKERS.GET_BY_YEAR_AND_TYPE(1900, 'capital')).toBe('/markers?year=1900&type=capital');
     });
 
     it('should handle all marker types', () => {
       const markerTypes = ['battle', 'city', 'capital', 'person', 'event', 'other'];
       markerTypes.forEach((type) => {
-        expect(MARKERS.GET_BY_YEAR_AND_TYPE(1000, type)).toBe(
-          `/markers?year=1000&type=${type}`
-        );
+        expect(MARKERS.GET_BY_YEAR_AND_TYPE(1000, type)).toBe(`/markers?year=1000&type=${type}`);
       });
     });
 
     it('should handle negative years with type', () => {
-      expect(MARKERS.GET_BY_YEAR_AND_TYPE(-500, 'battle')).toBe(
-        '/markers?year=-500&type=battle'
-      );
+      expect(MARKERS.GET_BY_YEAR_AND_TYPE(-500, 'battle')).toBe('/markers?year=-500&type=battle');
     });
   });
 
@@ -130,6 +118,15 @@ describe('STORY endpoints', () => {
     expect(STORY.GET_LINKED('religion', 'a&b')).toBe(
       '/metadata/links/getLinked?source=1:ae%7Creligion%7Ca%26b'
     );
+  });
+
+  it('does not throw for an id with a lone surrogate', () => {
+    expect(STORY.GET_INFLUENCE('ruler', 'A\uD800B')).toBe('/metadata/a_ruler_A%EF%BF%BDB');
+    expect(STORY.GET_LINKED('ruler', '\uDC00')).toBe(
+      '/metadata/links/getLinked?source=1:ae%7Cruler%7C%EF%BF%BD'
+    );
+    // A pair stays as it is.
+    expect(STORY.GET_INFLUENCE('ruler', '\uD83D\uDE00')).toBe('/metadata/a_ruler_%F0%9F%98%80');
   });
 
   it('keeps the linked content of an epic', () => {

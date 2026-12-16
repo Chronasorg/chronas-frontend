@@ -47,7 +47,7 @@ export interface PaginatedResponse<T> {
 /**
  * Marker type enumeration for historical events.
  * Requirements: 9.4
- * Note: API uses single-letter codes: p=person, s=scholar, a=artist, ar=artwork, 
+ * Note: API uses single-letter codes: p=person, s=scholar, a=artist, ar=artwork,
  * o=organization, ai=architecture, b=battle, e=event, etc.
  * The filter state uses long-form names, so a mapping is needed.
  */
@@ -128,6 +128,12 @@ export interface MetadataEntry {
   wiki?: string;
   /** Optional: parent category for religionGeneral mapping */
   parent?: string;
+  /**
+   * Optional: a ruler's flag, a picture of a culture or a religion: the HTTPS
+   * address of the original file on Wikimedia Commons. Show it through
+   * `wikimediaThumbnail()`/`wikimediaSources()` (utils/wikimediaImage), not as it is.
+   */
+  icon?: string;
 }
 
 /**
@@ -293,7 +299,12 @@ export interface LinkedItem extends LinkedRecordBase {
 /** A picture on Wikimedia linked to an entity (`media` of getLinked). */
 export interface LinkedPicture extends LinkedRecordBase {
   kind: LinkedPictureKind;
-  /** The picture's address on upload.wikimedia.org (see utils/wikimediaImage). */
+  /**
+   * The picture's address on upload.wikimedia.org, always over HTTPS: the
+   * original file, or for a scan a browser does not show (TIFF, PDF) the
+   * widest thumbnail Wikimedia renders of it; never the stored address. Show
+   * it in a width Wikimedia delivers through `wikimediaSources()` (utils/wikimediaImage).
+   */
   image: string;
   year?: number;
 }

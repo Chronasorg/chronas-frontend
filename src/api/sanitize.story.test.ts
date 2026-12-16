@@ -5,6 +5,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   STORY_PROVINCE_LIMIT,
+  STORY_RECORD_LIMIT,
+  STORY_TEXT_LIMIT,
   STORY_YEAR_LIMIT,
   sanitizeInfluence,
   sanitizeLinkedItems,
@@ -448,6 +450,95 @@ describe('sanitizeLinkedItems', () => {
       const media = [null, 3, { properties: [] }, picture({ n: '' }), picture({ t: 4 }), picture()];
       const result = sanitizeLinkedItems({ media });
       expect(result?.pictures).toHaveLength(1);
+    });
+
+    it('gives the HTTPS address of the original, never the stored address', () => {
+      const thumb =
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Anatolios.jpg/400px-Anatolios.jpg';
+      const media = [
+        picture({
+          id: 'http://upload.wikimedia.org/wikipedia/commons/5/50/San_Bonifacio_IV_papa1.gif',
+        }),
+        picture({ n: 'Thumb', id: thumb }),
+      ];
+      expect(sanitizeLinkedItems({ media })?.pictures.map((p) => p.image)).toEqual([
+        PICTURE,
+        PICTURE_2,
+      ]);
+    });
+
+    it('gives the widest delivered thumbnail of a scan a browser does not show', () => {
+      const scan =
+        'http://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-400px-Charter.tif.jpg';
+      const [kept] = sanitizeLinkedItems({ media: [picture({ id: scan })] })?.pictures ?? [];
+      expect(kept?.image).toBe(
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-960px-Charter.tif.jpg'
+      );
+    });
+  });
+
+  describe('limits and visible text', () => {
+    it(`keeps the first ${String(STORY_RECORD_LIMIT)} records of each list`, () => {
+      const map = Array.from({ length: STORY_RECORD_LIMIT + 5 }, (_, i) =>
+        person({ n: `P${String(i)}` })
+      );
+      const media = [
+        ...Array.from({ length: STORY_RECORD_LIMIT + 5 }, (_, i) =>
+          picture({
+            n: `M${String(i)}`,
+            id: `https://upload.wikimedia.org/wikipedia/commons/a/ab/F${String(i)}.jpg`,
+          })
+        ),
+        video(),
+      ];
+      const result = sanitizeLinkedItems({ map, media });
+      expect(result?.items).toHaveLength(STORY_RECORD_LIMIT);
+      expect(result?.items.at(-1)?.name).toBe(`P${String(STORY_RECORD_LIMIT - 1)}`);
+      expect(result?.pictures).toHaveLength(STORY_RECORD_LIMIT);
+      // A full picture list does not stop the videos behind it.
+      expect(result?.videos).toHaveLength(1);
+    });
+
+    it(`drops a record whose name is longer than ${String(STORY_TEXT_LIMIT)}`, () => {
+      const atLimit = 'x'.repeat(STORY_TEXT_LIMIT);
+      const map = [person({ n: atLimit }), person({ n: `${atLimit}x` })];
+      expect(sanitizeLinkedItems({ map })?.items.map((i) => i.name)).toEqual([atLimit]);
+      const [item] =
+        sanitizeLinkedItems({ map: [person({ w: 'w'.repeat(STORY_TEXT_LIMIT + 1) })] })?.items ??
+        [];
+      expect(item?.name).toBe('Justin II');
+      expect(item).not.toHaveProperty('wiki');
+    });
+
+    it('drops names without a visible character or with a control character, and trims', () => {
+      const map = [
+        person({ n: '   ' }),
+        person({ n: '\u200B' }),
+        person({ n: 'Justin\u0000II' }),
+        person({ n: 'Justin%00II' }),
+        person({ n: ' Justin\nII' }),
+        person({ n: '  Leo III  ', w: ' \t ' }),
+      ];
+      const items = sanitizeLinkedItems({ map })?.items ?? [];
+      // 'Justin%00II' stays encoded (decodeMarkerName does not decode to a control character).
+      expect(items.map((i) => i.name)).toEqual(['Justin%00II', 'Leo III']);
+      expect(items[1]).not.toHaveProperty('wiki');
+    });
+
+    it('drops such names per language and keeps at most 32 of them', () => {
+      const names = Object.fromEntries(
+        Array.from({ length: 40 }, (_, i) => [
+          String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26)),
+          `N${String(i)}`,
+        ])
+      );
+      names['aa'] = ' ';
+      names['ab'] = 'A\u0007';
+      const [item] = sanitizeLinkedItems({ map: [person({ names })] })?.items ?? [];
+      const codes = Object.keys(item?.names ?? {});
+      expect(codes).toHaveLength(32);
+      expect(codes).not.toContain('aa');
+      expect(codes).not.toContain('ab');
     });
   });
 });

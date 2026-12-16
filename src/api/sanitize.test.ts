@@ -114,7 +114,40 @@ describe('sanitizeMetadataDimension', () => {
         { FRA: ['France', 'rgb(20,50,210)', 'France', 'c/c3/Flag_of_France.svg'] },
         { fallbackColor }
       )
-    ).toEqual({ FRA: { name: 'France', color: 'rgb(20,50,210)', wiki: 'France' } });
+    ).toEqual({
+      FRA: {
+        name: 'France',
+        color: 'rgb(20,50,210)',
+        wiki: 'France',
+        icon: 'https://upload.wikimedia.org/wikipedia/commons/c/c3/Flag_of_France.svg',
+      },
+    });
+  });
+
+  it('reads the icon behind the parent of religions and drops one that is no Commons file', () => {
+    const result = sanitizeMetadataDimension(
+      {
+        sunni: ['Sunni', 'rgb(0,128,0)', 'Sunni_Islam', 'islam', 'd/db/Mosque.jpg'],
+        noIcon: ['No icon', 'rgb(0,128,0)', 'X', 'islam'],
+      },
+      { fallbackColor, hasParent: true }
+    );
+    expect(result['sunni']?.icon).toBe(
+      'https://upload.wikimedia.org/wikipedia/commons/d/db/Mosque.jpg'
+    );
+    expect(result['noIcon']).not.toHaveProperty('icon');
+    const bad = sanitizeMetadataDimension(
+      {
+        host: ['A', 'rgb(1,2,3)', 'A', 'https://evil.example/a.svg'],
+        folder: ['B', 'rgb(1,2,3)', 'B', 'c/d3/Flag.svg'],
+        query: ['C', 'rgb(1,2,3)', 'C', 'c/c3/Flag.svg?x=1'],
+        traversal: ['D', 'rgb(1,2,3)', 'D', 'c/c3/../x.svg'],
+        scan: ['E', 'rgb(1,2,3)', 'E', 'c/c3/Charter.tif'],
+        number: ['F', 'rgb(1,2,3)', 'F', 5],
+      },
+      { fallbackColor }
+    );
+    expect(Object.values(bad).filter((entry) => entry.icon !== undefined)).toEqual([]);
   });
 
   it('reads the parent of religions and the localized name', () => {
