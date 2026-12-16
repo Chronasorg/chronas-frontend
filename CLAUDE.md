@@ -212,7 +212,7 @@ built from `.env.production`, including its API URL and `VITE_ENVIRONMENT=produc
 |---|---|---|---|---|---|
 | **Production** | `E2ZHTJ5XV3DHIV` | `d3bfof98puvj92.cloudfront.net` | `chronas.org`, `*.chronas.org` | `chronas-frontend-new` | New frontend (main site + all subdomains) |
 
-The distribution uses Origin Access Control (OAC) with SigV4 signing. Since 2026-12-12 the CloudFront Function `chronas-frontend-viewer-request` (`infra/edge/viewer-request.js`) runs on every viewer request (the distribution has only the default behavior): a path without a file extension gets `/index.html` (the app routes in the hash and the query string), methods other than `GET` and `HEAD` get 405 over HTTPS (plain HTTP is redirected to HTTPS first), and `Range`/`If-Range` are ignored. No error code maps to a page: a missing file gets S3's 403, and `ErrorCachingMinTTL` is 0 for each of the 11 codes CloudFront lets a distribution configure. Managed with `infra/edge/distribution-hardening.mjs` (dry run unless `--apply --confirm`), see [infra/README.md](infra/README.md#the-viewer-request-function-edgedistribution-hardeningmjs). Free up to 2,000,000 invocations a month (chronas.org had about 1.1 million requests in the 30 days to 2026-12-11).
+The distribution uses Origin Access Control (OAC) with SigV4 signing. Since 2026-12-12 the CloudFront Function `chronas-frontend-viewer-request` (`infra/edge/viewer-request.js`) runs on every viewer request (the distribution has only the default behavior): a path without a file extension gets `/index.html` (the app routes in the hash and the query string), methods other than `GET` and `HEAD` get 405 over HTTPS (plain HTTP is redirected to HTTPS first), and `Range`/`If-Range` are ignored. A page of `www.chronas.org` (a path that gets the app, or `/index.html`) gets a 301 to the same path and query string on `chronas.org`, so the API's edge cache, which keys on `Origin`, holds one copy of the map data instead of two; files on www are still served there (added 2026-12-16, live after the next `harden --apply`). No error code maps to a page: a missing file gets S3's 403, and `ErrorCachingMinTTL` is 0 for each of the 11 codes CloudFront lets a distribution configure. Managed with `infra/edge/distribution-hardening.mjs` (dry run unless `--apply --confirm`), see [infra/README.md](infra/README.md#the-viewer-request-function-edgedistribution-hardeningmjs). Free up to 2,000,000 invocations a month (chronas.org had about 1.1 million requests in the 30 days to 2026-12-11).
 
 ### Security headers and mail/CAA records
 
@@ -225,7 +225,7 @@ Hosted zone: `chronas.org` (ID: `Z005461139KF8GDMY491N`)
 | Record | Type | Target |
 |---|---|---|
 | `chronas.org` | A (alias) | `d3bfof98puvj92.cloudfront.net` (production dist) |
-| `www.chronas.org` | CNAME | `d3bfof98puvj92.cloudfront.net` |
+| `www.chronas.org` | CNAME | `d3bfof98puvj92.cloudfront.net` (its pages redirect to `chronas.org`, see CloudFront Distributions) |
 | `api.chronas.org` | A (alias) | `d24mkpax7rmotx.cloudfront.net` (API distribution `E1KTIK2H0W8J2Q`, managed in `chronas-api`) |
 | **Language subdomains** | CNAME | `d3bfof98puvj92.cloudfront.net` |
 | **Special subdomains** | CNAME | `d3bfof98puvj92.cloudfront.net` |

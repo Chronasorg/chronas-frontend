@@ -97,6 +97,7 @@ error responses. The target is rendered from
 | Request                                                              | Answer                                                  |
 | -------------------------------------------------------------------- | ------------------------------------------------------- |
 | `GET`, `HEAD` of a path without a file extension (`/`, `/de/`, `/a`) | the app (`/index.html`) with 200, any query string      |
+| the same, or `/index.html`, on `www.chronas.org`                     | 301 to the same path and query string on `chronas.org`  |
 | `GET`, `HEAD` of a file (`/assets/…`, `/api/statistics.json`)        | the file; a file that isn't in the bucket gets S3's 403 |
 | with `Range` or `If-Range`                                           | the header is ignored: the whole file, compressed       |
 | `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS` over HTTPS               | 405 with `Allow: GET, HEAD`, from the function          |
@@ -131,6 +132,31 @@ Why each part:
   query string is passed on as it is (the cache policy forwards none to S3).
   Every object in the bucket has a file extension (checked 2026-12-12); a
   file without one would get `/index.html` instead.
+- **One address (`www.chronas.org` → `chronas.org`).** Added 2026-12-16, live
+  after the next `harden --apply`. The API's edge cache keys on the `Origin`
+  header (its CORS allows only `*.chronas.org`), so the map data was cached
+  once for `chronas.org` and once more for `www.chronas.org`: from Dec 13 to
+  15, www sent 22% of the area requests, and 71% of them missed the cache
+  (52% for `chronas.org`). A page of www (a path that gets the app, or
+  `/index.html`) now gets a 301 to the same path and query string on
+  `chronas.org`, with `Cache-Control: max-age=86400`. The browser keeps the
+  fragment (`/#/?year=1000`), where the app keeps its state. Files on www are
+  served as before: a page opened there earlier still loads its chunks and
+  language files, which as module scripts from another origin would need
+  CORS headers that S3 doesn't send. The function rebuilds the query string
+  from the values as CloudFront passes them, as sent (still percent-encoded,
+  as in AWS's own query string example); `verify` checks a query with `%20`
+  and a repeated key through the live site. The event has one field per key,
+  so the values of a repeated key come together at its first place
+  (`?a=1&b=2&a=3` → `?a=1&a=3&b=2`), keys that look like numbers come first,
+  and a key without `=` gets one (`?markersOff` → `?markersOff=`); the app
+  reads all of these the same. Only the host `www.chronas.org` itself is
+  redirected (in any case); with a port or a trailing dot the request gets
+  the app on www, as before. What a visitor stored on www (`localStorage`: the language, the
+  settings) stays there; on `chronas.org` they start with the defaults once.
+  Other subdomains (`de.`, `light.`, …) aren't redirected: the language
+  subdomains set the language. Plain HTTP on www is redirected to HTTPS by
+  CloudFront first, then to `chronas.org`.
 - **Error responses.** No error page rule for any status code, and
   `ErrorCachingMinTTL` 0 for every code CloudFront accepts there (400, 403,
   404, 405, 414, 416, 500, 501, 502, 503, 504; without an entry it is 10 s).
@@ -171,9 +197,11 @@ With `--apply` it then:
 
 1. creates the function, or updates its `DEVELOPMENT` stage (with the ETag of
    the snapshot), from `edge/viewer-request.js`;
-2. runs three events through CloudFront (`aws cloudfront test-function`): a
-   `GET` of an app path with a query string, a `POST`, and a `GET` of a file
-   with `Range` and `If-Range`. If a result differs from the expected one, or
+2. runs five events through CloudFront (`aws cloudfront test-function`): a
+   `GET` of an app path with a query string, a `POST`, a `GET` of a file
+   with `Range` and `If-Range`, a `GET` of a page of `www.chronas.org` with a
+   query string (a 301), and a `GET` of a file there (passed on). If a result
+   differs from the expected one, or
    the compute utilization is above 50, it stops before publishing, and the
    distribution is unchanged;
 3. publishes the function to `LIVE` and checks that `LIVE` has the code of the
@@ -201,6 +229,9 @@ site: the app for `/` and the other paths without a file extension (also with
 body, S3's error for files that aren't in the bucket, the script and the
 stylesheet of `index.html` compressed, `Cross-Origin-Opener-Policy` (from
 `security-headers.mjs`), and no listing for any spelling of the bucket root.
+Through `www.chronas.org` (only when the host is `chronas.org`): a 301 to
+`chronas.org` with the path and query string for three pages and a `HEAD`,
+`/favicon.svg` served there with 200, and 405 for a `POST`.
 With AWS credentials it also reads the live config: the function on the
 viewer request of the deployed distribution, with the code of the file, and
 the settings as in code. It sends range requests only once the live config
