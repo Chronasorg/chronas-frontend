@@ -1,0 +1,253 @@
+/**
+ * StoryHeader (issue #17)
+ *
+ * The top of an entity's story: flag, name and lifetime on the entity's map
+ * colour, its provinces over time as a chart, and the selected year with the
+ * provinces it had then. The chart is a slider of the app's year: dragging it
+ * or its arrow keys (5 years, 50 with Shift; Home and End) set the year
+ * through the timeline store.
+ *
+ * Without provinces per year (none loaded, or none the chart can draw) the
+ * header shows the flag, the name and the year only.
+ */
+
+import type React from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { InfluencePoint, MetadataEntry } from '@/api/types';
+import { useTimelineStore } from '@/stores/timelineStore';
+import { textToneFor } from '@/utils/colorContrast';
+import { wikimediaSources } from '@/utils/wikimediaImage';
+import { formatYearForDisplay } from '@/utils/yearUtils';
+import styles from './StoryHeader.module.css';
+import {
+  CHART_HEIGHT,
+  CHART_WIDTH,
+  KEY_STEP,
+  KEY_STEP_LARGE,
+  buildChart,
+  clampToChart,
+  lifetimeOf,
+  provincesAt,
+  type ChartGeometry,
+} from './StoryHeader.utils';
+
+/** The header colour when the entity's colour is missing or not a safe colour. */
+export const FALLBACK_STORY_COLOR = '#455a64';
+
+/** The width the flag is shown at, in CSS pixels (26), at twice the density. */
+const FLAG_WIDTH = 52;
+
+export interface StoryHeaderProps {
+  /** The entity's metadata: name, map colour and flag. */
+  entity: Pick<MetadataEntry, 'name' | 'color' | 'icon'>;
+  /** Its provinces per year, sorted by year; null or empty while there are none. */
+  influence: readonly InfluencePoint[] | null;
+}
+
+/** The entity's flag: each address of `wikimediaSources()` in turn, hidden when none loads. */
+function StoryFlag({ icon }: { icon: string | undefined }): React.ReactElement | null {
+  const sources = useMemo(() => wikimediaSources(icon, FLAG_WIDTH), [icon]);
+  const [failed, setFailed] = useState(0);
+  const source = sources[failed];
+  if (source === undefined) return null;
+  return (
+    <img
+      className={styles['flag']}
+      src={source}
+      alt=""
+      referrerPolicy="no-referrer"
+      decoding="async"
+      onError={() => {
+        setFailed((count) => count + 1);
+      }}
+      data-testid="story-flag"
+    />
+  );
+}
+
+/** The provinces of a year as text. */
+function useProvincesText(): (provinces: number) => string {
+  const { t } = useTranslation();
+  return useCallback(
+    (provinces: number) => {
+      if (provinces <= 0) return t('story.noTerritory');
+      if (provinces === 1) return t('story.oneProvince');
+      return t('story.provinceCount', { number: provinces });
+    },
+    [t]
+  );
+}
+
+interface StoryChartProps {
+  chart: ChartGeometry;
+  points: readonly InfluencePoint[];
+  name: string;
+  year: number;
+}
+
+/** The provinces chart, a slider of the app's year. */
+function StoryChart({ chart, points, name, year }: StoryChartProps): React.ReactElement {
+  const { t } = useTranslation();
+  const setYear = useTimelineStore((s) => s.setYear);
+  const provincesText = useProvincesText();
+  const dragging = useRef(false);
+
+  const shownYear = clampToChart(chart, year);
+  const markerX = chart.x(shownYear);
+  const markerY = chart.y(provincesAt(points, shownYear));
+
+  const pick = (event: React.PointerEvent<SVGSVGElement>): void => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width <= 0) return;
+    const share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    setYear(clampToChart(chart, chart.start + share * (chart.end - chart.start)));
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
+    if (event.button !== 0) return;
+    dragging.current = true;
+    // jsdom has no pointer capture
+    if ('setPointerCapture' in event.currentTarget) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    pick(event);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>): void => {
+    if (dragging.current) pick(event);
+  };
+
+  const stopDragging = (): void => {
+    dragging.current = false;
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<SVGSVGElement>): void => {
+    const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowUp':
+        next = shownYear + step;
+        break;
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        next = shownYear - step;
+        break;
+      case 'Home':
+        next = chart.start;
+        break;
+      case 'End':
+        next = chart.end;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setYear(clampToChart(chart, next));
+  };
+
+  return (
+    <div className={styles['chartBox']}>
+      <svg
+        className={styles['chart']}
+        viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
+        preserveAspectRatio="none"
+        tabIndex={0}
+        role="slider"
+        aria-label={t('story.chartLabel', { name })}
+        aria-valuemin={chart.start}
+        aria-valuemax={chart.end}
+        aria-valuenow={shownYear}
+        aria-valuetext={t('story.chartValue', {
+          year: formatYearForDisplay(shownYear),
+          provinces: provincesText(provincesAt(points, shownYear)),
+        })}
+        aria-orientation="horizontal"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={stopDragging}
+        onPointerCancel={stopDragging}
+        onLostPointerCapture={stopDragging}
+        onKeyDown={handleKeyDown}
+        data-testid="story-chart"
+      >
+        <path className={styles['area']} d={chart.areaPath} />
+        <path className={styles['line']} d={chart.linePath} />
+        <line className={styles['cursor']} x1={markerX} x2={markerX} y1={0} y2={CHART_HEIGHT} />
+      </svg>
+      <span
+        className={styles['knob']}
+        style={{ left: `${String((markerX / CHART_WIDTH) * 100)}%`, top: `${String(markerY)}px` }}
+        aria-hidden="true"
+        data-testid="story-chart-knob"
+      />
+      <div className={styles['ends']} aria-hidden="true">
+        <span>{formatYearForDisplay(chart.start)}</span>
+        <span>{formatYearForDisplay(chart.end)}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The story header of an entity.
+ */
+export function StoryHeader({ entity, influence }: StoryHeaderProps): React.ReactElement {
+  const { t } = useTranslation();
+  const year = useTimelineStore((s) => s.selectedYear);
+  const provincesText = useProvincesText();
+
+  const points = useMemo(() => influence ?? [], [influence]);
+  const chart = useMemo(() => buildChart(points), [points]);
+  const lifetime = useMemo(() => lifetimeOf(points), [points]);
+
+  const tone = textToneFor(entity.color);
+  const color = tone ? entity.color : FALLBACK_STORY_COLOR;
+  const shownTone = tone ?? textToneFor(FALLBACK_STORY_COLOR) ?? 'light';
+
+  return (
+    <header
+      className={[styles['header'], shownTone === 'dark' ? styles['darkText'] : styles['lightText']]
+        .filter(Boolean)
+        .join(' ')}
+      style={{ '--story-color': color } as React.CSSProperties}
+      data-tone={shownTone}
+      data-testid="story-header"
+    >
+      <div className={styles['who']}>
+        <StoryFlag key={entity.icon ?? ''} icon={entity.icon} />
+        <h2 className={styles['name']}>{entity.name}</h2>
+        {lifetime && (
+          <span className={styles['lifetime']} data-testid="story-lifetime">
+            <Trans
+              t={t}
+              i18nKey="story.lifetime"
+              values={{
+                first: formatYearForDisplay(lifetime.first),
+                last: formatYearForDisplay(lifetime.last),
+              }}
+              components={{ year: <span className={styles['digits']} /> }}
+            />
+          </span>
+        )}
+      </div>
+
+      {chart && <StoryChart chart={chart} points={points} name={entity.name} year={year} />}
+
+      <p className={styles['caption']} data-testid="story-caption">
+        <b className={styles['year']}>{formatYearForDisplay(year)}</b>
+        {chart && (
+          <>
+            <span className={styles['separator']} aria-hidden="true">
+              ·
+            </span>
+            <span className={styles['provinces']}>{provincesText(provincesAt(points, year))}</span>
+          </>
+        )}
+      </p>
+    </header>
+  );
+}
+
+export default StoryHeader;

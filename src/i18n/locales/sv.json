@@ -346,5 +346,13 @@
     "emailDeveloper": "Skicka e-post till {{name}}",
     "translations": "Översättningar av <profile>Ilya Vorontsov</profile> (ryska), Michel Gansmann (franska), Yáser I. Mejías (spanska), Dietmar Aumann (tyska) och Peiqi Shen (kinesiska)",
     "emailHint": "Skicka e-post direkt till oss: håll muspekaren över e-postikonen bredvid en utvecklare för att se adressen."
+  },
+  "story": {
+    "chartLabel": "År i historien om {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> till <year>{{last}}</year>",
+    "oneProvince": "1 provins",
+    "provinceCount": "{{number}} provinser",
+    "noTerritory": "inget territorium"
   }
 }

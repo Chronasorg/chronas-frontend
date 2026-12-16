@@ -1,0 +1,142 @@
+/**
+ * StoryHeader (issue #17): the entity's map colour as background, the app font,
+ * a serif only for year digits (as in docs/mockups/empire-story.html).
+ *
+ * `--story-color` is set inline (a colour isSafeColor accepted). `--story-ink`
+ * is the text colour as an RGB triplet, light or dark by contrast, so the
+ * chart's line and area use the same colour at other opacities.
+ */
+
+.header {
+  --story-digits: 'Fraunces', Georgia, serif;
+
+  background-color: var(--story-color);
+  color: rgb(var(--story-ink));
+  padding: 14px 20px 12px;
+  font-family: var(--font-family-base);
+}
+
+.lightText {
+  --story-ink: 255 255 255;
+}
+
+.darkText {
+  --story-ink: 33 33 33;
+}
+
+/* Flag, name and lifetime */
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.flag {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  background-color: #fff;
+  object-fit: contain;
+}
+
+.name {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 17px/1.2 var(--font-family-base);
+}
+
+.lifetime {
+  flex: none;
+  font-size: 13px;
+  color: rgb(var(--story-ink) / 0.75);
+}
+
+.digits {
+  font-family: var(--story-digits);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The chart: full width of the header, a slider of the year */
+
+.chartBox {
+  position: relative;
+  margin: 12px -20px 0;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: 84px;
+  cursor: ew-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.chart:focus-visible {
+  box-shadow: inset 0 0 0 2px rgb(var(--story-ink) / 0.8);
+}
+
+.area {
+  fill: rgb(var(--story-ink) / 0.16);
+}
+
+.line {
+  fill: none;
+  stroke: rgb(var(--story-ink) / 0.92);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.cursor {
+  stroke: rgb(var(--story-ink));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.knob {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background-color: rgb(var(--story-ink));
+  box-shadow: 0 0 0 3px var(--story-color);
+  pointer-events: none;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 20px 0;
+  font-family: var(--story-digits);
+  font-size: 11px;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: rgb(var(--story-ink) / 0.65);
+}
+
+/* The selected year and its provinces */
+
+.caption {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.year {
+  font: 500 24px/1 var(--story-digits);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.separator,
+.provinces {
+  font-size: 13px;
+  color: rgb(var(--story-ink) / 0.85);
+}

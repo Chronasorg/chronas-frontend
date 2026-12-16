@@ -346,5 +346,13 @@
     "emailDeveloper": "إرسال بريد إلكتروني إلى {{name}}",
     "translations": "الترجمات: <profile>Ilya Vorontsov</profile> (الروسية)، Michel Gansmann (الفرنسية)، Yáser I. Mejías (الإسبانية)، Dietmar Aumann (الألمانية) و Peiqi Shen (الصينية)",
     "emailHint": "راسلنا مباشرةً بالبريد الإلكتروني — مرّر المؤشر فوق أيقونة البريد بجانب كل مطوّر لإظهار عنوان بريده."
+  },
+  "story": {
+    "chartLabel": "السنة في تاريخ {{name}}",
+    "chartValue": "{{year}}، {{provinces}}",
+    "lifetime": "من <year>{{first}}</year> إلى <year>{{last}}</year>",
+    "oneProvince": "مقاطعة واحدة",
+    "provinceCount": "عدد المقاطعات: {{number}}",
+    "noTerritory": "لا إقليم"
   }
 }

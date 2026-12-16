@@ -346,5 +346,13 @@
     "emailDeveloper": "Email {{name}}",
     "translations": "Translations by <profile>Ilya Vorontsov</profile> (Russian), Michel Gansmann (French), Yáser I. Mejías (Spanish), Dietmar Aumann (German) and Peiqi Shen (Chinese)",
     "emailHint": "Send us an email directly — hover over the email icon next to each developer to reveal their email address."
+  },
+  "story": {
+    "chartLabel": "Year in the history of {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> to <year>{{last}}</year>",
+    "oneProvince": "1 province",
+    "provinceCount": "{{number}} provinces",
+    "noTerritory": "no territory"
   }
 }

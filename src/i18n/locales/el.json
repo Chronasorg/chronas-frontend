@@ -346,5 +346,13 @@
     "emailDeveloper": "Αποστολή email: {{name}}",
     "translations": "Μεταφράσεις: <profile>Ilya Vorontsov</profile> (ρωσικά), Michel Gansmann (γαλλικά), Yáser I. Mejías (ισπανικά), Dietmar Aumann (γερμανικά) και Peiqi Shen (κινεζικά)",
     "emailHint": "Στείλτε μας απευθείας email: περάστε τον δείκτη πάνω από το εικονίδιο email δίπλα σε κάθε προγραμματιστή για να δείτε τη διεύθυνσή του."
+  },
+  "story": {
+    "chartLabel": "Έτος στην ιστορία: {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> έως <year>{{last}}</year>",
+    "oneProvince": "1 επαρχία",
+    "provinceCount": "{{number}} επαρχίες",
+    "noTerritory": "χωρίς έδαφος"
   }
 }

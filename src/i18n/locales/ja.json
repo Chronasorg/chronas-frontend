@@ -346,5 +346,13 @@
     "emailDeveloper": "{{name}}にメールを送る",
     "translations": "翻訳: <profile>Ilya Vorontsov</profile>（ロシア語）、Michel Gansmann（フランス語）、Yáser I. Mejías（スペイン語）、Dietmar Aumann（ドイツ語）、Peiqi Shen（中国語）",
     "emailHint": "メールで直接ご連絡ください。各開発者の横にあるメールアイコンにカーソルを合わせると、メールアドレスが表示されます。"
+  },
+  "story": {
+    "chartLabel": "{{name}}の歴史の年",
+    "chartValue": "{{year}}年、{{provinces}}",
+    "lifetime": "<year>{{first}}</year>年～<year>{{last}}</year>年",
+    "oneProvince": "1州",
+    "provinceCount": "{{number}}州",
+    "noTerritory": "領土なし"
   }
 }

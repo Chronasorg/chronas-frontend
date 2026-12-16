@@ -346,5 +346,13 @@
     "emailDeveloper": "Написать письмо: {{name}}",
     "translations": "Переводы: <profile>Ilya Vorontsov</profile> (русский), Michel Gansmann (французский), Yáser I. Mejías (испанский), Dietmar Aumann (немецкий) и Peiqi Shen (китайский)",
     "emailHint": "Напишите нам по электронной почте: наведите курсор на значок почты рядом с разработчиком, чтобы увидеть адрес."
+  },
+  "story": {
+    "chartLabel": "Год в истории: {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year>–<year>{{last}}</year>",
+    "oneProvince": "1 провинция",
+    "provinceCount": "Провинций: {{number}}",
+    "noTerritory": "нет территории"
   }
 }

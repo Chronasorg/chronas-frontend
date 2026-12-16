@@ -346,5 +346,13 @@
     "emailDeveloper": "E-mail sturen aan {{name}}",
     "translations": "Vertalingen door <profile>Ilya Vorontsov</profile> (Russisch), Michel Gansmann (Frans), Yáser I. Mejías (Spaans), Dietmar Aumann (Duits) en Peiqi Shen (Chinees)",
     "emailHint": "Stuur ons rechtstreeks een e-mail: houd de muisaanwijzer op het e-mailpictogram naast een ontwikkelaar om het adres te zien."
+  },
+  "story": {
+    "chartLabel": "Jaar in de geschiedenis van {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> tot <year>{{last}}</year>",
+    "oneProvince": "1 provincie",
+    "provinceCount": "{{number}} provincies",
+    "noTerritory": "geen gebied"
   }
 }

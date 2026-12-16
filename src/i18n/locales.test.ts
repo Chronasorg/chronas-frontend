@@ -109,6 +109,7 @@ describe('language files', () => {
       'info.welcomeContact',
       'info.welcomeIntro',
       'info.welcomeTutorial',
+      'story.lifetime',
     ]);
   });
 });

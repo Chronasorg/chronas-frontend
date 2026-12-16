@@ -346,5 +346,13 @@
     "emailDeveloper": "E-posta gönder: {{name}}",
     "translations": "Çeviriler: <profile>Ilya Vorontsov</profile> (Rusça), Michel Gansmann (Fransızca), Yáser I. Mejías (İspanyolca), Dietmar Aumann (Almanca) ve Peiqi Shen (Çince)",
     "emailHint": "Bize doğrudan e-posta gönderin: adresini görmek için geliştiricinin yanındaki e-posta simgesinin üzerine gelin."
+  },
+  "story": {
+    "chartLabel": "{{name}} tarihinde yıl",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> - <year>{{last}}</year>",
+    "oneProvince": "1 eyalet",
+    "provinceCount": "{{number}} eyalet",
+    "noTerritory": "toprak yok"
   }
 }

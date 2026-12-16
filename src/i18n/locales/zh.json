@@ -346,5 +346,13 @@
     "emailDeveloper": "给 {{name}} 发送电子邮件",
     "translations": "翻译：<profile>Ilya Vorontsov</profile>（俄语）、Michel Gansmann（法语）、Yáser I. Mejías（西班牙语）、Dietmar Aumann（德语）和 Peiqi Shen（中文）",
     "emailHint": "欢迎直接给我们发送电子邮件——将鼠标悬停在每位开发者旁边的邮件图标上，即可查看其邮箱地址。"
+  },
+  "story": {
+    "chartLabel": "{{name}}历史中的年份",
+    "chartValue": "{{year}}年，{{provinces}}",
+    "lifetime": "<year>{{first}}</year>年至<year>{{last}}</year>年",
+    "oneProvince": "1个省",
+    "provinceCount": "{{number}}个省",
+    "noTerritory": "无领土"
   }
 }

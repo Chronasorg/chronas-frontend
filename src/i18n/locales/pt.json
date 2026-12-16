@@ -346,5 +346,13 @@
     "emailDeveloper": "Enviar um e-mail a {{name}}",
     "translations": "Traduções de <profile>Ilya Vorontsov</profile> (russo), Michel Gansmann (francês), Yáser I. Mejías (espanhol), Dietmar Aumann (alemão) e Peiqi Shen (chinês)",
     "emailHint": "Envie-nos um e-mail diretamente: passe o cursor sobre o ícone de e-mail junto de cada programador para ver o endereço."
+  },
+  "story": {
+    "chartLabel": "Ano na história de {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "de <year>{{first}}</year> a <year>{{last}}</year>",
+    "oneProvince": "1 província",
+    "provinceCount": "{{number}} províncias",
+    "noTerritory": "sem território"
   }
 }

@@ -346,5 +346,13 @@
     "emailDeveloper": "{{name}} को ईमेल करें",
     "translations": "अनुवाद: <profile>Ilya Vorontsov</profile> (रूसी), Michel Gansmann (फ़्रेंच), Yáser I. Mejías (स्पेनिश), Dietmar Aumann (जर्मन) और Peiqi Shen (चीनी)",
     "emailHint": "हमें सीधे ईमेल भेजें — ईमेल पता देखने के लिए हर डेवलपर के पास बने ईमेल आइकन पर माउस ले जाएँ।"
+  },
+  "story": {
+    "chartLabel": "{{name}} के इतिहास में वर्ष",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> से <year>{{last}}</year>",
+    "oneProvince": "1 प्रांत",
+    "provinceCount": "{{number}} प्रांत",
+    "noTerritory": "कोई क्षेत्र नहीं"
   }
 }

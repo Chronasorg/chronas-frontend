@@ -346,5 +346,13 @@
     "emailDeveloper": "Gửi email cho {{name}}",
     "translations": "Bản dịch của <profile>Ilya Vorontsov</profile> (tiếng Nga), Michel Gansmann (tiếng Pháp), Yáser I. Mejías (tiếng Tây Ban Nha), Dietmar Aumann (tiếng Đức) và Peiqi Shen (tiếng Trung)",
     "emailHint": "Hãy gửi email trực tiếp cho chúng tôi — di chuột qua biểu tượng email bên cạnh mỗi nhà phát triển để xem địa chỉ email."
+  },
+  "story": {
+    "chartLabel": "Năm trong lịch sử của {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> đến <year>{{last}}</year>",
+    "oneProvince": "1 tỉnh",
+    "provinceCount": "{{number}} tỉnh",
+    "noTerritory": "không có lãnh thổ"
   }
 }
