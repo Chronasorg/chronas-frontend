@@ -17,12 +17,19 @@
  * "Before its time" or "After its fall" instead of the provinces (or that the
  * recorded years begin or end there, where the data does not show the founding
  * or the fall: phaseTextKeys).
+ *
+ * On phones (`useIsMobile`) the header is compact (`data-compact`): a smaller
+ * flag, name and year and a lower chart, so the province title, the tabs and
+ * the whole header fit in the half-open bottom sheet. The chart takes touch
+ * drags itself (`touch-action: none` and pointer capture), so a drag on it
+ * moves the year and neither scrolls nor swipes the sheet.
  */
 
 import type React from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { InfluencePoint, MetadataEntry } from '@/api/types';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTimelineStore } from '@/stores/timelineStore';
 import {
   LIGHT_TEXT,
@@ -174,39 +181,45 @@ function StoryChart({ chart, points, name, year }: StoryChartProps): React.React
 
   return (
     <div className={styles['chartBox']}>
-      <svg
-        className={styles['chart']}
-        viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
-        preserveAspectRatio="none"
-        tabIndex={0}
-        role="slider"
-        aria-label={t('story.chartLabel', { name })}
-        aria-valuemin={chart.start}
-        aria-valuemax={chart.end}
-        aria-valuenow={shownYear}
-        aria-valuetext={t('story.chartValue', {
-          year: formatYearForDisplay(shownYear),
-          provinces: provincesText(provincesAt(points, shownYear)),
-        })}
-        aria-orientation="horizontal"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={stopDragging}
-        onPointerCancel={stopDragging}
-        onLostPointerCapture={stopDragging}
-        onKeyDown={handleKeyDown}
-        data-testid="story-chart"
-      >
-        <path className={styles['area']} d={chart.areaPath} />
-        <path className={styles['line']} d={chart.linePath} />
-        <line className={styles['cursor']} x1={markerX} x2={markerX} y1={0} y2={CHART_HEIGHT} />
-      </svg>
-      <span
-        className={styles['knob']}
-        style={{ left: `${String((markerX / CHART_WIDTH) * 100)}%`, top: `${String(markerY)}px` }}
-        aria-hidden="true"
-        data-testid="story-chart-knob"
-      />
+      {/* The knob is placed in percent of this box, so the chart can have any height */}
+      <div className={styles['plot']}>
+        <svg
+          className={styles['chart']}
+          viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
+          preserveAspectRatio="none"
+          tabIndex={0}
+          role="slider"
+          aria-label={t('story.chartLabel', { name })}
+          aria-valuemin={chart.start}
+          aria-valuemax={chart.end}
+          aria-valuenow={shownYear}
+          aria-valuetext={t('story.chartValue', {
+            year: formatYearForDisplay(shownYear),
+            provinces: provincesText(provincesAt(points, shownYear)),
+          })}
+          aria-orientation="horizontal"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={stopDragging}
+          onPointerCancel={stopDragging}
+          onLostPointerCapture={stopDragging}
+          onKeyDown={handleKeyDown}
+          data-testid="story-chart"
+        >
+          <path className={styles['area']} d={chart.areaPath} />
+          <path className={styles['line']} d={chart.linePath} />
+          <line className={styles['cursor']} x1={markerX} x2={markerX} y1={0} y2={CHART_HEIGHT} />
+        </svg>
+        <span
+          className={styles['knob']}
+          style={{
+            left: `${String((markerX / CHART_WIDTH) * 100)}%`,
+            top: `${String((markerY / CHART_HEIGHT) * 100)}%`,
+          }}
+          aria-hidden="true"
+          data-testid="story-chart-knob"
+        />
+      </div>
       <div className={styles['ends']} aria-hidden="true">
         <span>{formatYearForDisplay(chart.start)}</span>
         <span>{formatYearForDisplay(chart.end)}</span>
@@ -234,6 +247,7 @@ export function StoryHeader({ entity, influence }: StoryHeaderProps): React.Reac
   const { t } = useTranslation();
   const year = useTimelineStore((s) => s.selectedYear);
   const provincesText = useProvincesText();
+  const compact = useIsMobile();
 
   const points = useMemo(() => influence ?? [], [influence]);
   const chart = useMemo(() => buildChart(points), [points]);
@@ -261,6 +275,7 @@ export function StoryHeader({ entity, influence }: StoryHeaderProps): React.Reac
       style={colors.style}
       data-tone={colors.tone}
       data-phase={phase}
+      data-compact={compact ? 'true' : undefined}
       data-testid="story-header"
     >
       <div className={styles['who']}>

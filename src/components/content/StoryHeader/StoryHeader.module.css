@@ -59,8 +59,12 @@
 /* The chart: full width of the header, a slider of the year */
 
 .chartBox {
-  position: relative;
   margin: 12px -20px 0;
+}
+
+/* The chart and its knob; the knob's top is a percentage of this box */
+.plot {
+  position: relative;
 }
 
 .chart {
@@ -133,4 +137,52 @@
 .provinces {
   font-size: 13px;
   color: rgb(var(--story-ink) / var(--story-caption-alpha, 1));
+}
+
+/*
+ * Phones (StoryHeader's `data-compact`, set by useIsMobile at the width of the
+ * `max-width: 767px` rules): a lower header, so the province title, the tabs
+ * and the whole header with its chart and year line fit in the half-open
+ * bottom sheet (62% of the screen) of a 375x667 phone.
+ */
+
+.header[data-compact] {
+  padding: 10px 16px 8px;
+}
+
+.header[data-compact] .who {
+  gap: 8px;
+}
+
+.header[data-compact] .flag {
+  width: 22px;
+  height: 22px;
+}
+
+.header[data-compact] .name {
+  font-size: 16px;
+}
+
+.header[data-compact] .lifetime {
+  font-size: 12px;
+}
+
+.header[data-compact] .chartBox {
+  margin: 8px -16px 0;
+}
+
+.header[data-compact] .chart {
+  height: 56px;
+}
+
+.header[data-compact] .ends {
+  padding: 1px 16px 0;
+}
+
+.header[data-compact] .caption {
+  margin-top: 4px;
+}
+
+.header[data-compact] .year {
+  font-size: 20px;
 }

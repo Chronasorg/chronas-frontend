@@ -375,3 +375,58 @@
   --pictures-line: rgba(255, 243, 211, 0.2);
   --pictures-tile: #0b3a5c;
 }
+
+/*
+ * Phones (the width of useIsMobile): the gallery and the picture view fill the
+ * width of the bottom sheet, with less padding and touch-sized controls (44px
+ * for Back, the close button and the actions). Both stay inside the sheet,
+ * which covers the timeline while it is open.
+ */
+@media (max-width: 767px) {
+  .section {
+    padding: 16px 16px 4px;
+  }
+
+  .galleryHeader {
+    padding: 4px 16px;
+  }
+
+  .back {
+    min-height: 44px;
+    padding: 0 8px 0 0;
+  }
+
+  .chips {
+    padding: 10px 16px 4px;
+  }
+
+  .chip {
+    min-height: 32px;
+  }
+
+  .grid {
+    gap: 12px 8px;
+    padding: 12px 16px 16px;
+  }
+
+  .viewer {
+    padding: 8px 16px 16px;
+  }
+
+  .close {
+    width: 44px;
+    height: 44px;
+    margin: 0 -6px 4px 0;
+  }
+
+  .stage {
+    min-height: 140px;
+  }
+
+  .action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+  }
+}

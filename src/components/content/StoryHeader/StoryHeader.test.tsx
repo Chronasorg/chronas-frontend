@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { InfluencePoint } from '@/api/types';
 import i18n from '@/i18n/i18n';
+import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { rgbTriplet, textInkFor } from '@/utils/colorContrast';
 import { FALLBACK_STORY_COLOR, StoryHeader } from './StoryHeader';
@@ -423,7 +424,8 @@ describe('StoryHeader', () => {
       const chart = buildChart(BYZANTIUM);
       if (!chart) throw new Error('no chart');
       expect(knob.style.left).toBe(`${String((chart.x(1000) / CHART_WIDTH) * 100)}%`);
-      expect(knob.style.top).toBe(`${String(chart.y(180))}px`);
+      // In percent of the chart's height, so a lower chart on phones keeps it on the line
+      expect(knob.style.top).toBe(`${String((chart.y(180) / CHART_HEIGHT) * 100)}%`);
     });
 
     it('has a label in German', async () => {
@@ -524,5 +526,48 @@ describe('StoryHeader', () => {
       expect(screen.getByRole('heading', { name: 'Byzantine Empire' })).toBeInTheDocument();
       expect(screen.getByTestId('story-caption')).toHaveTextContent(/^1000$/);
     });
+  });
+});
+
+describe('StoryHeader on phones', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** jsdom has no matchMedia; reports a phone-sized viewport to useIsMobile() or none. */
+  function stubViewport(phone: boolean): void {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: phone && query === MOBILE_MEDIA_QUERY,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+  }
+
+  it('is compact on a phone, so it fits in the half-open bottom sheet', () => {
+    stubViewport(true);
+    renderHeader();
+    expect(screen.getByTestId('story-header')).toHaveAttribute('data-compact', 'true');
+  });
+
+  it('is not compact on a wider screen', () => {
+    stubViewport(false);
+    renderHeader();
+    expect(screen.getByTestId('story-header')).not.toHaveAttribute('data-compact');
+  });
+
+  it('keeps the slider working with touch on a phone', () => {
+    stubViewport(true);
+    renderHeader();
+    const slider = screen.getByRole('slider');
+    vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 300, height: 56 })
+    );
+    fireEvent.pointerDown(slider, { button: 0, pointerId: 1, pointerType: 'touch', clientX: 0 });
+    fireEvent.pointerMove(slider, { pointerId: 1, pointerType: 'touch', clientX: 300 });
+    fireEvent.pointerUp(slider, { pointerId: 1, pointerType: 'touch', clientX: 300 });
+    const chart = buildChart(BYZANTIUM);
+    if (!chart) throw new Error('no chart');
+    expect(year()).toBe(chart.end);
   });
 });
