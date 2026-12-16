@@ -128,7 +128,7 @@ Values from the API, from links and from the basemap providers are checked befor
 
 - **API data** is checked where the stores take it in (`src/api/sanitize.ts`). A malformed record loses that record or that field, never the whole response. New API fields should go through these checks.
   - `sanitizeAreaData`, `sanitizeLocalizedNames`, `sanitizeProvincesGeoJSON`, and `sanitizeMarkers` (also used for cities).
-  - `sanitizeMarker` decodes a marker name the API stored URL-encoded (`%C3%8D%C3%B1igo of O%C3%B1a` for "Íñigo of Oña", about 7 % of the persons), so the drawer title, the search and the label on the map have the name as it is written. The `_id` of such a marker is not encoded.
+  - `sanitizeMarker` decodes a marker name the API stores URL-encoded (`%C3%8D%C3%B1igo of O%C3%B1a` for "Íñigo of Oña"), so the drawer title, the search and the label on the map have the name as it is written. Until 2026-12-16 that was 7,181 names, 10.5 % of the persons, with an `_id` that was not encoded; the API's database was corrected that day (chronas-api #260), so no name needs it today.
   - `sanitizeMetadataDimension`: colors must pass `isSafeColor`, because one color MapLibre can't parse makes it refuse the whole fill expression. When a localized name replaces the API's name, the API's name is kept as `baseName`.
   - Epics in `timelineStore`: years clamped to ±10000 with end >= start, duplicate ids skipped. `VisTimelineWrapper` skips duplicate ids too.
 - **Lookups by API or URL values** (ids, types, subtypes) use own properties or null-prototype dictionaries: `getOwn`, `hasOwnKey` and `createDictionary` in `src/utils/ownProperty.ts`, and `getOwnProvinceData` for area data. Never index a plain object with such a value.
