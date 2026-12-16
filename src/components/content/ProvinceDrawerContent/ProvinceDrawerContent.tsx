@@ -9,6 +9,15 @@
  * entity's Wikipedia article. The ruler tab of a ruler with metadata shows
  * its story instead (`RulerStory`, issue #17): the story header, then the
  * views "Story" and "Article".
+ *
+ * The story follows the year but not the province's next ruler: the ruler tab
+ * keeps the ruler the province had when it was selected (`selection`) for as
+ * long as that ruler has a story, also after the year changed and the
+ * province passed to another ruler. A new selection (a click on an area, also
+ * the same one; a deep link; back/forward) takes the province's ruler of that
+ * moment. A ruler without a story is not kept: the tab shows the province's
+ * ruler of the current year, as before. The culture and religion tabs always
+ * show the current year's data.
  */
 
 import type React from 'react';
@@ -36,6 +45,18 @@ export interface ProvinceDrawerContentProps {
   metadata: EntityMetadata | null;
   /** Optional Wikipedia URL for the province */
   wikiUrl?: string;
+  /**
+   * What the visitor selected (the drawer content); a new value picks the
+   * province's ruler again. Without it, a new `provinceId` does.
+   */
+  selection?: object;
+}
+
+/** The ruler the ruler tab shows for a selection (see the comment on top). */
+interface RulerPin {
+  selection: object | undefined;
+  provinceId: string;
+  rulerId: string;
 }
 
 type TabId = 'ruler' | 'culture' | 'religion' | 'religionGeneral';
@@ -89,9 +110,20 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
   provinceId,
   provinceData,
   metadata,
+  selection,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabId>('ruler');
+
+  // The ruler of the selection; replaced while rendering, so no frame shows the other one
+  const currentRulerId = provinceData[0];
+  const [pin, setPin] = useState<RulerPin>({ selection, provinceId, rulerId: currentRulerId });
+  const repin =
+    pin.selection !== selection ||
+    pin.provinceId !== provinceId ||
+    (pin.rulerId !== currentRulerId && !hasOwnKey(metadata?.ruler, pin.rulerId));
+  if (repin) setPin({ selection, provinceId, rulerId: currentRulerId });
+  const rulerId = repin ? currentRulerId : pin.rulerId;
 
   const [, , religionId, , population] = provinceData;
   const formattedPopulation = formatPopulation(population);
@@ -103,11 +135,11 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
       if (cfg.isDerived) {
         return { cfg, entityId: religionGeneralEntry.name, entry: religionGeneralEntry, wiki: buildEntityWikiUrl(religionGeneralEntry, religionGeneralEntry.name) };
       }
-      const entityId = provinceData[cfg.dataIndex] as string;
+      const entityId = cfg.id === 'ruler' ? rulerId : (provinceData[cfg.dataIndex] as string);
       const entry = getEntityMetadata(entityId, cfg.metadataKey, metadata);
       return { cfg, entityId, entry, wiki: buildEntityWikiUrl(entry, entityId) };
     });
-  }, [provinceData, metadata, religionGeneralEntry]);
+  }, [provinceData, metadata, religionGeneralEntry, rulerId]);
 
   const tabLabel = (id: TabId): string => {
     const cfg = ENTITY_TABS.find(tab => tab.id === id);

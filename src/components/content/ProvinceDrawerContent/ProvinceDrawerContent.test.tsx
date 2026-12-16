@@ -34,6 +34,7 @@ import {
 import type { EntityMetadata, ProvinceData } from '@/api/types';
 import { STORY } from '@/api/endpoints';
 import { clearStoryCache, initialState, useStoryStore } from '@/stores/storyStore';
+import { useTimelineStore } from '@/stores/timelineStore';
 
 const mockGet = vi.hoisted(() => vi.fn());
 
@@ -189,6 +190,8 @@ function requestedUrls(): string[] {
 }
 
 beforeEach(() => {
+  // Within the lifetime of ROM_INFLUENCE_RESPONSE (-27 to 100)
+  useTimelineStore.setState({ selectedYear: 50 });
   clearStoryCache();
   useStoryStore.setState(initialState);
   pending.clear();
@@ -1311,6 +1314,178 @@ describe('ProvinceDrawerContent', () => {
         await i18n.changeLanguage('en');
       }
     });
+  });
+});
+
+describe('The story follows the year (Issue #17)', () => {
+  const PHC_INFLUENCE = STORY.GET_INFLUENCE('ruler', 'PHC');
+  const PHC_LINKED = STORY.GET_LINKED('ruler', 'PHC');
+  const PHC_DATA: ProvinceData = ['PHC', 'greek', 'hellenism', 'Rome', 1000];
+
+  /** The drawer content of a click on Italia (RightDrawer passes it as `selection`). */
+  const click = (): object => ({ type: 'area', provinceId: 'Italia', provinceName: 'Italia' });
+
+  const panel = (provinceData: ProvinceData, selection: object) => (
+    <ProvinceDrawerContent
+      provinceId="Italia"
+      provinceData={provinceData}
+      metadata={SAMPLE_METADATA}
+      selection={selection}
+    />
+  );
+
+  const setYear = (year: number): void => {
+    act(() => {
+      useTimelineStore.setState({ selectedYear: year });
+    });
+  };
+
+  beforeEach(() => {
+    serve({
+      [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
+      [ROM_LINKED]: ROM_LINKED_WITH_ITEM,
+      [PHC_INFLUENCE]: { _id: 'a_ruler_PHC', data: { influence: [] } },
+      [PHC_LINKED]: EMPTY_LINKED,
+    });
+  });
+
+  it('keeps the ruler that was opened when the province passes to another ruler', async () => {
+    const selection = click();
+    const { rerender } = render(panel(SAMPLE_PROVINCE_DATA, selection));
+    expect(await screen.findByRole('region', { name: 'At this time' })).toBeVisible();
+
+    // A later year: the province belongs to Phoenicia now
+    setYear(80);
+    rerender(panel(PHC_DATA, selection));
+
+    expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+    expect(screen.getByTestId('story-caption')).toHaveTextContent('80');
+    expect(screen.getByRole('region', { name: 'At this time' })).toBeVisible();
+    expect(useStoryStore.getState().entity).toEqual({ dimension: 'ruler', entityId: 'ROM' });
+    expect(requestedUrls()).not.toContain(PHC_LINKED);
+    // The other tabs show the province as it is in the selected year
+    fireEvent.click(screen.getByTestId('province-tab-culture'));
+    expect(screen.getByTestId('entity-name')).toHaveTextContent('Greek');
+    // Back on the ruler tab, still the ruler that was opened, from the cache
+    fireEvent.click(screen.getByTestId('province-tab-ruler'));
+    expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+    expect(mockGet).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes the current ruler on a new selection, also of the same province', async () => {
+    const { rerender } = render(panel(SAMPLE_PROVINCE_DATA, click()));
+    await screen.findByRole('region', { name: 'At this time' });
+    rerender(panel(PHC_DATA, click()));
+
+    expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
+    expect(await screen.findByTestId('mock-article-iframe')).toBeInTheDocument();
+    expect(requestedUrls()).toContain(PHC_LINKED);
+  });
+
+  it('follows the current ruler while the opened one has no story', () => {
+    const selection = click();
+    const { rerender } = render(panel(['XYZ', 'latin', 'roman_paganism', 'Rome', 1000], selection));
+    expect(screen.queryByTestId('ruler-story')).not.toBeInTheDocument();
+
+    rerender(panel(SAMPLE_PROVINCE_DATA, selection));
+    expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+    // From now on the story stays on the Roman Empire
+    rerender(panel(PHC_DATA, selection));
+    expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+  });
+
+  it('says so before and after the lifetime, without closing the panel', async () => {
+    render(panel(SAMPLE_PROVINCE_DATA, click()));
+    const section = await screen.findByRole('region', { name: 'At this time' });
+
+    setYear(-100);
+    expect(screen.getByTestId('story-provinces')).toHaveTextContent('Before its time');
+    expect(screen.getByTestId('story-outside')).toHaveTextContent(
+      'Before the time of Roman Empire: its story begins in -27.'
+    );
+    expect(section).not.toBeVisible();
+    expect(screen.queryByRole('region', { name: 'At this time' })).not.toBeInTheDocument();
+
+    setYear(150);
+    expect(screen.getByTestId('story-provinces')).toHaveTextContent('After its fall');
+    expect(screen.getByTestId('story-outside')).toHaveTextContent(
+      'After the fall of Roman Empire: its story ends in 100.'
+    );
+    expect(screen.getByTestId('ruler-story')).toBeInTheDocument();
+
+    // Back within the lifetime: the same sections, not mounted again
+    setYear(0);
+    expect(screen.queryByTestId('story-outside')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'At this time' })).toBe(section);
+    expect(section).toBeVisible();
+  });
+
+  it('keeps an open gallery when the year steps outside the lifetime', async () => {
+    serve({
+      [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
+      [ROM_LINKED]: {
+        map: [],
+        media: [
+          {
+            type: 'Feature',
+            properties: {
+              n: 'Ara Pacis',
+              id: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Ara_Pacis.jpg',
+              w: 'Ara_Pacis',
+              y: -9,
+              t: 'artefacts',
+              ct: 'metadata',
+            },
+            geometry: { type: 'Point', coordinates: [12.47, 41.91] },
+          },
+        ],
+      },
+    });
+    render(panel(SAMPLE_PROVINCE_DATA, click()));
+    await screen.findByRole('region', { name: 'Pictures of this time' });
+    fireEvent.click(screen.getByTestId('story-pictures-all'));
+    const gallery = screen.getByRole('dialog');
+
+    setYear(150);
+    expect(screen.getByRole('dialog')).toBe(gallery);
+    expect(screen.getByTestId('story-outside')).toBeInTheDocument();
+  });
+
+  it('reads the story once while the year steps, as autoplay does', async () => {
+    const selection = click();
+    const { rerender } = render(panel(SAMPLE_PROVINCE_DATA, selection));
+    await screen.findByRole('region', { name: 'At this time' });
+    expect(mockGet).toHaveBeenCalledTimes(2);
+
+    for (let year = -60; year <= 160; year += 20) {
+      setYear(year);
+      // The ruler of the province changes on the way; the story stays
+      rerender(panel(year % 40 === 0 ? PHC_DATA : SAMPLE_PROVINCE_DATA, selection));
+    }
+
+    expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+    expect(requestedUrls().sort()).toEqual([ROM_INFLUENCE, ROM_LINKED].sort());
+  });
+
+  it('says the phase in the UI language', async () => {
+    const { default: i18n } = await import('@/i18n/i18n');
+    render(panel(SAMPLE_PROVINCE_DATA, click()));
+    await screen.findByRole('region', { name: 'At this time' });
+    setYear(150);
+    await act(async () => {
+      await i18n.changeLanguage('de');
+    });
+    try {
+      await waitFor(() => {
+        expect(screen.getByTestId('story-outside')).toHaveTextContent(
+          'Nach dem Untergang von Roman Empire: Die Geschichte endet 100.'
+        );
+      });
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+    }
   });
 });
 

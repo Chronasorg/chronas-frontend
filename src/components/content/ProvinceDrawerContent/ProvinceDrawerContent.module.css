@@ -327,6 +327,15 @@
   display: none;
 }
 
+/* "At this time" and the pictures; hidden outside the ruler's lifetime (RulerStory) */
+.storySections {
+  display: contents;
+}
+
+.storySections[hidden] {
+  display: none;
+}
+
 .storyMessage {
   padding: 18px 20px;
   color: rgb(106, 106, 106);

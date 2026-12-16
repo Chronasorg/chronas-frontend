@@ -49,6 +49,20 @@ export function lifetimeOf(points: readonly InfluencePoint[]): Lifetime | null {
   return { first: first.year, last: last.year };
 }
 
+/**
+ * Where a year lies in an entity's lifetime: before its first point, after its
+ * last one, or within (also when the lifetime is unknown).
+ */
+export type LifetimePhase = 'before' | 'during' | 'after';
+
+/** The phase of `year` in `lifetime` (see LifetimePhase). */
+export function lifetimePhase(lifetime: Lifetime | null, year: number): LifetimePhase {
+  if (!lifetime) return 'during';
+  if (year < lifetime.first) return 'before';
+  if (year > lifetime.last) return 'after';
+  return 'during';
+}
+
 /** The drawing of a chart and its scales. */
 export interface ChartGeometry {
   /** The year at the left and at the right edge. */

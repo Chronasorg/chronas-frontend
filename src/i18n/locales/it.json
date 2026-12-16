@@ -357,6 +357,12 @@
     "loading": "Caricamento della storia…",
     "unavailable": "Impossibile caricare la storia.",
     "nothingLinked": "Ancora nulla è collegato a {{name}}.",
+    "phase": {
+      "before": "Prima del suo tempo",
+      "after": "Dopo la sua caduta",
+      "beforeLine": "Prima dell'epoca di {{name}}: la sua storia inizia nel {{year}}.",
+      "afterLine": "Dopo la caduta di {{name}}: la sua storia finisce nel {{year}}."
+    },
     "now": {
       "title": "In questo periodo",
       "empty": "Nulla è collegato a questi anni.",

@@ -357,6 +357,12 @@
     "loading": "Loading the story…",
     "unavailable": "The story could not be loaded.",
     "nothingLinked": "Nothing is linked to {{name}} yet.",
+    "phase": {
+      "before": "Before its time",
+      "after": "After its fall",
+      "beforeLine": "Before the time of {{name}}: its story begins in {{year}}.",
+      "afterLine": "After the fall of {{name}}: its story ends in {{year}}."
+    },
     "now": {
       "title": "At this time",
       "empty": "Nothing is linked to these years.",

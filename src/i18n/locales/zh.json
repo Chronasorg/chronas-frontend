@@ -357,6 +357,12 @@
     "loading": "正在加载故事…",
     "unavailable": "无法加载故事。",
     "nothingLinked": "{{name}} 暂无关联内容。",
+    "phase": {
+      "before": "建立之前",
+      "after": "灭亡之后",
+      "beforeLine": "{{name}}尚未建立：其历史始于{{year}}年。",
+      "afterLine": "{{name}}已经灭亡：其历史止于{{year}}年。"
+    },
     "now": {
       "title": "这一时期",
       "empty": "这些年份没有关联的内容。",

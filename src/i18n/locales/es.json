@@ -357,6 +357,12 @@
     "loading": "Cargando la historia…",
     "unavailable": "No se pudo cargar la historia.",
     "nothingLinked": "Todavía no hay nada vinculado a {{name}}.",
+    "phase": {
+      "before": "Antes de su época",
+      "after": "Tras su caída",
+      "beforeLine": "Antes de la época de {{name}}: su historia empieza en {{year}}.",
+      "afterLine": "Tras la caída de {{name}}: su historia termina en {{year}}."
+    },
     "now": {
       "title": "En esta época",
       "empty": "No hay nada vinculado a estos años.",

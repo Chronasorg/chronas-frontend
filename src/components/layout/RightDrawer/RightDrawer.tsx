@@ -336,6 +336,7 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
                       provinceId={content.provinceId}
                       provinceData={provinceData}
                       metadata={metadata}
+                      selection={content}
                       {...(content.wikiUrl ? { wikiUrl: content.wikiUrl } : {})}
                     />
                   );

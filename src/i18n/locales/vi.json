@@ -357,6 +357,12 @@
     "loading": "Đang tải câu chuyện…",
     "unavailable": "Không thể tải câu chuyện.",
     "nothingLinked": "Chưa có gì liên kết với {{name}}.",
+    "phase": {
+      "before": "Trước thời kỳ của nó",
+      "after": "Sau khi sụp đổ",
+      "beforeLine": "{{name}} chưa ra đời: lịch sử bắt đầu năm {{year}}.",
+      "afterLine": "{{name}} đã sụp đổ: lịch sử kết thúc năm {{year}}."
+    },
     "now": {
       "title": "Vào thời này",
       "empty": "Không có gì liên kết với những năm này.",

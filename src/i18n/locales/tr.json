@@ -357,6 +357,12 @@
     "loading": "Hikâye yükleniyor…",
     "unavailable": "Hikâye yüklenemedi.",
     "nothingLinked": "{{name}} ile henüz bağlantılı bir şey yok.",
+    "phase": {
+      "before": "Zamanından önce",
+      "after": "Çöküşünden sonra",
+      "beforeLine": "{{name}} henüz yok: hikâyesi {{year}} yılında başlıyor.",
+      "afterLine": "{{name}} artık yok: hikâyesi {{year}} yılında bitiyor."
+    },
     "now": {
       "title": "Bu dönemde",
       "empty": "Bu yıllara bağlı bir şey yok.",

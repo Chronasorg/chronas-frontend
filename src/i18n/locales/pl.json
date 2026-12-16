@@ -357,6 +357,12 @@
     "loading": "Wczytywanie historii…",
     "unavailable": "Nie udało się wczytać historii.",
     "nothingLinked": "Nic nie jest jeszcze powiązane z: {{name}}.",
+    "phase": {
+      "before": "Przed swoim czasem",
+      "after": "Po upadku",
+      "beforeLine": "{{name}} jeszcze nie istnieje: historia zaczyna się w roku {{year}}.",
+      "afterLine": "{{name}} już nie istnieje: historia kończy się w roku {{year}}."
+    },
     "now": {
       "title": "W tym czasie",
       "empty": "Nic nie jest powiązane z tymi latami.",

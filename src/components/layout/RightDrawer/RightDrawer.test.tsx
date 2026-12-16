@@ -16,10 +16,18 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { RightDrawer } from './RightDrawer';
 import type { DrawerContent } from '@/stores/uiStore';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
+import { useMapStore } from '@/stores/mapStore';
+import { clearStoryCache, initialState as storyInitialState, useStoryStore } from '@/stores/storyStore';
+
+// The story of a ruler reads through the API client; these reads never answer
+const mockGet = vi.hoisted(() => vi.fn(() => new Promise<never>(() => undefined)));
+vi.mock('@/api/client', () => ({
+  apiClient: { get: mockGet },
+}));
 
 // Sample test data
 const sampleAreaContent: DrawerContent = {
@@ -431,6 +439,64 @@ describe('RightDrawer', () => {
       // The iframe should be rendered with the wiki URL
       const iframe = screen.getByTestId('article-iframe');
       expect(iframe).toHaveAttribute('src', 'https://en.wikipedia.org/wiki/Roman_Empire');
+    });
+  });
+
+  describe('The ruler story of a selection (Issue #17)', () => {
+    const metadata = {
+      ruler: {
+        ROM: { name: 'Roman Empire', color: 'rgba(139, 0, 0, 1)' },
+        PHC: { name: 'Phoenicia', color: 'rgba(128, 0, 128, 1)' },
+      },
+      culture: {},
+      religion: {},
+      religionGeneral: {},
+    };
+    const italia = (ruler: string) => ({
+      italia: [ruler, 'latin', 'roman_paganism', 'Rome', 1000] as [
+        string,
+        string,
+        string,
+        string,
+        number,
+      ],
+    });
+    const select = (): DrawerContent => ({
+      type: 'area',
+      provinceId: 'italia',
+      provinceName: 'Italia',
+    });
+    const initialMap = useMapStore.getState();
+
+    beforeEach(() => {
+      clearStoryCache();
+      useStoryStore.setState(storyInitialState);
+      mockGet.mockClear();
+      useMapStore.setState({ metadata, currentAreaData: italia('ROM') });
+    });
+
+    afterEach(() => {
+      useMapStore.setState({
+        metadata: initialMap.metadata,
+        currentAreaData: initialMap.currentAreaData,
+      });
+    });
+
+    it('keeps the ruler through a year change and takes the new one on a new selection', () => {
+      const { rerender } = render(
+        <RightDrawer isOpen={true} content={select()} onClose={mockOnClose} />
+      );
+      expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+
+      // The year changes and Italia passes to Phoenicia: the story stays
+      act(() => {
+        useMapStore.setState({ currentAreaData: italia('PHC') });
+      });
+      expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+
+      // A click on the area, a deep link or back/forward opens new drawer content
+      rerender(<RightDrawer isOpen={true} content={select()} onClose={mockOnClose} />);
+      expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
     });
   });
 

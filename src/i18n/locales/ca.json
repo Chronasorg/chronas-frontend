@@ -357,6 +357,12 @@
     "loading": "S'està carregant la història…",
     "unavailable": "No s'ha pogut carregar la història.",
     "nothingLinked": "Encara no hi ha res vinculat a {{name}}.",
+    "phase": {
+      "before": "Abans del seu temps",
+      "after": "Després de la seva caiguda",
+      "beforeLine": "Abans de l'època de {{name}}: la seva història comença el {{year}}.",
+      "afterLine": "Després de la caiguda de {{name}}: la seva història acaba el {{year}}."
+    },
     "now": {
       "title": "En aquesta època",
       "empty": "No hi ha res vinculat a aquests anys.",

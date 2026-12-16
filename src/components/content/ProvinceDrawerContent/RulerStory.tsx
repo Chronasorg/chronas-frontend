@@ -19,6 +19,13 @@
  * StoryPictures cover the whole story; while one is open the header, the view
  * tabs and the views behind it are inert.
  *
+ * The story follows the app's year: the header, "At this time" and the
+ * pictures show the selected year, and the story data stays the one read for
+ * the ruler (no read per year step). Before the first or after the last year
+ * of the ruler's provinces data the two sections are hidden behind one line
+ * that says so; they stay mounted, so an open gallery or picture view and a
+ * longer "At this time" list survive the step out and back.
+ *
  * The underline of the selected view is drawn in the ruler's colour where
  * that colour reaches 3:1 on the theme's surface, else in the theme's ink.
  */
@@ -31,7 +38,10 @@ import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe'
 import { AtThisTime } from '@/components/content/AtThisTime/AtThisTime';
 import { StoryHeader } from '@/components/content/StoryHeader/StoryHeader';
 import { StoryPictures } from '@/components/content/StoryPictures/StoryPictures';
+import { lifetimeOf, lifetimePhase } from '@/components/content/StoryHeader/StoryHeader.utils';
 import { useStoryStore } from '@/stores/storyStore';
+import { useTimelineStore } from '@/stores/timelineStore';
+import { formatYearForDisplay } from '@/utils/yearUtils';
 import { type RgbaColor, indicatorColorOn, rgbTriplet } from '@/utils/colorContrast';
 import styles from './ProvinceDrawerContent.module.css';
 import { hasLinkedStory, initialStoryView, type StoryView } from './ProvinceDrawerContent.utils';
@@ -126,6 +136,10 @@ export function RulerStory({
   const linkedStatus = isCurrent ? linked.status : 'loading';
   const points = isCurrent && influence.status === 'ready' ? influence.data : null;
   const linkedData = isCurrent && linked.status === 'ready' ? linked.data : null;
+
+  // Only the phase is selected, so a year step within the lifetime renders nothing here
+  const lifetime = useMemo(() => lifetimeOf(points ?? []), [points]);
+  const phase = useTimelineStore((s) => lifetimePhase(lifetime, s.selectedYear));
 
   const view: StoryView =
     chosen?.entityId === entityId ? chosen.view : initialStoryView(linkedStatus, linkedData);
@@ -223,18 +237,34 @@ export function RulerStory({
               {t('story.unavailable')}
             </p>
           )}
-          {linkedData && hasLinkedStory(linkedData) && (
-            <AtThisTime key={entityId} items={linkedData.items} />
+          {linkedData && hasLinkedStory(linkedData) && lifetime && phase !== 'during' && (
+            <p className={styles['storyMessage']} data-testid="story-outside">
+              {phase === 'before'
+                ? t('story.phase.beforeLine', {
+                    name: entry.name,
+                    year: formatYearForDisplay(lifetime.first),
+                  })
+                : t('story.phase.afterLine', {
+                    name: entry.name,
+                    year: formatYearForDisplay(lifetime.last),
+                  })}
+            </p>
           )}
-          {linkedData && (linkedData.pictures.length > 0 || linkedData.videos.length > 0) && (
-            <StoryPictures
-              key={`pictures-${entityId}`}
-              pictures={linkedData.pictures}
-              videos={linkedData.videos}
-              overlayHost={overlayHost}
-              onOverlayChange={setOverlayOpen}
-            />
-          )}
+          {/* Hidden, not unmounted, outside the lifetime (see above) */}
+          <div className={styles['storySections']} hidden={phase !== 'during'}>
+            {linkedData && hasLinkedStory(linkedData) && (
+              <AtThisTime key={entityId} items={linkedData.items} />
+            )}
+            {linkedData && (linkedData.pictures.length > 0 || linkedData.videos.length > 0) && (
+              <StoryPictures
+                key={`pictures-${entityId}`}
+                pictures={linkedData.pictures}
+                videos={linkedData.videos}
+                overlayHost={overlayHost}
+                onOverlayChange={setOverlayOpen}
+              />
+            )}
+          </div>
           {linkedStatus === 'ready' && !hasLinkedStory(linkedData) && (
             <p className={styles['storyMessage']} data-testid="story-message">
               {t('story.nothingLinked', { name: entry.name })}

@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { InfluencePoint } from '@/api/types';
 import i18n from '@/i18n/i18n';
 import { useTimelineStore } from '@/stores/timelineStore';
@@ -17,6 +17,7 @@ import {
   buildChart,
   clampToChart,
   lifetimeOf,
+  lifetimePhase,
   provincesAt,
 } from './StoryHeader.utils';
 
@@ -78,6 +79,17 @@ describe('StoryHeader.utils', () => {
     expect(provincesAt(BYZANTIUM, 1210)).toBe(1);
     expect(provincesAt(BYZANTIUM, 1453)).toBe(0);
     expect(provincesAt([], 1000)).toBe(0);
+  });
+
+  it('lifetimePhase places a year before, within or after the lifetime', () => {
+    const lifetime = { first: 330, last: 1453 };
+    expect(lifetimePhase(lifetime, 329)).toBe('before');
+    expect(lifetimePhase(lifetime, 330)).toBe('during');
+    expect(lifetimePhase(lifetime, 1453)).toBe('during');
+    expect(lifetimePhase(lifetime, 1454)).toBe('after');
+    expect(lifetimePhase(lifetime, -2000)).toBe('before');
+    // Without a lifetime the year is never outside it
+    expect(lifetimePhase(null, -2000)).toBe('during');
   });
 
   it('lifetimeOf spans the years of the chart, from the first to the last point', () => {
@@ -151,9 +163,55 @@ describe('StoryHeader', () => {
     expect(screen.getByTestId('story-caption')).toHaveTextContent('1210·1 province');
     unmount();
 
+    useTimelineStore.setState({ selectedYear: 1453 });
+    renderHeader();
+    expect(screen.getByTestId('story-caption')).toHaveTextContent('1453·no territory');
+  });
+
+  it('says "Before its time" and "After its fall" outside the lifetime', () => {
+    useTimelineStore.setState({ selectedYear: 329 });
+    renderHeader();
+    const header = screen.getByTestId('story-header');
+    expect(screen.getByTestId('story-caption')).toHaveTextContent('329·Before its time');
+    expect(header).toHaveAttribute('data-phase', 'before');
+    // The chart's marker stays at the edge of the lifetime
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '330');
+
+    act(() => {
+      useTimelineStore.setState({ selectedYear: 1454 });
+    });
+    expect(screen.getByTestId('story-caption')).toHaveTextContent('1454·After its fall');
+    expect(header).toHaveAttribute('data-phase', 'after');
+
+    act(() => {
+      useTimelineStore.setState({ selectedYear: 330 });
+    });
+    expect(screen.getByTestId('story-caption')).toHaveTextContent('330·120 provinces');
+    expect(header).toHaveAttribute('data-phase', 'during');
+  });
+
+  it('says the phase in the UI language', async () => {
     useTimelineStore.setState({ selectedYear: 1500 });
     renderHeader();
-    expect(screen.getByTestId('story-caption')).toHaveTextContent('1500·no territory');
+    await act(async () => {
+      await i18n.changeLanguage('de');
+    });
+    try {
+      await vi.waitFor(() => {
+        expect(screen.getByTestId('story-provinces')).toHaveTextContent('Nach seinem Untergang');
+      });
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+    }
+  });
+
+  it('has no phase without a lifetime', () => {
+    useTimelineStore.setState({ selectedYear: 5 });
+    renderHeader({ influence: null });
+    expect(screen.getByTestId('story-header')).toHaveAttribute('data-phase', 'during');
+    expect(screen.getByTestId('story-caption')).toHaveTextContent(/^5$/);
   });
 
   it('follows the selected year', () => {

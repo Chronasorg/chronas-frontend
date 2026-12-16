@@ -357,6 +357,12 @@
     "loading": "Berättelsen laddas…",
     "unavailable": "Berättelsen kunde inte läsas in.",
     "nothingLinked": "Inget är kopplat till {{name}} ännu.",
+    "phase": {
+      "before": "Före sin tid",
+      "after": "Efter sitt fall",
+      "beforeLine": "Före tiden för {{name}}: berättelsen börjar år {{year}}.",
+      "afterLine": "Efter att {{name}} föll: berättelsen slutar år {{year}}."
+    },
     "now": {
       "title": "Vid denna tid",
       "empty": "Inget är kopplat till dessa år.",

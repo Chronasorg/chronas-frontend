@@ -357,6 +357,12 @@
     "loading": "Die Geschichte wird geladen…",
     "unavailable": "Die Geschichte konnte nicht geladen werden.",
     "nothingLinked": "Mit {{name}} ist noch nichts verknüpft.",
+    "phase": {
+      "before": "Vor seiner Zeit",
+      "after": "Nach seinem Untergang",
+      "beforeLine": "Vor der Zeit von {{name}}: Die Geschichte beginnt {{year}}.",
+      "afterLine": "Nach dem Untergang von {{name}}: Die Geschichte endet {{year}}."
+    },
     "now": {
       "title": "Zu dieser Zeit",
       "empty": "Mit diesen Jahren ist nichts verknüpft.",
