@@ -543,47 +543,27 @@ describe('RightDrawer', () => {
       expect(screen.queryByTestId('right-drawer-sheet-handle')).not.toBeInTheDocument();
     });
 
-    it('toggles between half and full height when the grab bar is tapped', () => {
+    it('has no grab bar on desktop, and a vertical drag on the header does nothing', () => {
       renderOpen();
-      const handle = screen.getByTestId('right-drawer-sheet-handle');
-      expect(handle).toHaveAttribute('aria-expanded', 'false');
-      expect(handle).toHaveAttribute('aria-label', 'Expand panel');
-
-      fireEvent.click(handle);
-      expect(handle).toHaveAttribute('aria-expanded', 'true');
-      expect(handle).toHaveAttribute('aria-label', 'Shrink panel');
-      expect(screen.getByTestId('right-drawer').className).toContain('sheetExpanded');
-
-      fireEvent.click(handle);
-      expect(handle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByTestId('right-drawer-sheet-handle')).not.toBeInTheDocument();
+      const header = screen.getByTestId('right-drawer-title').parentElement as HTMLElement;
+      fireEvent.pointerDown(header, { clientY: 300 });
+      fireEvent.pointerUp(header, { clientY: 420 });
+      fireEvent.pointerDown(header, { clientY: 300 });
+      fireEvent.pointerUp(header, { clientY: 180 });
       expect(mockOnClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId('right-drawer').className).not.toContain('sheetExpanded');
     });
 
-    it('is half height again after the drawer was closed and reopened', () => {
-      const { rerender } = renderOpen();
-      fireEvent.click(screen.getByTestId('right-drawer-sheet-handle'));
-      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
-        'aria-expanded',
-        'true'
-      );
-
-      rerender(<RightDrawer isOpen={false} content={null} onClose={mockOnClose} />);
-      rerender(<RightDrawer isOpen={true} content={sampleAreaContent} onClose={mockOnClose} />);
-      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
-        'aria-expanded',
-        'false'
-      );
-    });
-
-    it('ignores vertical drags on desktop', () => {
-      renderOpen();
-      swipe(300, 420);
-      swipe(300, 180);
-      expect(mockOnClose).not.toHaveBeenCalled();
-      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
-        'aria-expanded',
-        'false'
-      );
+    it('keeps Tab and Shift+Tab on the close button on desktop (no hidden grab bar in the trap)', () => {
+      render(<RightDrawer isOpen={true} content={null} onClose={mockOnClose} />);
+      const close = screen.getByTestId('right-drawer-close');
+      close.focus();
+      // fireEvent returns false when the trap called preventDefault
+      expect(fireEvent.keyDown(close, { key: 'Tab', shiftKey: true })).toBe(false);
+      expect(close).toHaveFocus();
+      expect(fireEvent.keyDown(close, { key: 'Tab' })).toBe(false);
+      expect(close).toHaveFocus();
     });
 
     describe('on a phone', () => {
@@ -595,6 +575,52 @@ describe('RightDrawer', () => {
           addEventListener: vi.fn(),
           removeEventListener: vi.fn(),
         }));
+      });
+
+      it('toggles between half and full height when the grab bar is tapped', () => {
+        renderOpen();
+        const handle = screen.getByTestId('right-drawer-sheet-handle');
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        expect(handle).toHaveAttribute('aria-label', 'Expand panel');
+
+        fireEvent.click(handle);
+        expect(handle).toHaveAttribute('aria-expanded', 'true');
+        expect(handle).toHaveAttribute('aria-label', 'Shrink panel');
+        expect(screen.getByTestId('right-drawer').className).toContain('sheetExpanded');
+
+        fireEvent.click(handle);
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        expect(mockOnClose).not.toHaveBeenCalled();
+      });
+
+      it('is half height again after the drawer was closed and reopened', () => {
+        const { rerender } = renderOpen();
+        fireEvent.click(screen.getByTestId('right-drawer-sheet-handle'));
+        expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+          'aria-expanded',
+          'true'
+        );
+
+        rerender(<RightDrawer isOpen={false} content={null} onClose={mockOnClose} />);
+        rerender(<RightDrawer isOpen={true} content={sampleAreaContent} onClose={mockOnClose} />);
+        expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+          'aria-expanded',
+          'false'
+        );
+      });
+
+      it('shrinks to half height on collapseSheet() (a map action of the content)', () => {
+        renderOpen();
+        const handle = screen.getByTestId('right-drawer-sheet-handle');
+        fireEvent.click(handle);
+        expect(handle).toHaveAttribute('aria-expanded', 'true');
+
+        act(() => {
+          useUIStore.getState().collapseSheet();
+        });
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByTestId('right-drawer').className).not.toContain('sheetExpanded');
+        expect(mockOnClose).not.toHaveBeenCalled();
       });
 
       it('expands on a swipe up, shrinks on a swipe down, and closes on the next one', () => {

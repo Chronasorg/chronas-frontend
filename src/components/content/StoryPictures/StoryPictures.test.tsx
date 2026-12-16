@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { LinkedPicture, LinkedVideo } from '@/api/types';
 import { ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from '@/components/content/AtThisTime/AtThisTime';
+import { mobileFlyOffset } from '@/components/content/AtThisTime/AtThisTime.utils';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
@@ -17,7 +18,8 @@ import { wikimediaSources } from '@/utils/wikimediaImage';
 import { StoryPictures } from './StoryPictures';
 import { GALLERY_PAGE, STRIP_SIZE } from './StoryPictures.utils';
 
-vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }));
+const viewport = vi.hoisted(() => ({ mobile: false }));
+vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => viewport.mobile }));
 
 const image = (file: string): string =>
   `https://upload.wikimedia.org/wikipedia/commons/a/ab/${file}.jpg`;
@@ -90,6 +92,7 @@ describe('StoryPictures', () => {
     useMapStore.setState(original.map);
     useTimelineStore.setState(original.timeline);
     useUIStore.setState({ locale: original.locale });
+    viewport.mobile = false;
   });
 
   describe('strip', () => {
@@ -382,6 +385,18 @@ describe('StoryPictures', () => {
       expect(all).toHaveFocus();
     });
 
+    it('"Show on the map" on phones shrinks an expanded sheet and flies above it', () => {
+      viewport.mobile = true;
+      const requests = useUIStore.getState().sheetCollapseRequest;
+      renderPictures([BASIL], []);
+      fireEvent.click(screen.getByRole('button', { name: /^Basil II/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Show on the map' }));
+      expect(flyTo).toHaveBeenCalledWith(
+        expect.objectContaining({ offset: mobileFlyOffset(window.innerHeight) })
+      );
+      expect(useUIStore.getState().sheetCollapseRequest).toBe(requests + 1);
+    });
+
     it('"Show on the map" keeps the year of a picture without one', () => {
       const placed: LinkedPicture = { ...UNDATED, coordinates: [10, 50] };
       renderPictures([placed], []);
@@ -433,6 +448,42 @@ describe('StoryPictures', () => {
   });
 
   describe('focus', () => {
+    it('moves the focus to the next strip tile before a focused tile is removed', () => {
+      renderPictures([BASIL, KLEIDION], []);
+      const tile = screen.getByRole('button', { name: /^Basil II/ });
+      tile.focus();
+      failAll(tile, 'Basil_II');
+      expect(tile).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Battle of Kleidion/ })).toHaveFocus();
+    });
+
+    it('moves the focus to the heading when the focused last strip tile is removed', () => {
+      renderPictures([BASIL], []);
+      const tile = screen.getByRole('button', { name: /^Basil II/ });
+      tile.focus();
+      failAll(tile, 'Basil_II');
+      expect(screen.getByRole('heading', { name: 'Pictures of this time' })).toHaveFocus();
+    });
+
+    it('keeps the focus in the gallery when a focused gallery tile is removed', () => {
+      renderPictures([BASIL, KLEIDION], []);
+      fireEvent.click(screen.getByRole('button', { name: /^All 2/ }));
+      const gallery = screen.getByRole('dialog', { name: 'Pictures' });
+      const [first, second] = within(gallery).getAllByTestId('gallery-tile') as [
+        HTMLElement,
+        HTMLElement,
+      ];
+      second.focus();
+      failAll(second, second.title === 'Basil II' ? 'Basil_II' : 'Kleidion');
+      expect(second).not.toBeInTheDocument();
+      // The tile in front of it: there is none behind it
+      expect(first).toHaveFocus();
+
+      first.focus();
+      failAll(first, first.title === 'Basil II' ? 'Basil_II' : 'Kleidion');
+      expect(within(gallery).getByRole('button', { name: 'Back' })).toHaveFocus();
+    });
+
     it('gives the focus to the heading when the last picture failed in the gallery', () => {
       renderPictures([BASIL], []);
       fireEvent.click(screen.getByRole('button', { name: /^All 1/ }));

@@ -7,8 +7,9 @@
  * and a short role for a person. Clicking a row ends autoplay (which would
  * otherwise move the year on and take the row away); an event also sets the
  * app's year to it, and a row with a place flies the map there. The panel
- * stays as it is; on phones the flight puts the place in the middle of the
- * map strip above the bottom sheet instead of under it.
+ * stays open; on phones an expanded bottom sheet shrinks to its half height
+ * (collapseSheet), and the flight puts the place in the middle of the map
+ * strip above it instead of under it.
  *
  * While `paused` (hidden outside the ruler's lifetime) it keeps the year it
  * showed and does not follow the timeline (useYearWhileShown).
@@ -53,6 +54,7 @@ export function AtThisTime({ items, paused = false }: AtThisTimeProps): React.Re
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
   const flyTo = useMapStore((s) => s.flyTo);
   const locale = useUIStore((s) => s.locale);
+  const collapseSheet = useUIStore((s) => s.collapseSheet);
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
   const headingId = useId();
@@ -67,6 +69,8 @@ export function AtThisTime({ items, paused = false }: AtThisTimeProps): React.Re
     stopAutoplay();
     if (isEvent(item)) setYear(item.year);
     if (item.coordinates) {
+      // An expanded sheet covers the whole map; the offset is for the half-height one
+      if (isMobile) collapseSheet();
       flyTo({
         longitude: item.coordinates[0],
         latitude: item.coordinates[1],

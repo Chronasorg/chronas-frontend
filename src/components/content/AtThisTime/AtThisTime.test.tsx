@@ -227,8 +227,9 @@ describe('AtThisTime', () => {
     expect(stopAutoplay).toHaveBeenCalledTimes(1);
   });
 
-  it('on phones puts the place above the bottom sheet', () => {
+  it('on phones shrinks an expanded sheet and puts the place above it', () => {
     viewport.mobile = true;
+    const requests = useUIStore.getState().sheetCollapseRequest;
     render(<AtThisTime items={ITEMS} />);
     fireEvent.click(screen.getByRole('button', { name: /Battle of Kleidion/ }));
     expect(flyTo).toHaveBeenCalledWith({
@@ -238,6 +239,25 @@ describe('AtThisTime', () => {
       duration: ROW_FLY_DURATION_MS,
       offset: mobileFlyOffset(window.innerHeight),
     });
+    // The offset is for the half-height sheet; an expanded one would cover the whole map
+    expect(useUIStore.getState().sheetCollapseRequest).toBe(requests + 1);
+  });
+
+  it('leaves the sheet alone on desktop', () => {
+    const requests = useUIStore.getState().sheetCollapseRequest;
+    render(<AtThisTime items={ITEMS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Battle of Kleidion/ }));
+    expect(useUIStore.getState().sheetCollapseRequest).toBe(requests);
+  });
+
+  it('on phones leaves the sheet alone for an event without a place (no flight)', () => {
+    viewport.mobile = true;
+    const requests = useUIStore.getState().sheetCollapseRequest;
+    render(<AtThisTime items={ITEMS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Byzantine-Bulgarian war/ }));
+    expect(setYear).toHaveBeenCalledWith(986);
+    expect(flyTo).not.toHaveBeenCalled();
+    expect(useUIStore.getState().sheetCollapseRequest).toBe(requests);
   });
 
   it('moves the target up by half the sheet: into the middle of the map strip above it', () => {

@@ -176,7 +176,9 @@ export interface WikimediaSourcesOptions {
    * Whether the original file may be tried (default `true`). The original has
    * no size limit, so a list of tiles leaves it out: when the thumbnails fail
    * for another reason than a small original (a 429, a 5xx), each tile would
-   * otherwise download a whole original.
+   * otherwise download a whole original. Without it a raster original
+   * narrower than the smallest thumbnail width (120) has no address that
+   * loads; StoryPictures accepts that.
    */
   original?: boolean;
 }

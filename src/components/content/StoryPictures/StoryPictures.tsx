@@ -10,8 +10,10 @@
  * - The picture view, over the panel and the gallery: the picture large, its
  *   name and year, and "Show on the map" (sets the year and flies there; only
  *   with a place), "Article" (with a Wikipedia title) and, for a video, "Watch
- *   on YouTube" (a link; nothing of YouTube is loaded). The close button or
- *   Escape closes it and gives the focus back to the tile that opened it.
+ *   on YouTube" (a link; nothing of YouTube is loaded). On phones "Show on
+ *   the map" also shrinks an expanded bottom sheet to its half height. The
+ *   close button or Escape closes it and gives the focus back to the tile
+ *   that opened it.
  * - Both overlays are modal dialogs over the story: Tab and Shift+Tab stay in
  *   the top one, and neither Tab nor Escape reaches the drawer's own focus
  *   trap and Escape (which would close the whole drawer). When the opener is
@@ -25,7 +27,11 @@
  * `wikimediaSources()` in turn; a picture none of them loads is left out of
  * the strip and the gallery. A tile tries only thumbnails (at most 250 pixels
  * wide), never the original file, which has no size limit; only the picture
- * view, opened for one picture, falls back to the original. Videos have no
+ * view, opened for one picture, falls back to the original. Accepted with
+ * that: a raster original narrower than 120 pixels (the smallest thumbnail
+ * Wikimedia delivers, and it delivers none wider than the original) gets no
+ * tile, so it is left out too. Such a picture is a small icon rather than a
+ * picture of the time, and a tile would show it scaled up. Videos have no
  * picture (no YouTube thumbnails): their tile shows a play sign.
  *
  * The overlays are rendered into `overlayHost` (an element RulerStory puts
@@ -181,7 +187,20 @@ interface TileProps {
   className: string | undefined;
   testId: string;
   onOpen: (entry: GalleryEntry, opener: HTMLElement) => void;
-  onFailed: (key: string) => void;
+  /** Called when the picture failed; the tile is removed then. */
+  onFailed: (key: string, tile: HTMLElement | null) => void;
+}
+
+/**
+ * Before a tile that has the focus is removed (its picture failed): the focus
+ * goes to the element behind it, else in front of it, else to `fallback`.
+ * Removed with the focus, the tile would leave it on the page, outside the
+ * gallery dialog, whose Tab trap would then no longer get the keys.
+ */
+function moveFocusFromFailedTile(tile: HTMLElement | null, fallback: HTMLElement | null): void {
+  if (!tile?.contains(document.activeElement)) return;
+  const neighbour = tile.nextElementSibling ?? tile.previousElementSibling;
+  (neighbour instanceof HTMLElement ? neighbour : fallback)?.focus();
 }
 
 /** A square with the picture (or a play sign), the name and the year. */
@@ -194,10 +213,12 @@ function Tile({
   onFailed,
 }: TileProps): React.ReactElement {
   const { t } = useTranslation();
+  const tileRef = useRef<HTMLButtonElement>(null);
   const name = nameIn(entry.record, locale);
   const { year } = entry.record;
   return (
     <button
+      ref={tileRef}
       type="button"
       className={className}
       title={name}
@@ -214,7 +235,7 @@ function Tile({
             alt=""
             className={styles['photoImage']}
             lazy
-            onFailed={() => onFailed(entry.key)}
+            onFailed={() => onFailed(entry.key, tileRef.current)}
           />
         ) : (
           <PlaySign />
@@ -279,6 +300,11 @@ function Gallery({
     gridRef.current?.querySelectorAll<HTMLElement>('[data-testid="gallery-tile"]')[index]?.focus();
   }, [shown]);
 
+  const tileFailed = (key: string, tile: HTMLElement | null): void => {
+    moveFocusFromFailedTile(tile, backRef.current);
+    onFailed(key);
+  };
+
   const selectKind = (next: GalleryKind | null): void => {
     setChosenKind(next);
     setShown(GALLERY_PAGE);
@@ -339,7 +365,7 @@ function Gallery({
               className={styles['gridTile']}
               testId="gallery-tile"
               onOpen={onOpen}
-              onFailed={onFailed}
+              onFailed={tileFailed}
             />
           ))}
           {left > 0 && (
@@ -477,6 +503,7 @@ export function StoryPictures({
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
   const flyTo = useMapStore((s) => s.flyTo);
   const locale = useUIStore((s) => s.locale);
+  const collapseSheet = useUIStore((s) => s.collapseSheet);
   const isMobile = useIsMobile();
   const headingId = useId();
 
@@ -531,6 +558,12 @@ export function StoryPictures({
     setFailed((previous) => (previous.has(key) ? previous : new Set(previous).add(key)));
   };
 
+  const stripTileFailed = (key: string, tile: HTMLElement | null): void => {
+    // "All <n>" stays while another picture is left
+    moveFocusFromFailedTile(tile, entries.length > 1 ? allRef.current : headingRef.current);
+    markFailed(key);
+  };
+
   const openGallery = (): void => {
     stopAutoplay();
     showOverlays(true, null);
@@ -556,6 +589,8 @@ export function StoryPictures({
     if (!viewing?.record.coordinates) return;
     const [longitude, latitude] = viewing.record.coordinates;
     if (viewing.record.year !== undefined) setYear(viewing.record.year);
+    // An expanded sheet covers the whole map; the offset is for the half-height one
+    if (isMobile) collapseSheet();
     flyTo({
       longitude,
       latitude,
@@ -626,7 +661,7 @@ export function StoryPictures({
               className={styles['stripTile']}
               testId="strip-tile"
               onOpen={openPicture}
-              onFailed={markFailed}
+              onFailed={stripTileFailed}
             />
           ))}
         </div>

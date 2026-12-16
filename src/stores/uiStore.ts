@@ -76,6 +76,11 @@ export interface UIState {
    * ruler tab takes the ruler of that moment on a new one (issue #17).
    */
   rightDrawerSelection: number;
+  /**
+   * Counts the calls of collapseSheet: on phones each one shrinks an expanded
+   * bottom sheet to its half height (RightDrawer keeps whether it is expanded).
+   */
+  sheetCollapseRequest: number;
   /** Whether the announcement banner is visible */
   bannerVisible: boolean;
   /** Whether the info dialog (Welcome/How To/Contact) is open */
@@ -102,6 +107,11 @@ export interface UIActions {
   openRightDrawer: (content: DrawerContent) => void;
   /** Closes the right drawer - Requirement 2.7 */
   closeRightDrawer: () => void;
+  /**
+   * Shrinks the phone bottom sheet to its half height, so a map action of the
+   * drawer shows the map above it (issue #17).
+   */
+  collapseSheet: () => void;
   /** Toggles the announcement banner */
   toggleBanner: () => void;
   /** Opens the info dialog (Welcome/How To/Contact) */
@@ -133,6 +143,7 @@ const defaultState: UIState = {
   rightDrawerOpen: false,
   rightDrawerContent: null,
   rightDrawerSelection: 0,
+  sheetCollapseRequest: 0,
   bannerVisible: true,
   infoDialogOpen: false,
   infoDialogTab: 'welcome',
@@ -267,6 +278,10 @@ export const useUIStore = create<UIStore>()(
           rightDrawerOpen: false,
           rightDrawerContent: null,
         });
+      },
+
+      collapseSheet: () => {
+        set((state) => ({ sheetCollapseRequest: state.sheetCollapseRequest + 1 }));
       },
 
       toggleBanner: () => {

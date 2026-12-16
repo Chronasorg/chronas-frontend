@@ -9,7 +9,7 @@
 
 import React, { useEffect, useRef, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DrawerContent } from '@/stores/uiStore';
+import { useUIStore, type DrawerContent } from '@/stores/uiStore';
 import { useMapStore, getOwnProvinceData } from '@/stores/mapStore';
 import { ProvinceDrawerContent } from '@/components/content/ProvinceDrawerContent/ProvinceDrawerContent';
 import { MarkerDrawerContent } from '@/components/content/MarkerDrawerContent/MarkerDrawerContent';
@@ -83,12 +83,19 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
   const dragStartWidth = useRef(0);
 
   // Mobile bottom sheet: half height by default, full height when expanded.
-  // Collapses again whenever the drawer closes.
+  // Collapses again whenever the drawer closes, and on collapseSheet() (a map
+  // action of the content, which must show the map above the sheet).
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (wasOpen !== isOpen) {
     setWasOpen(isOpen);
     if (!isOpen) setSheetExpanded(false);
+  }
+  const sheetCollapseRequest = useUIStore((s) => s.sheetCollapseRequest);
+  const [seenCollapseRequest, setSeenCollapseRequest] = useState(sheetCollapseRequest);
+  if (seenCollapseRequest !== sheetCollapseRequest) {
+    setSeenCollapseRequest(sheetCollapseRequest);
+    setSheetExpanded(false);
   }
   const isMobile = useIsMobile();
   const sheetSwipeStartY = useRef<number | null>(null);
@@ -282,8 +289,9 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
           aria-label={t('drawer.resizePanel')}
         />
       )}
-      {/* Bottom-sheet grab bar (shown on phones only) */}
-      {isOpen && (
+      {/* Bottom-sheet grab bar, rendered on phones only: hidden by CSS it would
+          still count for the focus trap, which cannot tell it is not shown */}
+      {isOpen && isMobile && (
         <button
           type="button"
           className={styles['sheetHandle'] ?? ''}
