@@ -929,6 +929,68 @@ describe('ProvinceDrawerContent', () => {
       expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'true');
     });
 
+    it.each([
+      ['come back empty', (url: string) => pending.get(url)?.resolve(EMPTY_LINKED)],
+      ['fail', (url: string) => pending.get(url)?.reject(new Error('Network Error'))],
+    ])(
+      'moves the focus from Story to Article when the linked records %s',
+      async (_case, settle) => {
+        serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+        renderRuler();
+        const storyTab = screen.getByRole('tab', { name: 'Story' });
+        storyTab.focus();
+        expect(storyTab).toHaveFocus();
+
+        await waitFor(() => {
+          expect(pending.has(ROM_LINKED)).toBe(true);
+        });
+        await act(async () => {
+          settle(ROM_LINKED);
+          await Promise.resolve();
+        });
+
+        const articleTab = await screen.findByRole('tab', { name: 'Article', selected: true });
+        expect(articleTab).toHaveFocus();
+        expect(articleTab).toHaveAttribute('tabindex', '0');
+        expect(storyTab).toHaveAttribute('tabindex', '-1');
+      }
+    );
+
+    it('leaves the focus alone when the panel switches while it is elsewhere', async () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: EMPTY_LINKED });
+      renderRuler();
+
+      expect(await screen.findByRole('tab', { name: 'Article', selected: true })).not.toHaveFocus();
+      expect(screen.getByRole('tab', { name: 'Story' })).not.toHaveFocus();
+    });
+
+    it('draws the selected view in the ruler colour, or the ink where it vanishes', () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+      const { rerender } = renderRuler();
+      const views = screen.getByTestId('story-views');
+      // rgba(139, 0, 0, 1) stands out on white; on the dark surface #1e1e1e it does not
+      expect(views.style.getPropertyValue('--story-accent')).toBe('139 0 0');
+      expect(views.style.getPropertyValue('--story-accent-dark')).toBe('242 242 242');
+      expect(views.style.getPropertyValue('--story-accent-luther')).toBe('255 243 211');
+
+      rerender(
+        <ProvinceDrawerContent
+          provinceId="Italia"
+          provinceData={SAMPLE_PROVINCE_DATA}
+          metadata={{
+            ...SAMPLE_METADATA,
+            ruler: { ...SAMPLE_METADATA.ruler, ROM: { name: 'Roman Empire', color: '#ffffff' } },
+          }}
+        />
+      );
+      expect(screen.getByTestId('story-views').style.getPropertyValue('--story-accent')).toBe(
+        '33 33 33'
+      );
+      expect(
+        screen.getByTestId('story-views').style.getPropertyValue('--story-accent-dark')
+      ).toBe('255 255 255');
+    });
+
     it('switches between the views and keeps the article mounted', async () => {
       serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: ROM_LINKED_WITH_ITEM });
       renderRuler();

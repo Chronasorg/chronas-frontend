@@ -4,9 +4,11 @@ import {
   BLACK_TEXT,
   DARK_TEXT,
   LIGHT_TEXT,
+  MIN_INDICATOR_CONTRAST,
   MIN_TEXT_CONTRAST,
   composite,
   contrastRatio,
+  indicatorColorOn,
   legibleAlpha,
   parseSafeColor,
   relativeLuminance,
@@ -117,6 +119,55 @@ describe('legibleAlpha', () => {
 
   it('gives full opacity at most', () => {
     expect(legibleAlpha(LIGHT_TEXT, { r: 119, g: 119, b: 119, a: 1 }, 0.5)).toBe(1);
+  });
+});
+
+describe('indicatorColorOn', () => {
+  const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+  const DARK_SURFACE = { r: 30, g: 30, b: 30, a: 1 };
+
+  it('keeps a colour that stands out from the surface', () => {
+    expect(indicatorColorOn('#8b0000', WHITE, DARK_TEXT)).toEqual({ r: 139, g: 0, b: 0, a: 1 });
+    expect(indicatorColorOn('#ffd700', DARK_SURFACE, LIGHT_TEXT)).toEqual({
+      r: 255,
+      g: 215,
+      b: 0,
+      a: 1,
+    });
+  });
+
+  it('takes the fallback for a colour that vanishes on the surface', () => {
+    // White and yellow on the light theme, a dark red on the dark theme
+    expect(indicatorColorOn('#ffffff', WHITE, DARK_TEXT)).toBe(DARK_TEXT);
+    expect(indicatorColorOn('#ffff66', WHITE, DARK_TEXT)).toBe(DARK_TEXT);
+    expect(indicatorColorOn('#3a0000', DARK_SURFACE, LIGHT_TEXT)).toBe(LIGHT_TEXT);
+  });
+
+  it('judges a translucent colour as it shows over the surface', () => {
+    expect(indicatorColorOn('rgba(139, 0, 0, 0.1)', WHITE, DARK_TEXT)).toBe(DARK_TEXT);
+  });
+
+  it('takes the fallback for a value isSafeColor refuses', () => {
+    expect(indicatorColorOn('url(x)', WHITE, DARK_TEXT)).toBe(DARK_TEXT);
+    expect(indicatorColorOn(undefined, WHITE, DARK_TEXT)).toBe(DARK_TEXT);
+  });
+
+  it('always returns a colour with 3:1 on the surface when the fallback has it', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 255 }),
+        fc.integer({ min: 0, max: 255 }),
+        fc.integer({ min: 0, max: 255 }),
+        (r, g, b) => {
+          const shown = indicatorColorOn(
+            `rgb(${String(r)}, ${String(g)}, ${String(b)})`,
+            WHITE,
+            DARK_TEXT
+          );
+          expect(contrastRatio(shown, WHITE)).toBeGreaterThanOrEqual(MIN_INDICATOR_CONTRAST);
+        }
+      )
+    );
   });
 });
 

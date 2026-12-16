@@ -146,6 +146,26 @@ export function legibleAlpha(ink: RgbaColor, surface: RgbaColor, alpha: number):
   return 1;
 }
 
+/** The contrast WCAG 2.1 (1.4.11) asks of a state indicator against the surface it is drawn on. */
+export const MIN_INDICATOR_CONTRAST = 3;
+
+/**
+ * The colour of a state indicator, such as the underline of a selected tab,
+ * meant to be drawn in `color` on the opaque `surface`: `color` over that
+ * surface when it reaches 3:1 there, else `fallback` (the theme's ink). A value
+ * `isSafeColor` refuses gets `fallback` too.
+ */
+export function indicatorColorOn(
+  color: unknown,
+  surface: RgbaColor,
+  fallback: RgbaColor
+): RgbaColor {
+  const parsed = parseSafeColor(color);
+  if (!parsed) return fallback;
+  const shown = composite(parsed, surface);
+  return contrastRatio(shown, surface) >= MIN_INDICATOR_CONTRAST ? shown : fallback;
+}
+
 /** An opaque colour as the `r g b` triplet CSS reads in `rgb(var(--x) / alpha)`. */
 export function rgbTriplet({ r, g, b }: RgbaColor): string {
   return `${String(Math.round(r))} ${String(Math.round(g))} ${String(Math.round(b))}`;

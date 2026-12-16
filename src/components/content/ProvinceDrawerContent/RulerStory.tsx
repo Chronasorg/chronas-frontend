@@ -5,19 +5,24 @@
  * (flag, name, provinces chart) always on top, below it the views "Story" and
  * "Article" as tabs. Story opens first when the ruler has linked records (and
  * while they load), Article when it has none or they failed to load; a view the
- * visitor picks stays until another ruler is shown. The Wikipedia article is
- * mounted the first time Article is shown and kept while the ruler stays, so
- * switching back does not load it again.
+ * visitor picks stays until another ruler is shown. When the records arrive
+ * empty or fail while the Story tab has the focus, the focus moves to the
+ * Article tab the panel switched to, so a screen reader announces the switch.
+ * The Wikipedia article is mounted the first time Article is shown and kept
+ * while the ruler stays, so switching back does not load it again.
+ *
+ * The underline of the selected view is drawn in the ruler's colour where
+ * that colour reaches 3:1 on the theme's surface, else in the theme's ink.
  */
 
 import type React from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isSafeColor } from '@/api/sanitize';
 import type { MetadataEntry } from '@/api/types';
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
-import { FALLBACK_STORY_COLOR, StoryHeader } from '@/components/content/StoryHeader/StoryHeader';
+import { StoryHeader } from '@/components/content/StoryHeader/StoryHeader';
 import { useStoryStore } from '@/stores/storyStore';
+import { type RgbaColor, indicatorColorOn, rgbTriplet } from '@/utils/colorContrast';
 import styles from './ProvinceDrawerContent.module.css';
 import { initialStoryView, type StoryView } from './ProvinceDrawerContent.utils';
 
@@ -39,13 +44,50 @@ export interface RulerStoryProps {
   wikiUrl: string;
 }
 
+/**
+ * The surface and ink of the view tabs in each theme (`.viewList` and
+ * `.viewTabActive` in ProvinceDrawerContent.module.css), with the custom
+ * property that carries the underline colour for that theme.
+ */
+const INDICATOR_THEMES: readonly { property: string; surface: RgbaColor; ink: RgbaColor }[] = [
+  {
+    property: '--story-accent',
+    surface: { r: 255, g: 255, b: 255, a: 1 },
+    ink: { r: 33, g: 33, b: 33, a: 1 },
+  },
+  {
+    property: '--story-accent-dark',
+    surface: { r: 30, g: 30, b: 30, a: 1 },
+    ink: { r: 242, g: 242, b: 242, a: 1 },
+  },
+  {
+    property: '--story-accent-luther',
+    surface: { r: 2, g: 42, b: 71, a: 1 },
+    ink: { r: 255, g: 243, b: 211, a: 1 },
+  },
+];
+
+/** The underline colours of the selected view, one custom property per theme. */
+function indicatorStyle(color: unknown): React.CSSProperties {
+  const style: Record<string, string> = {};
+  for (const { property, surface, ink } of INDICATOR_THEMES) {
+    style[property] = rgbTriplet(indicatorColorOn(color, surface, ink));
+  }
+  return style;
+}
+
 /** The view the visitor picked, for the ruler it was picked for. */
 interface ChosenView {
   entityId: string;
   view: StoryView;
 }
 
-export function RulerStory({ entityId, entry, details, wikiUrl }: RulerStoryProps): React.ReactElement {
+export function RulerStory({
+  entityId,
+  entry,
+  details,
+  wikiUrl,
+}: RulerStoryProps): React.ReactElement {
   const { t } = useTranslation();
   const loadStory = useStoryStore((s) => s.loadStory);
   const clearStory = useStoryStore((s) => s.clearStory);
@@ -76,6 +118,18 @@ export function RulerStory({ entityId, entry, details, wikiUrl }: RulerStoryProp
       : initialStoryView(linkedStatus, isCurrent ? linked.data : null);
   const showArticle = view === 'article' || articleKeptFor === entityId;
 
+  // The panel switched views without the visitor (the records came back empty
+  // or failed): a focused tab of the old view hands the focus to the new one.
+  // A view the visitor picks has the focus already, so this does nothing then.
+  const shownView = useRef<StoryView>(view);
+  useEffect(() => {
+    const before = shownView.current;
+    shownView.current = view;
+    if (before !== view && document.activeElement === tabRefs.current[before]) {
+      tabRefs.current[view]?.focus();
+    }
+  }, [view]);
+
   const selectView = (next: StoryView): void => {
     setChosen({ entityId, view: next });
     if (next === 'article' || view === 'article') setArticleKeptFor(entityId);
@@ -94,7 +148,7 @@ export function RulerStory({ entityId, entry, details, wikiUrl }: RulerStoryProp
     tabRefs.current[next]?.focus();
   };
 
-  const accent = isSafeColor(entry.color) ? entry.color : FALLBACK_STORY_COLOR;
+  const accentStyle = useMemo(() => indicatorStyle(entry.color), [entry.color]);
   const tabId = (id: StoryView): string => `${baseId}-tab-${id}`;
   const panelId = (id: StoryView): string => `${baseId}-panel-${id}`;
   const loading = linkedStatus === 'idle' || linkedStatus === 'loading';
@@ -107,7 +161,7 @@ export function RulerStory({ entityId, entry, details, wikiUrl }: RulerStoryProp
         role="tablist"
         aria-label={t('story.views.label', { name: entry.name })}
         className={styles['viewList']}
-        style={{ '--story-accent': accent } as React.CSSProperties}
+        style={accentStyle}
         data-testid="story-views"
       >
         {VIEWS.map((id) => (
@@ -166,7 +220,10 @@ export function RulerStory({ entityId, entry, details, wikiUrl }: RulerStoryProp
               data-testid="article-section"
               aria-label={t('drawer.wikiArticleFor', { name: entry.name })}
             >
-              <ArticleIframe url={wikiUrl} title={t('drawer.wikiArticleFor', { name: entry.name })} />
+              <ArticleIframe
+                url={wikiUrl}
+                title={t('drawer.wikiArticleFor', { name: entry.name })}
+              />
             </section>
           </>
         )}

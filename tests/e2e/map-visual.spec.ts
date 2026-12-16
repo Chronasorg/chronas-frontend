@@ -738,8 +738,11 @@ test.describe('Province Interactions Visual Tests', () => {
     await clickMapAt(page, 0.3, 0.62);
     
     // The right drawer shows the province: its name as the title, its article below
+    // (behind the Article tab when the ruler has a story, issue #17)
     await waitForAreaDrawer(page);
     await expect(page.locator('[data-testid="right-drawer-title"]')).not.toBeEmpty();
+    const articleTab = page.locator('[data-testid="right-drawer"] [data-testid="story-view-article"]');
+    if (await articleTab.isVisible()) await articleTab.click();
     await expect(page.locator('[data-testid="article-iframe"]')).toHaveAttribute('src', /wikipedia\.org/);
     await page.waitForTimeout(1500);
     

@@ -290,7 +290,8 @@
 
 .viewTabActive {
   color: rgb(33, 33, 33);
-  border-bottom-color: var(--story-accent, #455a64);
+  /* The ruler's colour where it reaches 3:1 on this surface, else the ink (RulerStory) */
+  border-bottom-color: rgb(var(--story-accent, 33 33 33));
 }
 
 .viewTab:focus-visible {
@@ -355,6 +356,10 @@
   color: #f2f2f2;
 }
 
+:global([data-theme='dark']) .viewTabActive {
+  border-bottom-color: rgb(var(--story-accent-dark, 242 242 242));
+}
+
 :global([data-theme='luther']) .viewList {
   background-color: #022a47;
   border-bottom-color: rgba(255, 243, 211, 0.2);
@@ -368,6 +373,10 @@
 :global([data-theme='luther']) .viewTab:hover,
 :global([data-theme='luther']) .viewTabActive {
   color: #fff3d3;
+}
+
+:global([data-theme='luther']) .viewTabActive {
+  border-bottom-color: rgb(var(--story-accent-luther, 255 243 211));
 }
 
 /* ============================================================================

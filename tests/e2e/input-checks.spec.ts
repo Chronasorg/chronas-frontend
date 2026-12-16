@@ -178,12 +178,22 @@ async function mutateJson(
 // ---------------------------------------------------------------------------
 
 test.describe('Drawer links', () => {
-  test('a province link opens the province under its name, with its article', async ({ page }) => {
+  test('a province link opens the province under its name, with its story and article', async ({
+    page,
+  }) => {
     const watch = await watchPage(page);
     await openMap(page, `${BASE_URL}/#/?year=1000&type=area&value=Athens`);
 
     await expect(page.getByTestId('right-drawer')).toHaveAttribute('aria-hidden', 'false');
     await expect(page.getByTestId('right-drawer-title')).toHaveText('Athens');
+    // The Byzantine Empire has linked records, so its story opens first (issue #17);
+    // the article is one tab away and loads when that tab is shown
+    const drawer = page.getByTestId('right-drawer');
+    await expect(drawer.getByRole('tab', { name: 'Story' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await drawer.getByRole('tab', { name: 'Article' }).click();
     const article = page.locator('[data-testid="right-drawer"] [data-testid="article-iframe"]');
     await expect(article).toHaveAttribute(
       'src',
