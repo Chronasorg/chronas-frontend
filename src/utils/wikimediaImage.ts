@@ -170,20 +170,36 @@ export function wikimediaThumbnail(url: unknown, width: number): string | null {
   return picture ? thumbnailAddress(picture, deliveredWidth(width)) : null;
 }
 
+/** Options of `wikimediaSources()`. */
+export interface WikimediaSourcesOptions {
+  /**
+   * Whether the original file may be tried (default `true`). The original has
+   * no size limit, so a list of tiles leaves it out: when the thumbnails fail
+   * for another reason than a small original (a 429, a 5xx), each tile would
+   * otherwise download a whole original.
+   */
+  original?: boolean;
+}
+
 /**
  * The addresses to try for a picture `width` CSS pixels wide, best first, for
  * an `<img>` that takes the next one in its `onError` and hides itself when
  * none is left. First `wikimediaThumbnail()`. When that is wider than the
  * original, the original is narrower than the thumbnail, so for a photo or a
  * drawing the original comes next; for a rendered scan, which has no original
- * a browser shows, the smaller delivered widths come next, widest first.
- * Empty for any value that is no picture `isWikimediaImage` accepts.
+ * a browser shows, and with `original: false`, the smaller delivered widths
+ * come next, widest first. Empty for any value that is no picture
+ * `isWikimediaImage` accepts.
  */
-export function wikimediaSources(url: unknown, width: number): string[] {
+export function wikimediaSources(
+  url: unknown,
+  width: number,
+  { original = true }: WikimediaSourcesOptions = {}
+): string[] {
   const picture = parseWikimediaPicture(url);
   if (!picture) return [];
   const delivered = deliveredWidth(width);
-  if (picture.showsOriginal)
+  if (picture.showsOriginal && original)
     return [thumbnailAddress(picture, delivered), originalAddress(picture)];
   return WIKIMEDIA_THUMBNAIL_WIDTHS.filter((step) => step <= delivered)
     .reverse()

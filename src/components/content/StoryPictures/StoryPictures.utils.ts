@@ -2,10 +2,11 @@
  * The rules of the pictures of an entity's story (issue #17), as in
  * docs/mockups/empire-story.html:
  *
- * - The strip shows up to STRIP_SIZE pictures (Wikimedia only, no videos),
- *   nearest to the selected year first; a picture without a year comes last.
+ * - The strip shows up to STRIP_SIZE pictures and videos (pictures from
+ *   Wikimedia only; a video is a play sign, nothing of YouTube is loaded),
+ *   nearest to the selected year first; an entry without a year comes last.
  *   Records at the same distance keep the API's order.
- * - The gallery shows pictures and videos in the same order, GALLERY_PAGE at a
+ * - The gallery shows the same entries in the same order, GALLERY_PAGE at a
  *   time, filtered by kind; it offers only the kinds that have entries.
  * - A picture that loaded from none of its addresses is left out everywhere,
  *   so the next one takes its place.
@@ -87,17 +88,9 @@ export function nearestFirst<T>(
     .map(({ record }) => record);
 }
 
-/** The pictures of the strip: the STRIP_SIZE pictures nearest to `year` that did not fail. */
-export function stripPictures(
-  pictures: readonly LinkedPicture[],
-  year: number,
-  failed: ReadonlySet<string>
-): LinkedPicture[] {
-  return nearestFirst(
-    pictures.filter((picture) => !failed.has(pictureKey(picture))),
-    year,
-    (picture) => picture.year
-  ).slice(0, STRIP_SIZE);
+/** The entries of the strip: the STRIP_SIZE entries nearest to `year` (`entries` without the failed pictures). */
+export function stripEntries(entries: readonly GalleryEntry[], year: number): GalleryEntry[] {
+  return galleryList(entries, null, year).slice(0, STRIP_SIZE);
 }
 
 /** The number of entries per kind, for the kinds in GALLERY_KINDS that have any. */

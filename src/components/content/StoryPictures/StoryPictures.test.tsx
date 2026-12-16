@@ -1,8 +1,9 @@
 /**
  * StoryPictures tests (issue #17): the strip (order by year distance, ten
- * pictures, the Wikimedia addresses in turn, a failed picture removed), the
- * gallery (kind filters, paging, Back and Escape) and the picture view (its
- * actions, Escape, the close button and where the focus goes).
+ * entries with videos, the Wikimedia thumbnails in turn, a failed picture
+ * removed), the gallery (kind filters, paging, Back and Escape), the picture
+ * view (its actions, Escape, the close button and where the focus goes) and
+ * the overlays as modal dialogs (Tab stays inside, the drawer's keys don't run).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -70,7 +71,7 @@ const renderPictures = (
 
 /** Lets every address of a tile's picture fail. */
 const failAll = (tile: HTMLElement, file: string): void => {
-  for (const _source of wikimediaSources(image(file), 250)) {
+  for (const _source of wikimediaSources(image(file), 250, { original: false })) {
     const img = within(tile).queryByTestId('story-picture-image');
     if (img) fireEvent.error(img);
   }
@@ -92,9 +93,18 @@ describe('StoryPictures', () => {
   });
 
   describe('strip', () => {
-    it('shows the pictures nearest to the year first, one without a year last, and no videos', () => {
+    it('shows the entries nearest to the year first, videos too, one without a year last', () => {
       renderPictures();
-      expect(tileNames('strip-tile')).toEqual(['Battle of Kleidion', 'Basil II', 'Vase', 'Mosaic']);
+      expect(tileNames('strip-tile')).toEqual([
+        'Battle of Kleidion',
+        'Documentary',
+        'Basil II',
+        'Vase',
+        'Mosaic',
+      ]);
+      const video = screen.getByRole('button', { name: 'Documentary Video 1005' });
+      // A play sign, nothing of YouTube
+      expect(video.querySelector('img, iframe')).toBeNull();
       expect(screen.getByRole('region', { name: 'Pictures of this time' })).toBeInTheDocument();
     });
 
@@ -139,16 +149,24 @@ describe('StoryPictures', () => {
       const tile = screen.getByRole('button', { name: /^Basil II/ });
       const img = within(tile).getByTestId('story-picture-image');
       fireEvent.error(img);
-      // The original, after the thumbnail failed
+      // A smaller thumbnail after the first one failed, never the original (no size limit)
       expect(within(tile).getByTestId('story-picture-image')).toHaveAttribute(
         'src',
-        wikimediaSources(BASIL.image, 250)[1]
+        expect.stringContaining('/120px-Basil_II.jpg')
       );
+      expect(wikimediaSources(BASIL.image, 250, { original: false })).not.toContain(BASIL.image);
 
       failAll(tile, 'Basil_II');
       expect(screen.queryByRole('button', { name: /^Basil II/ })).not.toBeInTheDocument();
       expect(tileNames('strip-tile')).toEqual(['Battle of Kleidion']);
       expect(screen.getByRole('button', { name: /^All 1/ })).toBeInTheDocument();
+    });
+
+    it('shows a story with only videos in the strip, without the empty message', () => {
+      renderPictures([], [FILM]);
+      expect(tileNames('strip-tile')).toEqual(['Documentary']);
+      expect(screen.getByRole('button', { name: /^All 1/ })).toBeInTheDocument();
+      expect(screen.queryByTestId('story-pictures-empty')).not.toBeInTheDocument();
     });
 
     it('says so when no picture is left', () => {
@@ -196,7 +214,11 @@ describe('StoryPictures', () => {
         'true'
       );
       expect(tileNames('gallery-tile')).toEqual(['Documentary']);
-      expect(screen.getByRole('button', { name: 'Documentary Video 1005' })).toBeInTheDocument();
+      expect(
+        within(screen.getByTestId('story-gallery')).getByRole('button', {
+          name: 'Documentary Video 1005',
+        })
+      ).toBeInTheDocument();
     });
 
     it(`shows ${String(GALLERY_PAGE)} entries at a time and focuses the first one added`, () => {
@@ -307,7 +329,9 @@ describe('StoryPictures', () => {
     it('links a video to YouTube without loading anything of YouTube', () => {
       renderPictures();
       fireEvent.click(screen.getByRole('button', { name: /^All 5/ }));
-      fireEvent.click(screen.getByRole('button', { name: /^Documentary/ }));
+      fireEvent.click(
+        within(screen.getByTestId('story-gallery')).getByRole('button', { name: /^Documentary/ })
+      );
       const view = screen.getByRole('dialog', { name: 'Documentary' });
       expect(within(view).getByRole('link', { name: 'Watch on YouTube' })).toHaveAttribute(
         'href',
@@ -387,6 +411,93 @@ describe('StoryPictures', () => {
       fireEvent.click(screen.getByRole('button', { name: /^Vase/ }));
       unmount();
       expect(onOverlayChange).toHaveBeenLastCalledWith(false);
+    });
+  });
+
+  describe('focus', () => {
+    it('gives the focus to the heading when the last picture failed in the gallery', () => {
+      renderPictures([BASIL], []);
+      fireEvent.click(screen.getByRole('button', { name: /^All 1/ }));
+      const gallery = screen.getByTestId('story-gallery');
+      failAll(within(gallery).getByRole('button', { name: /^Basil II/ }), 'Basil_II');
+      expect(screen.queryByTestId('story-pictures-all')).not.toBeInTheDocument();
+
+      fireEvent.click(within(gallery).getByRole('button', { name: 'Back' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Pictures of this time' })).toHaveFocus();
+    });
+  });
+
+  /**
+   * In the drawer: the drawer's header lies in front of the story, and the
+   * drawer listens on the document (Escape closes it, Tab wraps around it).
+   */
+  describe('overlays in the drawer', () => {
+    const drawerKeys = vi.fn();
+    const renderInDrawer = () => {
+      const result = render(
+        <div>
+          <button type="button">Close the drawer</button>
+          <StoryPictures pictures={[VASE, BASIL, UNDATED, KLEIDION]} videos={[FILM]} />
+          <button type="button">After the story</button>
+        </div>
+      );
+      return result;
+    };
+
+    beforeEach(() => {
+      drawerKeys.mockClear();
+      document.addEventListener('keydown', drawerKeys);
+    });
+
+    afterEach(() => {
+      document.removeEventListener('keydown', drawerKeys);
+    });
+
+    it('keeps Tab and Shift+Tab in the gallery, then Escape closes only the gallery', () => {
+      renderInDrawer();
+      fireEvent.click(screen.getByRole('button', { name: /^All 5/ }));
+      const gallery = screen.getByRole('dialog', { name: 'Pictures' });
+      expect(gallery).toHaveAttribute('aria-modal', 'true');
+      const back = within(gallery).getByRole('button', { name: 'Back' });
+      const tiles = within(gallery).getAllByTestId('gallery-tile');
+      const lastTile = tiles[tiles.length - 1] as HTMLElement;
+      expect(back).toHaveFocus();
+
+      fireEvent.keyDown(back, { key: 'Tab', shiftKey: true });
+      expect(lastTile).toHaveFocus();
+      fireEvent.keyDown(lastTile, { key: 'Tab' });
+      expect(back).toHaveFocus();
+      expect(drawerKeys).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(back, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(drawerKeys).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: /^All 5/ })).toHaveFocus();
+    });
+
+    it('keeps Tab and Shift+Tab in the picture view, then Escape closes only the view', () => {
+      renderInDrawer();
+      const tile = screen.getByRole('button', { name: 'Basil II 1000' });
+      fireEvent.click(tile);
+      const view = screen.getByRole('dialog', { name: 'Basil II' });
+      expect(view).toHaveAttribute('aria-modal', 'true');
+      const close = within(view).getByRole('button', { name: 'Close the picture' });
+      const article = within(view).getByRole('link', { name: 'Article' });
+      expect(close).toHaveFocus();
+
+      fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+      expect(article).toHaveFocus();
+      fireEvent.keyDown(article, { key: 'Tab' });
+      expect(close).toHaveFocus();
+      // In between, the browser moves the focus itself; the drawer still does not take the key
+      fireEvent.keyDown(close, { key: 'Tab' });
+      expect(drawerKeys).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(close, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(drawerKeys).not.toHaveBeenCalled();
+      expect(tile).toHaveFocus();
     });
   });
 });

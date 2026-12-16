@@ -230,6 +230,23 @@ describe('wikimediaSources', () => {
     expect(wikimediaSources(rendered(400), 100)).toEqual([rendered(120)]);
   });
 
+  it('without the original, tries only the delivered widths up to the one asked for', () => {
+    const thumb = (width: number) =>
+      `https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Anatolios.jpg/${String(width)}px-Anatolios.jpg`;
+    expect(wikimediaSources(STORED_THUMBNAIL, 250, { original: false })).toEqual([
+      thumb(250),
+      thumb(120),
+    ]);
+    expect(wikimediaSources(ORIGINAL, 250, { original: false })).not.toContain(ORIGINAL);
+    expect(
+      wikimediaSources('https://upload.wikimedia.org/wikipedia/commons/5/58/Flag.svg', 120, {
+        original: false,
+      })
+    ).toEqual([
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Flag.svg/120px-Flag.svg.png',
+    ]);
+  });
+
   it('is empty for a value that is no picture', () => {
     expect(wikimediaSources('https://i.redd.it/abzpztjxlu801.jpg', 250)).toEqual([]);
     expect(wikimediaSources(null, 250)).toEqual([]);

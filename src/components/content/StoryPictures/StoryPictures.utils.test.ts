@@ -1,6 +1,6 @@
 /**
  * StoryPictures rules (issue #17): order by distance to the year, the strip's
- * size and failed pictures, the kind filters and the links.
+ * size and its videos, the kind filters and the links.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -11,8 +11,7 @@ import {
   galleryList,
   kindCounts,
   nearestFirst,
-  pictureKey,
-  stripPictures,
+  stripEntries,
   wikipediaArticleUrl,
   youtubeWatchUrl,
 } from './StoryPictures.utils';
@@ -77,24 +76,25 @@ describe('nearestFirst', () => {
   });
 });
 
-describe('stripPictures', () => {
-  const many = Array.from({ length: 14 }, (_, index) =>
-    picture(`P${String(index)}`, 1000 + index * 10)
+describe('stripEntries', () => {
+  const many = galleryEntries(
+    Array.from({ length: 14 }, (_, index) => picture(`P${String(index)}`, 1000 + index * 10)),
+    []
   );
+  const stripNames = (list: ReturnType<typeof stripEntries>): string[] =>
+    list.map((entry) => entry.record.name);
 
-  it(`takes the ${String(STRIP_SIZE)} pictures nearest to the year`, () => {
-    const strip = stripPictures(many, 1135, new Set());
+  it(`takes the ${String(STRIP_SIZE)} entries nearest to the year`, () => {
+    const strip = stripEntries(many, 1135);
     expect(strip).toHaveLength(STRIP_SIZE);
-    expect(names(strip).slice(0, 3)).toEqual(['P13', 'P12', 'P11']);
-    expect(names(strip)).not.toContain('P0');
+    expect(stripNames(strip).slice(0, 3)).toEqual(['P13', 'P12', 'P11']);
+    expect(stripNames(strip)).not.toContain('P0');
   });
 
-  it('leaves a failed picture out, and the next nearest takes its place', () => {
-    const failed = new Set([pictureKey(many[13] as LinkedPicture)]);
-    const strip = stripPictures(many, 1135, failed);
-    expect(names(strip)).not.toContain('P13');
-    expect(strip).toHaveLength(STRIP_SIZE);
-    expect(names(strip)).toContain('P3');
+  it('takes videos as well, by their year', () => {
+    const entries = galleryEntries([picture('Basil', 1000)], [video('Documentary', 1005)]);
+    expect(stripEntries(entries, 1010).map((entry) => entry.type)).toEqual(['video', 'picture']);
+    expect(stripEntries(galleryEntries([], [video('Documentary', 1005)]), 1010)).toHaveLength(1);
   });
 });
 

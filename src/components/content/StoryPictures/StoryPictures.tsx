@@ -2,8 +2,8 @@
  * StoryPictures (issue #17): "Pictures of this time" in the Story view, as in
  * docs/mockups/empire-story.html (rules in StoryPictures.utils.ts).
  *
- * - The strip: up to ten pictures nearest to the selected year, each a square
- *   with name and year. "All <n>" opens the gallery.
+ * - The strip: up to ten pictures and videos nearest to the selected year,
+ *   each a square with name and year. "All <n>" opens the gallery.
  * - The gallery, over the story panel: kind filters (only kinds with entries),
  *   a grid of twelve entries at a time and "Show more"; Back or Escape closes
  *   it and gives the focus back to "All <n>".
@@ -12,11 +12,17 @@
  *   with a place), "Article" (with a Wikipedia title) and, for a video, "Watch
  *   on YouTube" (a link; nothing of YouTube is loaded). The close button or
  *   Escape closes it and gives the focus back to the tile that opened it.
+ * - Both overlays are modal dialogs over the story: Tab and Shift+Tab stay in
+ *   the top one, and neither Tab nor Escape reaches the drawer's own focus
+ *   trap and Escape (which would close the whole drawer). When the opener is
+ *   gone (its picture failed), the focus goes to "All <n>", else to the heading.
  *
- * Pictures come only from Wikimedia, each tried in the widths of
+ * Pictures come only from Wikimedia, each tried in the addresses of
  * `wikimediaSources()` in turn; a picture none of them loads is left out of
- * the strip and the gallery. Videos have no picture (no YouTube thumbnails):
- * their tile shows a play sign, and they are only in the gallery.
+ * the strip and the gallery. A tile tries only thumbnails (at most 250 pixels
+ * wide), never the original file, which has no size limit; only the picture
+ * view, opened for one picture, falls back to the original. Videos have no
+ * picture (no YouTube thumbnails): their tile shows a play sign.
  *
  * The overlays are rendered into `overlayHost` (an element RulerStory puts
  * over the whole story), and `onOverlayChange` tells RulerStory when one is
@@ -47,8 +53,7 @@ import {
   galleryEntries,
   galleryList,
   kindCounts,
-  pictureKey,
-  stripPictures,
+  stripEntries,
   wikipediaArticleUrl,
   youtubeWatchUrl,
 } from './StoryPictures.utils';
@@ -74,9 +79,41 @@ const KIND_LABEL_KEYS: Record<GalleryKind, string> = {
   misc: 'story.pictures.kinds.misc',
 };
 
+/** What the overlays' Tab key moves between. */
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * The keys of an overlay (`event.currentTarget`): Escape calls `close`, and
+ * Tab and Shift+Tab wrap around inside it. Neither reaches the document, where
+ * the drawer closes on Escape and wraps Tab around the whole drawer.
+ */
+function onOverlayKeyDown(event: React.KeyboardEvent<HTMLElement>, close: () => void): void {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  event.stopPropagation();
+  const focusable = event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE);
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (first === undefined || last === undefined) {
+    event.preventDefault();
+    return;
+  }
+  if (document.activeElement === (event.shiftKey ? first : last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
+
 interface WikimediaImageProps {
   image: string;
   width: number;
+  /** Whether the original file may be tried after the thumbnail (see `wikimediaSources()`). */
+  original?: boolean;
   alt: string;
   className?: string | undefined;
   lazy?: boolean;
@@ -88,12 +125,16 @@ interface WikimediaImageProps {
 function WikimediaImage({
   image,
   width,
+  original = true,
   alt,
   className,
   lazy = false,
   onFailed,
 }: WikimediaImageProps): React.ReactElement | null {
-  const sources = useMemo(() => wikimediaSources(image, width), [image, width]);
+  const sources = useMemo(
+    () => wikimediaSources(image, width, { original }),
+    [image, width, original]
+  );
   const [failedCount, setFailedCount] = useState(0);
   const source = sources[failedCount];
   if (source === undefined) return null;
@@ -159,6 +200,7 @@ function Tile({
           <WikimediaImage
             image={entry.record.image}
             width={TILE_WIDTH}
+            original={false}
             alt=""
             className={styles['photoImage']}
             lazy
@@ -251,15 +293,11 @@ function Gallery({
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
       className={styles['gallery']}
       inert={inert}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        event.preventDefault();
-        event.stopPropagation();
-        onBack();
-      }}
+      onKeyDown={(event) => onOverlayKeyDown(event, onBack)}
       data-testid="story-gallery"
     >
       <header className={styles['galleryHeader']}>
@@ -339,14 +377,10 @@ function PictureView({
   return (
     <div
       role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
       className={styles['viewer']}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-      }}
+      onKeyDown={(event) => onOverlayKeyDown(event, onClose)}
       data-testid="picture-view"
     >
       <button
@@ -438,15 +472,18 @@ export function StoryPictures({
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [viewing, setViewing] = useState<GalleryEntry | null>(null);
   const allRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  /** Where the focus goes once the overlays closed: the opener, else "All <n>". */
+  /** Where the focus goes once the overlays closed: the opener, else `fallbackFocus()`. */
   const restoreFocus = useRef<HTMLElement | null>(null);
+  /** "All <n>", or the heading once no picture is left (the last one failed in an overlay). */
+  const fallbackFocus = (): HTMLElement | null => allRef.current ?? headingRef.current;
 
   const entries = useMemo(
     () => galleryEntries(pictures, videos).filter((entry) => !failed.has(entry.key)),
     [pictures, videos, failed]
   );
-  const strip = stripPictures(pictures, year, failed);
+  const strip = stripEntries(entries, year);
 
   // Closing the panel or another ruler while an overlay is open ends the inert story
   const overlayChange = useRef(onOverlayChange);
@@ -466,7 +503,7 @@ export function StoryPictures({
     const target = restoreFocus.current;
     if (target === null) return;
     restoreFocus.current = null;
-    (target.isConnected ? target : allRef.current)?.focus();
+    (target.isConnected ? target : (allRef.current ?? headingRef.current))?.focus();
   }, [galleryOpen, viewing]);
 
   const markFailed = (key: string): void => {
@@ -479,7 +516,7 @@ export function StoryPictures({
   };
 
   const closeGallery = (): void => {
-    restoreFocus.current = allRef.current;
+    restoreFocus.current = fallbackFocus();
     showOverlays(false, null);
   };
 
@@ -490,7 +527,7 @@ export function StoryPictures({
   };
 
   const closePicture = (): void => {
-    restoreFocus.current = opener.current;
+    restoreFocus.current = opener.current ?? fallbackFocus();
     showOverlays(galleryOpen, null);
   };
 
@@ -506,7 +543,7 @@ export function StoryPictures({
       ...(isMobile ? { offset: mobileFlyOffset(window.innerHeight) } : {}),
     });
     // The map is what the visitor wants to see now: both overlays close
-    restoreFocus.current = opener.current;
+    restoreFocus.current = opener.current ?? fallbackFocus();
     showOverlays(false, null);
   };
 
@@ -537,7 +574,8 @@ export function StoryPictures({
   return (
     <section className={styles['section']} aria-labelledby={headingId} data-testid="story-pictures">
       <div className={styles['headingRow']}>
-        <h2 id={headingId} className={styles['heading']}>
+        {/* tabIndex -1: the focus can come back here when no picture is left */}
+        <h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles['heading']}>
           {t('story.pictures.title')}
         </h2>
         {entries.length > 0 && (
@@ -559,25 +597,17 @@ export function StoryPictures({
         </p>
       ) : (
         <div className={styles['strip']} data-testid="story-pictures-strip">
-          {strip.map((picture) => {
-            const entry: GalleryEntry = {
-              type: 'picture',
-              key: pictureKey(picture),
-              kind: picture.kind,
-              record: picture,
-            };
-            return (
-              <Tile
-                key={entry.key}
-                entry={entry}
-                locale={locale}
-                className={styles['stripTile']}
-                testId="strip-tile"
-                onOpen={openPicture}
-                onFailed={markFailed}
-              />
-            );
-          })}
+          {strip.map((entry) => (
+            <Tile
+              key={entry.key}
+              entry={entry}
+              locale={locale}
+              className={styles['stripTile']}
+              testId="strip-tile"
+              onOpen={openPicture}
+              onFailed={markFailed}
+            />
+          ))}
         </div>
       )}
       {overlayHost ? createPortal(overlays, overlayHost) : overlays}
