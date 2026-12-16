@@ -7,6 +7,8 @@
  * Requirements: 5.5
  */
 
+import type { StoryDimension } from './types';
+
 // ============================================================================
 // Area Endpoints
 // ============================================================================
@@ -110,6 +112,25 @@ export const EPICS = {
 } as const;
 
 // ============================================================================
+// Story of an entity (issue #17)
+// ============================================================================
+
+export const STORY = {
+  /**
+   * The provinces per year of an entity of a dimension:
+   * `/metadata/a_ruler_BYZ` → `{ _id, data: { influence: [{ "<year>": [provinces, …] }] } }`.
+   */
+  GET_INFLUENCE: (dimension: StoryDimension, entityId: string) =>
+    `/metadata/${encodeURIComponent(`a_${dimension}_${entityId}`)}`,
+  /**
+   * The people, events, pictures and videos linked to an entity of a dimension:
+   * `source=1:ae|ruler|BYZ` → `{ map: Feature[], media: Feature[] }`.
+   */
+  GET_LINKED: (dimension: StoryDimension, entityId: string) =>
+    `/metadata/links/getLinked?source=1:${encodeURIComponent(`ae|${dimension}|${entityId}`)}`,
+} as const;
+
+// ============================================================================
 // Health & Version Endpoints
 // ============================================================================
 
@@ -130,6 +151,7 @@ export const ENDPOINTS = {
   MARKERS,
   METADATA,
   EPICS,
+  STORY,
   HEALTH,
   VERSION,
 } as const;

@@ -214,6 +214,105 @@ export type ProvinceData = [string, string, string, string | null, number];
 export type MapAreaData = Record<string, ProvinceData>;
 
 // ============================================================================
+// Story of an entity (issue #17)
+// ============================================================================
+
+/**
+ * The map dimensions an entity's story can be read for. Only rulers have a
+ * story panel today; cultures and religions have the same two API reads.
+ */
+export type StoryDimension = 'ruler' | 'culture' | 'religion';
+
+/**
+ * The number of provinces of an entity from `year` on, until the next point
+ * (from `/metadata/a_<dimension>_<id>`). A point with 0 provinces ends a
+ * stretch of the entity's lifetime.
+ */
+export interface InfluencePoint {
+  year: number;
+  provinces: number;
+}
+
+/**
+ * The kind of a linked person or event. The API's codes are normalized:
+ * `p` people, `r` religious, `s` scholars, `a` artists, `m` military,
+ * `e` explorers, `b` battles, `si` sieges, `ew` wars, `ei` events,
+ * `ps` sources.
+ */
+export type LinkedItemKind =
+  | 'people'
+  | 'religious'
+  | 'scholars'
+  | 'artists'
+  | 'military'
+  | 'explorers'
+  | 'battles'
+  | 'sieges'
+  | 'wars'
+  | 'events'
+  | 'sources';
+
+/**
+ * The kind of a linked picture: `people`, `battles` (also `battle`),
+ * `artefacts`, `cities`, `misc`, `sources` (`ps`).
+ */
+export type LinkedPictureKind = 'people' | 'battles' | 'artefacts' | 'cities' | 'misc' | 'sources';
+
+/** Names of a linked record per language code (`de`, `fr`), without a prototype. */
+export type LocalizedNames = Record<string, string>;
+
+/** What every linked record of a story has. */
+export interface LinkedRecordBase {
+  /** The name as it is written (a URL-encoded name is decoded). */
+  name: string;
+  /** Names in other languages, when the API sends them. */
+  names?: LocalizedNames;
+  /** The Wikipedia article title (`w`). */
+  wiki?: string;
+  /** Longitude and latitude, when the record has a place on the map. */
+  coordinates?: [number, number];
+  /** Where the record came from, e.g. `wikidata`, when the API sends it. */
+  source?: string;
+}
+
+/**
+ * A person or an event linked to an entity (`map` of getLinked).
+ * `content` says what the record is in the API: a marker (its id is `wiki`)
+ * or a metadata entry such as an epic (its id is `id`).
+ */
+export interface LinkedItem extends LinkedRecordBase {
+  kind: LinkedItemKind;
+  year: number;
+  /** The year of death of a person, when the API sends it. */
+  death?: number;
+  content?: 'marker' | 'metadata';
+  /** The id of a metadata entry (`e_Vandalic_War`). */
+  id?: string;
+}
+
+/** A picture on Wikimedia linked to an entity (`media` of getLinked). */
+export interface LinkedPicture extends LinkedRecordBase {
+  kind: LinkedPictureKind;
+  /** The picture's address on upload.wikimedia.org (see utils/wikimediaImage). */
+  image: string;
+  year?: number;
+}
+
+/** A YouTube video linked to an entity (`media` of getLinked with type `v`). */
+export interface LinkedVideo extends LinkedRecordBase {
+  /** The 11-character YouTube video id. */
+  youtubeId: string;
+  year?: number;
+}
+
+/** The linked records of an entity, each list checked record by record. */
+export interface LinkedStoryItems {
+  items: LinkedItem[];
+  pictures: LinkedPicture[];
+  videos: LinkedVideo[];
+}
+
+// ============================================================================
 // Health Check Types
 // ============================================================================
 

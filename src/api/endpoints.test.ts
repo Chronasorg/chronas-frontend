@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { METADATA, MARKERS, AREAS } from './endpoints';
+import { METADATA, MARKERS, AREAS, EPICS, STORY } from './endpoints';
 
 describe('API Endpoints', () => {
   describe('METADATA endpoints', () => {
@@ -113,5 +113,28 @@ describe('API Endpoints', () => {
     it('should handle negative years (BCE)', () => {
       expect(AREAS.GET_BY_YEAR(-500)).toBe('/areas/-500');
     });
+  });
+});
+
+describe('STORY endpoints', () => {
+  it('reads the provinces per year of an entity of a dimension', () => {
+    expect(STORY.GET_INFLUENCE('ruler', 'BYZ')).toBe('/metadata/a_ruler_BYZ');
+    expect(STORY.GET_INFLUENCE('culture', 'greek')).toBe('/metadata/a_culture_greek');
+    expect(STORY.GET_INFLUENCE('ruler', 'a/b?c')).toBe('/metadata/a_ruler_a%2Fb%3Fc');
+  });
+
+  it('reads the linked items of an entity of a dimension', () => {
+    expect(STORY.GET_LINKED('ruler', 'BYZ')).toBe(
+      '/metadata/links/getLinked?source=1:ae%7Cruler%7CBYZ'
+    );
+    expect(STORY.GET_LINKED('religion', 'a&b')).toBe(
+      '/metadata/links/getLinked?source=1:ae%7Creligion%7Ca%26b'
+    );
+  });
+
+  it('keeps the linked content of an epic', () => {
+    expect(EPICS.GET_LINKED("e_Mongol_invasion_of_Rus'")).toBe(
+      "/metadata/links/getLinked?source=1:e_Mongol_invasion_of_Rus'"
+    );
   });
 });
