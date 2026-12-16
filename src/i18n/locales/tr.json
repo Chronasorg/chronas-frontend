@@ -360,7 +360,7 @@
     "now": {
       "title": "Bu dönemde",
       "empty": "Bu yıllara bağlı bir şey yok.",
-      "showMore": "Daha fazla göster",
+      "showMore": "{{number}} tane daha göster",
       "showFewer": "Daha az göster",
       "roles": {
         "religious": "din",

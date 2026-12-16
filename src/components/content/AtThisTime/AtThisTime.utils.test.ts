@@ -62,12 +62,35 @@ describe('eventsAt', () => {
 });
 
 describe('people alive in a year', () => {
-  it('uses the birth and the end year when the record has one', () => {
+  it('keeps the adult years 18 to 55 when the record has an end year', () => {
     const basil = item('Basil II', 'people', 958, 1025);
-    expect(isAlive(basil, 958)).toBe(true);
-    expect(isAlive(basil, 1025)).toBe(true);
-    expect(isAlive(basil, 957)).toBe(false);
-    expect(isAlive(basil, 1026)).toBe(false);
+    // Not at birth or as a child: the end year does not widen the years
+    expect(isAlive(basil, 958)).toBe(false);
+    expect(isAlive(basil, 968)).toBe(false);
+    expect(isAlive(basil, 975)).toBe(false);
+    expect(isAlive(basil, 976)).toBe(true);
+    expect(isAlive(basil, 1013)).toBe(true);
+    // He died at 67, after the adult years
+    expect(isAlive(basil, 1014)).toBe(false);
+    expect(isAlive(basil, 1025)).toBe(false);
+  });
+
+  it('shows a record with an end year in no year the same record without it misses', () => {
+    const without = item('Someone', 'people', 1000);
+    const withEnd = item('Someone', 'people', 1000, 1040);
+    for (let year = 990; year <= 1070; year += 1) {
+      if (isAlive(withEnd, year)) expect(isAlive(without, year)).toBe(true);
+    }
+  });
+
+  it('ends the adult years at an earlier end year', () => {
+    const early = item('Died at 30', 'people', 1000, 1030);
+    expect(isAlive(early, 1018)).toBe(true);
+    expect(isAlive(early, 1030)).toBe(true);
+    expect(isAlive(early, 1031)).toBe(false);
+    // Died before 18: never shown
+    const child = item('Died at 12', 'people', 1000, 1012);
+    for (let year = 995; year <= 1060; year += 1) expect(isAlive(child, year)).toBe(false);
   });
 
   it('counts a person without an end year from 18 to 55 years after birth', () => {
@@ -100,7 +123,7 @@ describe('people alive in a year', () => {
       item('Young', 'people', 980), // adult 998 to 1035, middle 1016.5
       item('Prime', 'people', 965), // adult 983 to 1020, middle 1001.5
       item('Old', 'people', 950), // adult 968 to 1005, middle 986.5
-      item('With end', 'people', 970, 1030), // adult 988 to 1030, middle 1009
+      item('With end', 'people', 970, 1030), // adult 988 to 1025 (55), middle 1006.5
     ];
     expect(names(peopleAt(items, 1000))).toEqual(['Prime', 'With end', 'Old', 'Young']);
   });

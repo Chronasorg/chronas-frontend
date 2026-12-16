@@ -360,7 +360,7 @@
     "now": {
       "title": "この時代",
       "empty": "この年代に関連する項目はありません。",
-      "showMore": "もっと見る",
+      "showMore": "さらに{{number}}件表示",
       "showFewer": "表示を減らす",
       "roles": {
         "religious": "宗教",

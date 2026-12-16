@@ -360,9 +360,21 @@
   border-bottom-color: rgb(var(--story-accent-dark, 242 242 242));
 }
 
+/* rgb(63, 81, 181) reaches only about 2.4:1 on the dark surfaces */
+:global([data-theme='dark']) .viewTab:focus-visible {
+  outline-color: #f2f2f2;
+}
+
 :global([data-theme='luther']) .viewList {
   background-color: #022a47;
   border-bottom-color: rgba(255, 243, 211, 0.2);
+}
+
+/* The Story view keeps the navy of the view tabs: its pale ink and the ruler's
+   accent (--story-accent-luther, RulerStory) are measured against #022a47,
+   not the drawer's light surface. */
+:global([data-theme='luther']) .storyView {
+  background-color: #022a47;
 }
 
 :global([data-theme='luther']) .viewTab,
@@ -377,6 +389,10 @@
 
 :global([data-theme='luther']) .viewTabActive {
   border-bottom-color: rgb(var(--story-accent-luther, 255 243 211));
+}
+
+:global([data-theme='luther']) .viewTab:focus-visible {
+  outline-color: #fff3d3;
 }
 
 /* ============================================================================

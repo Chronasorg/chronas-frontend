@@ -6,9 +6,10 @@
  * - Events (battles, sieges, wars, other events; `b`, `wb`, `si`, `ew`, `ei`)
  *   within EVENT_WINDOW_YEARS of the year, nearest first. An event with an end
  *   year (a war) is at distance 0 from every year it lasted.
- * - People (all person kinds, `wp` included) alive in the year: from the birth
- *   year to the end year when the record has one; without an end year from
- *   ADULT_FROM to ADULT_UNTIL years after birth. The best match first: the
+ * - People (all person kinds, `wp` included) in their adult years: from
+ *   ADULT_FROM to ADULT_UNTIL years after birth, as in the mockup. An end year
+ *   (death) only ends them earlier, so a record with one is never shown in
+ *   more years than the same record without it. The best match first: the
  *   person whose adult years have their middle nearest to the year.
  * - Half the rows go to events and half to people; a kind with fewer records
  *   leaves its rows to the other.
@@ -19,14 +20,26 @@ import { getOwn } from '@/utils/ownProperty';
 
 /** How far an event may lie from the selected year, in years. */
 export const EVENT_WINDOW_YEARS = 15;
-/** Without an end year a person counts from this many years after birth… */
+/** A person counts from this many years after birth… */
 export const ADULT_FROM = 18;
-/** …to this many. */
+/** …to this many, or to the end year when that is earlier. */
 export const ADULT_UNTIL = 55;
 /** Rows shown at first. */
 export const COLLAPSED_ROWS = 4;
 /** Rows shown after "Show more". */
 export const EXPANDED_ROWS = 12;
+
+/**
+ * The part of the screen height the bottom sheet covers on phones (62dvh in
+ * RightDrawer.module.css): a flight there moves its target up by half of it,
+ * into the middle of the map strip above the sheet.
+ */
+export const MOBILE_SHEET_SHARE = 0.62;
+
+/** The camera offset of a flight on phones, in pixels: [0, up by half the sheet]. */
+export function mobileFlyOffset(viewportHeight: number): [number, number] {
+  return [0, -Math.round((viewportHeight * MOBILE_SHEET_SHARE) / 2)];
+}
 
 const EVENT_KINDS: ReadonlySet<LinkedItemKind> = new Set<LinkedItemKind>([
   'battles',
@@ -72,15 +85,15 @@ export function eventDistance(item: LinkedItem, year: number): number {
   return 0;
 }
 
-/** A person's adult years: [first, last]. */
+/** A person's adult years: [first, last]; empty (last < first) for one who died before ADULT_FROM. */
 function adultYears(item: LinkedItem): [number, number] {
-  const last = item.end ?? item.year + ADULT_UNTIL;
-  return [Math.min(item.year + ADULT_FROM, last), last];
+  const until = item.year + ADULT_UNTIL;
+  const last = item.end === undefined ? until : Math.min(item.end, until);
+  return [item.year + ADULT_FROM, last];
 }
 
-/** Whether a person was alive in the year (see the rules above). */
+/** Whether the year lies in a person's adult years (see the rules above). */
 export function isAlive(item: LinkedItem, year: number): boolean {
-  if (item.end !== undefined) return year >= item.year && year <= item.end;
   const [first, last] = adultYears(item);
   return year >= first && year <= last;
 }

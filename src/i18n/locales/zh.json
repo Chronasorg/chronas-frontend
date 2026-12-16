@@ -360,7 +360,7 @@
     "now": {
       "title": "这一时期",
       "empty": "这些年份没有关联的内容。",
-      "showMore": "显示更多",
+      "showMore": "再显示 {{number}} 项",
       "showFewer": "收起",
       "roles": {
         "religious": "宗教",

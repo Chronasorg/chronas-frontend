@@ -153,6 +153,11 @@ export interface FlyToOptions {
   bearing?: number | undefined;
   /** Pitch at target (optional) */
   pitch?: number | undefined;
+  /**
+   * Where the target ends up, in pixels from the centre of the map (optional):
+   * [0, -100] puts it 100 px above the centre, e.g. above a bottom sheet.
+   */
+  offset?: [number, number] | undefined;
 }
 
 /**
@@ -1205,6 +1210,10 @@ export const useMapStore = create<MapStore>((set, get) => ({
       duration: options.duration ?? DEFAULT_FLY_TO_DURATION,
       bearing: options.bearing,
       pitch: options.pitch,
+      offset:
+        options.offset?.every((n) => Number.isFinite(n))
+          ? options.offset
+          : undefined,
     };
 
     set({

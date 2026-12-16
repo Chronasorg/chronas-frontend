@@ -23,7 +23,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StrictMode } from 'react';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { ProvinceDrawerContent } from './ProvinceDrawerContent';
 import {
   getEntityMetadata,
@@ -953,6 +953,51 @@ describe('ProvinceDrawerContent', () => {
       expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
       expect(screen.getByRole('tabpanel', { name: 'Story' })).toBeVisible();
       expect(screen.queryByTestId('mock-article-iframe')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        'pictures',
+        {
+          type: 'Feature',
+          properties: {
+            n: 'Ara Pacis',
+            id: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Ara_Pacis.jpg',
+            w: 'Ara_Pacis',
+            y: -9,
+            t: 'artefacts',
+            ct: 'metadata',
+          },
+          geometry: { type: 'Point', coordinates: [12.47, 41.91] },
+        },
+      ],
+      [
+        'videos',
+        {
+          type: 'Feature',
+          properties: {
+            n: 'History of Rome',
+            id: 'https://www.youtube.com/watch?v=xh5PBN8C-is',
+            w: 'https://www.youtube.com/watch?v=xh5PBN8C-is',
+            y: 100,
+            t: 'v',
+            ct: 'metadata',
+          },
+          geometry: { type: 'Point' },
+        },
+      ],
+    ])('opens Story with "At this time" when the ruler has only %s', async (_kind, record) => {
+      serve({
+        [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
+        [ROM_LINKED]: { map: [], media: [record] },
+      });
+      renderRuler();
+
+      // Not a blank view: the section is there, with its line for a year without rows
+      const section = await screen.findByRole('region', { name: 'At this time' });
+      expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
+      expect(within(section).getByTestId('at-this-time-empty')).toBeVisible();
+      expect(screen.queryByTestId('story-message')).not.toBeInTheDocument();
     });
 
     it('opens Article, with the province row, when the ruler has no linked records', async () => {

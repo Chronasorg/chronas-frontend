@@ -360,7 +360,7 @@
     "now": {
       "title": "Vid denna tid",
       "empty": "Inget är kopplat till dessa år.",
-      "showMore": "Visa fler",
+      "showMore": "Visa {{number}} till",
       "showFewer": "Visa färre",
       "roles": {
         "religious": "religion",

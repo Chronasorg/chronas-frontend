@@ -360,7 +360,7 @@
     "now": {
       "title": "En esta época",
       "empty": "No hay nada vinculado a estos años.",
-      "showMore": "Mostrar más",
+      "showMore": "Mostrar {{number}} más",
       "showFewer": "Mostrar menos",
       "roles": {
         "religious": "religión",

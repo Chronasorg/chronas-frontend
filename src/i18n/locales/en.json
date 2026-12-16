@@ -360,7 +360,7 @@
     "now": {
       "title": "At this time",
       "empty": "Nothing is linked to these years.",
-      "showMore": "Show more",
+      "showMore": "Show {{number}} more",
       "showFewer": "Show fewer",
       "roles": {
         "religious": "cleric",

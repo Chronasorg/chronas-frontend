@@ -707,6 +707,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         duration?: number;
         bearing?: number;
         pitch?: number;
+        offset?: [number, number];
       } = {
         center: [flyToTarget.longitude, flyToTarget.latitude],
         duration: flyToTarget.duration ?? 2000,
@@ -720,6 +721,9 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       }
       if (flyToTarget.pitch !== undefined) {
         flyToOptions.pitch = flyToTarget.pitch;
+      }
+      if (flyToTarget.offset !== undefined) {
+        flyToOptions.offset = flyToTarget.offset;
       }
       
       mapRef.current.flyTo(flyToOptions);

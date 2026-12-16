@@ -360,7 +360,7 @@
     "now": {
       "title": "Vào thời này",
       "empty": "Không có gì liên kết với những năm này.",
-      "showMore": "Hiện thêm",
+      "showMore": "Hiện thêm {{number}}",
       "showFewer": "Ẩn bớt",
       "roles": {
         "religious": "tôn giáo",

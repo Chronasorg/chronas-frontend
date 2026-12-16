@@ -429,6 +429,18 @@ describe('mapStore', () => {
       expect(state.flyToTarget?.longitude).toBe(-160);
     });
 
+    it('keeps a finite offset and drops one that is not', () => {
+      act(() => {
+        useMapStore.getState().flyTo({ latitude: 50, longitude: 10, offset: [0, -250] });
+      });
+      expect(useMapStore.getState().flyToTarget?.offset).toEqual([0, -250]);
+
+      act(() => {
+        useMapStore.getState().flyTo({ latitude: 50, longitude: 10, offset: [0, NaN] });
+      });
+      expect(useMapStore.getState().flyToTarget?.offset).toBeUndefined();
+    });
+
     it('should not set flyTo with invalid coordinates', () => {
       act(() => {
         useMapStore.getState().flyTo({ latitude: NaN, longitude: 10 });

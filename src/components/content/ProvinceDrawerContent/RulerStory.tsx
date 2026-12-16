@@ -11,9 +11,10 @@
  * The Wikipedia article is mounted the first time Article is shown and kept
  * while the ruler stays, so switching back does not load it again.
  *
- * The Story view shows "At this time" (AtThisTime) when the ruler has linked
- * people or events, a line while they load, when they failed and when the
- * ruler has no linked records at all.
+ * The Story view shows "At this time" (AtThisTime) whenever the ruler has
+ * linked records, also when they are only pictures or videos (then with its
+ * empty line until the picture strip comes), a line while they load, when
+ * they failed and when the ruler has no linked records at all.
  *
  * The underline of the selected view is drawn in the ruler's colour where
  * that colour reaches 3:1 on the theme's surface, else in the theme's ink.
@@ -214,7 +215,7 @@ export function RulerStory({
             {t('story.unavailable')}
           </p>
         )}
-        {linkedData && linkedData.items.length > 0 && (
+        {linkedData && hasLinkedStory(linkedData) && (
           <AtThisTime key={entityId} items={linkedData.items} />
         )}
         {linkedStatus === 'ready' && !hasLinkedStory(linkedData) && (

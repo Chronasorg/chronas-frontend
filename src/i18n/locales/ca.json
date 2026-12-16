@@ -360,7 +360,7 @@
     "now": {
       "title": "En aquesta època",
       "empty": "No hi ha res vinculat a aquests anys.",
-      "showMore": "Mostra'n més",
+      "showMore": "Mostra'n {{number}} més",
       "showFewer": "Mostra'n menys",
       "roles": {
         "religious": "religió",

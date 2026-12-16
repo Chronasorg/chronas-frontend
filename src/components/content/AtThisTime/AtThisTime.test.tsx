@@ -1,7 +1,8 @@
 /**
- * AtThisTime tests (issue #17): the rows of the selected year, "Show more" and
- * "Show fewer", the name in the UI language, the empty line, and the click
- * actions (an event sets the year, a row with a place flies the map there).
+ * AtThisTime tests (issue #17): the rows of the selected year, "Show N more"
+ * and "Show fewer", the name in the UI language, the empty line, and the click
+ * actions (every row ends autoplay, an event sets the year, a row with a place
+ * flies the map there, on phones above the bottom sheet).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +13,10 @@ import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
 import { AtThisTime, ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from './AtThisTime';
+import { MOBILE_SHEET_SHARE, mobileFlyOffset } from './AtThisTime.utils';
+
+const viewport = vi.hoisted(() => ({ mobile: false }));
+vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => viewport.mobile }));
 
 const BATTLE: LinkedItem = {
   name: 'Battle of Kleidion',
@@ -63,6 +68,7 @@ describe('AtThisTime', () => {
       stopAutoplay: original.timeline.stopAutoplay,
     });
     useUIStore.setState({ locale: original.locale });
+    viewport.mobile = false;
   });
 
   it('shows 2 events and 2 people of the year under its heading', () => {
@@ -74,14 +80,16 @@ describe('AtThisTime', () => {
     expect(rowTexts()).toEqual([
       '986Byzantine-Bulgarian war',
       '1014Battle of Kleidion',
-      '958Basil II',
+      // Adult years 1003-1040 (middle 1021.5) and 976-1013 (middle 994.5)
       '985John the Orphanotrophosgeneral',
+      '958Basil II',
     ]);
   });
 
   it('shows more rows up to 12 and fewer again', () => {
     render(<AtThisTime items={ITEMS} />);
-    const more = screen.getByRole('button', { name: 'Show more' });
+    // 6 records match 1010, 4 are shown
+    const more = screen.getByRole('button', { name: 'Show 2 more' });
     expect(more).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(more);
@@ -101,7 +109,8 @@ describe('AtThisTime', () => {
       year: 1000 + i,
     }));
     render(<AtThisTime items={many} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    // 20 battles lie within 15 years of 1010; expanding adds 8, not 16
+    fireEvent.click(screen.getByRole('button', { name: 'Show 8 more' }));
     expect(rowTexts()).toHaveLength(12);
   });
 
@@ -137,7 +146,7 @@ describe('AtThisTime', () => {
       expect(screen.getByRole('region', { name: 'Zu dieser Zeit' })).toBeInTheDocument();
       expect(rowTexts()).toContain('958Basileios II.');
       expect(rowTexts()).toContain('985John the OrphanotrophosMilitär');
-      expect(screen.getByRole('button', { name: 'Mehr zeigen' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '2 weitere zeigen' })).toBeInTheDocument();
     } finally {
       await i18n.changeLanguage('en');
     }
@@ -164,14 +173,36 @@ describe('AtThisTime', () => {
     expect(flyTo).not.toHaveBeenCalled();
   });
 
-  it('flies to a person with a place and keeps the year', () => {
+  it('flies to a person with a place, ends autoplay and keeps the year', () => {
     render(<AtThisTime items={ITEMS} />);
     fireEvent.click(screen.getByRole('button', { name: /Basil II/ }));
     expect(flyTo).toHaveBeenCalledWith(
       expect.objectContaining({ longitude: 28.97, latitude: 41.01 })
     );
+    expect(flyTo.mock.calls[0]?.[0]).not.toHaveProperty('offset');
     expect(setYear).not.toHaveBeenCalled();
-    expect(stopAutoplay).not.toHaveBeenCalled();
+    // Autoplay would move the year on and take the person's row away
+    expect(stopAutoplay).toHaveBeenCalledTimes(1);
+  });
+
+  it('on phones puts the place above the bottom sheet', () => {
+    viewport.mobile = true;
+    render(<AtThisTime items={ITEMS} />);
+    fireEvent.click(screen.getByRole('button', { name: /Battle of Kleidion/ }));
+    expect(flyTo).toHaveBeenCalledWith({
+      longitude: 23.1,
+      latitude: 41.3,
+      zoom: ROW_FLY_ZOOM,
+      duration: ROW_FLY_DURATION_MS,
+      offset: mobileFlyOffset(window.innerHeight),
+    });
+  });
+
+  it('moves the target up by half the sheet: into the middle of the map strip above it', () => {
+    expect(MOBILE_SHEET_SHARE).toBe(0.62);
+    // 800 px: the sheet covers 496 px; the strip above it (304 px) has its middle at 152 px,
+    // 248 px above the centre of the map (400 px)
+    expect(mobileFlyOffset(800)).toEqual([0, -248]);
   });
 
   it('shows a person without a place as a row that is not a button', () => {

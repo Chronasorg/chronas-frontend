@@ -360,7 +360,7 @@
     "now": {
       "title": "In deze tijd",
       "empty": "Er is niets aan deze jaren gekoppeld.",
-      "showMore": "Meer tonen",
+      "showMore": "Nog {{number}} tonen",
       "showFewer": "Minder tonen",
       "roles": {
         "religious": "religie",

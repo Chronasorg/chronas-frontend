@@ -360,7 +360,7 @@
     "now": {
       "title": "इस समय",
       "empty": "इन वर्षों से कुछ भी जुड़ा नहीं है।",
-      "showMore": "और दिखाएँ",
+      "showMore": "{{number}} और दिखाएँ",
       "showFewer": "कम दिखाएँ",
       "roles": {
         "religious": "धर्म",

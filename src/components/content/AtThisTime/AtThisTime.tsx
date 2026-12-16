@@ -1,18 +1,21 @@
 /**
  * AtThisTime (issue #17): the people and events of an entity's linked records
  * that belong to the selected year (rules in AtThisTime.utils.ts), as in
- * docs/mockups/empire-story.html. Four rows, "Show more" for up to twelve.
+ * docs/mockups/empire-story.html. Four rows, "Show N more" for up to twelve.
  *
  * A row shows the year in serif digits, the name in the visitor's language
- * and a short role for a person. Clicking an event sets the app's year to it
- * (ending autoplay); clicking a row with a place flies the map there. The
- * panel stays as it is, on phones too.
+ * and a short role for a person. Clicking a row ends autoplay (which would
+ * otherwise move the year on and take the row away); an event also sets the
+ * app's year to it, and a row with a place flies the map there. The panel
+ * stays as it is; on phones the flight puts the place in the middle of the
+ * map strip above the bottom sheet instead of under it.
  */
 
 import type React from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LinkedItem } from '@/api/types';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
@@ -22,6 +25,7 @@ import {
   COLLAPSED_ROWS,
   EXPANDED_ROWS,
   isEvent,
+  mobileFlyOffset,
   nameIn,
   roleKeyOf,
   selectRows,
@@ -43,24 +47,26 @@ export function AtThisTime({ items }: AtThisTimeProps): React.ReactElement {
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
   const flyTo = useMapStore((s) => s.flyTo);
   const locale = useUIStore((s) => s.locale);
+  const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
   const headingId = useId();
   const listId = useId();
 
   const { rows, total } = selectRows(items, year, expanded ? EXPANDED_ROWS : COLLAPSED_ROWS);
+  // How many rows "Show more" adds (at most EXPANDED_ROWS - COLLAPSED_ROWS)
+  const moreCount = Math.min(total, EXPANDED_ROWS) - rows.length;
 
   const select = (item: LinkedItem): void => {
-    if (isEvent(item)) {
-      // A year the visitor picks ends autoplay, which would otherwise move on from it
-      stopAutoplay();
-      setYear(item.year);
-    }
+    // Autoplay would move the year on from the row the visitor picked
+    stopAutoplay();
+    if (isEvent(item)) setYear(item.year);
     if (item.coordinates) {
       flyTo({
         longitude: item.coordinates[0],
         latitude: item.coordinates[1],
         zoom: ROW_FLY_ZOOM,
         duration: ROW_FLY_DURATION_MS,
+        ...(isMobile ? { offset: mobileFlyOffset(window.innerHeight) } : {}),
       });
     }
   };
@@ -116,7 +122,7 @@ export function AtThisTime({ items }: AtThisTimeProps): React.ReactElement {
           onClick={() => setExpanded((open) => !open)}
           data-testid="at-this-time-more"
         >
-          {expanded ? t('story.now.showFewer') : t('story.now.showMore')}
+          {expanded ? t('story.now.showFewer') : t('story.now.showMore', { number: moreCount })}
         </button>
       )}
     </section>
