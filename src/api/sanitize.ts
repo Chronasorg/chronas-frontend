@@ -6,8 +6,8 @@
  * (or one field of it), not the page: a marker type that is not a string, a
  * province without geometry or a color MapLibre can't parse used to stop the
  * map or the whole app. For the data the API returns today these functions
- * change one thing: a marker name the API stored URL-encoded is decoded (see
- * decodeMarkerName).
+ * change nothing. Until 2026-12-16 they changed one thing: a marker name the
+ * API stored URL-encoded was decoded (see decodeMarkerName).
  *
  * Dictionaries keyed by API values are built without a prototype (see
  * createDictionary), so `__proto__` or `constructor` are ordinary keys.
@@ -245,11 +245,12 @@ const PERCENT_ESCAPE = /%[0-9A-Fa-f]{2}/;
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
 /**
- * A marker name as it is written. The API has names of persons that were
- * stored URL-encoded: "%C3%8D%C3%B1igo of O%C3%B1a" for "Íñigo of Oña" (about
- * 7 % of the persons, 2026-12). The drawer title, the search result and the
- * label on the map showed the escapes, and a search for the name did not find
- * the marker.
+ * A marker name as it is written. Until 2026-12-16 the API had names of
+ * persons that were stored URL-encoded: "%C3%8D%C3%B1igo of O%C3%B1a" for
+ * "Íñigo of Oña" (7,181 names, 10.5 % of the persons). The drawer title, the
+ * search result and the label on the map showed the escapes, and a search for
+ * the name did not find the marker. The API's database was corrected on that
+ * day (chronas-api #260); this stays for a name that is stored encoded again.
  *
  * The name is decoded once, as a whole. It stays as the API sent it when it
  * is not URL-encoded text: it has no escape, it has a percent sign that starts
