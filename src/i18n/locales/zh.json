@@ -361,7 +361,11 @@
       "before": "建立之前",
       "after": "灭亡之后",
       "beforeLine": "{{name}}尚未建立：其历史始于{{year}}年。",
-      "afterLine": "{{name}}已经灭亡：其历史止于{{year}}年。"
+      "afterLine": "{{name}}已经灭亡：其历史止于{{year}}年。",
+      "beforeRecord": "记录年份之前",
+      "afterRecord": "记录年份之后",
+      "beforeRecordLine": "{{name}}：在记录年份之前；其数据始于{{year}}年。",
+      "afterRecordLine": "{{name}}：在记录年份之后；其数据止于{{year}}年。"
     },
     "now": {
       "title": "这一时期",

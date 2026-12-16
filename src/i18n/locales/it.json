@@ -361,7 +361,11 @@
       "before": "Prima del suo tempo",
       "after": "Dopo la sua caduta",
       "beforeLine": "Prima dell'epoca di {{name}}: la sua storia inizia nel {{year}}.",
-      "afterLine": "Dopo la caduta di {{name}}: la sua storia finisce nel {{year}}."
+      "afterLine": "Dopo la caduta di {{name}}: la sua storia finisce nel {{year}}.",
+      "beforeRecord": "Prima degli anni registrati",
+      "afterRecord": "Dopo gli anni registrati",
+      "beforeRecordLine": "Prima degli anni registrati di {{name}}: i suoi dati iniziano nel {{year}}.",
+      "afterRecordLine": "Dopo gli anni registrati di {{name}}: i suoi dati finiscono nel {{year}}."
     },
     "now": {
       "title": "In questo periodo",

@@ -14,7 +14,9 @@
  * Without provinces per year (none loaded, or none the chart can draw) the
  * header shows the flag, the name and the year only. Outside the entity's
  * lifetime (before its first or after its last point) the caption says
- * "Before its time" or "After its fall" instead of the provinces.
+ * "Before its time" or "After its fall" instead of the provinces (or that the
+ * recorded years begin or end there, where the data does not show the founding
+ * or the fall: phaseTextKeys).
  */
 
 import type React from 'react';
@@ -41,6 +43,7 @@ import {
   clampToChart,
   lifetimeOf,
   lifetimePhase,
+  phaseTextKeys,
   provincesAt,
   type ChartGeometry,
 } from './StoryHeader.utils';
@@ -52,12 +55,6 @@ export const FALLBACK_STORY_COLOR = '#455a64';
 const LIFETIME_ALPHA = 0.75;
 const ENDS_ALPHA = 0.65;
 const CAPTION_ALPHA = 0.85;
-
-/** The caption outside the entity's lifetime, in place of its provinces. */
-const PHASE_KEYS = {
-  before: 'story.phase.before',
-  after: 'story.phase.after',
-} as const;
 
 /** The width the flag is shown at, in CSS pixels (26), at twice the density. */
 const FLAG_WIDTH = 52;
@@ -294,7 +291,9 @@ export function StoryHeader({ entity, influence }: StoryHeaderProps): React.Reac
               ·
             </span>
             <span className={styles['provinces']} data-testid="story-provinces">
-              {phase === 'during' ? provincesText(provincesAt(points, year)) : t(PHASE_KEYS[phase])}
+              {phase === 'during' || !lifetime
+                ? provincesText(provincesAt(points, year))
+                : t(phaseTextKeys(lifetime, phase).caption)}
             </span>
           </>
         )}

@@ -46,15 +46,16 @@ export interface ProvinceDrawerContentProps {
   /** Optional Wikipedia URL for the province */
   wikiUrl?: string;
   /**
-   * What the visitor selected (the drawer content); a new value picks the
-   * province's ruler again. Without it, a new `provinceId` does.
+   * The number of the visitor's selection (uiStore's `rightDrawerSelection`,
+   * one more per openRightDrawer call); a new number picks the province's
+   * ruler again, other renders keep it. Without it, a new `provinceId` does.
    */
-  selection?: object;
+  selection?: number;
 }
 
 /** The ruler the ruler tab shows for a selection (see the comment on top). */
 interface RulerPin {
-  selection: object | undefined;
+  selection: number | undefined;
   provinceId: string;
   rulerId: string;
 }

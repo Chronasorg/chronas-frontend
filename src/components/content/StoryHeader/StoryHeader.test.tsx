@@ -18,6 +18,7 @@ import {
   clampToChart,
   lifetimeOf,
   lifetimePhase,
+  phaseTextKeys,
   provincesAt,
 } from './StoryHeader.utils';
 
@@ -82,7 +83,7 @@ describe('StoryHeader.utils', () => {
   });
 
   it('lifetimePhase places a year before, within or after the lifetime', () => {
-    const lifetime = { first: 330, last: 1453 };
+    const lifetime = { first: 330, last: 1453, founded: true, fell: true };
     expect(lifetimePhase(lifetime, 329)).toBe('before');
     expect(lifetimePhase(lifetime, 330)).toBe('during');
     expect(lifetimePhase(lifetime, 1453)).toBe('during');
@@ -93,10 +94,25 @@ describe('StoryHeader.utils', () => {
   });
 
   it('lifetimeOf spans the years of the chart, from the first to the last point', () => {
-    expect(lifetimeOf(BYZANTIUM)).toEqual({ first: 330, last: 1453 });
-    expect(lifetimeOf(BYZANTIUM_API)).toEqual({ first: 395, last: 1454 });
+    // The first point has provinces: the data does not show the founding
+    expect(lifetimeOf(BYZANTIUM)).toEqual({ first: 330, last: 1453, founded: false, fell: true });
+    expect(lifetimeOf(BYZANTIUM_API)).toEqual({
+      first: 395,
+      last: 1454,
+      founded: true,
+      fell: true,
+    });
+    expect(
+      lifetimeOf([
+        { year: -27, provinces: 30 },
+        { year: 100, provinces: 60 },
+      ])
+    ).toEqual({ first: -27, last: 100, founded: false, fell: false });
     const chart = buildChart(BYZANTIUM_API);
-    expect(chart && { first: chart.start, last: chart.end }).toEqual(lifetimeOf(BYZANTIUM_API));
+    const lifetime = lifetimeOf(BYZANTIUM_API);
+    expect(chart && { first: chart.start, last: chart.end }).toEqual(
+      lifetime && { first: lifetime.first, last: lifetime.last }
+    );
     expect(lifetimeOf([{ year: 100, provinces: 0 }])).toBeNull();
     expect(
       lifetimeOf([
@@ -168,11 +184,39 @@ describe('StoryHeader', () => {
     expect(screen.getByTestId('story-caption')).toHaveTextContent('1453·no territory');
   });
 
+  it('phaseTextKeys names the founding and the fall only where the points show them', () => {
+    const open = { first: -27, last: 100, founded: false, fell: false };
+    const closed = { ...open, founded: true, fell: true };
+    expect(phaseTextKeys(closed, 'before')).toEqual({
+      caption: 'story.phase.before',
+      line: 'story.phase.beforeLine',
+    });
+    expect(phaseTextKeys(closed, 'after')).toEqual({
+      caption: 'story.phase.after',
+      line: 'story.phase.afterLine',
+    });
+    expect(phaseTextKeys(open, 'before')).toEqual({
+      caption: 'story.phase.beforeRecord',
+      line: 'story.phase.beforeRecordLine',
+    });
+    expect(phaseTextKeys(open, 'after')).toEqual({
+      caption: 'story.phase.afterRecord',
+      line: 'story.phase.afterRecordLine',
+    });
+  });
+
   it('says "Before its time" and "After its fall" outside the lifetime', () => {
+    useTimelineStore.setState({ selectedYear: 394 });
+    renderHeader({ influence: BYZANTIUM_API });
+    expect(screen.getByTestId('story-caption')).toHaveTextContent('394·Before its time');
+  });
+
+  it('says "After its fall", and only that the record begins where the data does not show it', () => {
     useTimelineStore.setState({ selectedYear: 329 });
     renderHeader();
     const header = screen.getByTestId('story-header');
-    expect(screen.getByTestId('story-caption')).toHaveTextContent('329·Before its time');
+    // BYZANTIUM begins with 120 provinces: not its founding
+    expect(screen.getByTestId('story-caption')).toHaveTextContent('329·Before the recorded years');
     expect(header).toHaveAttribute('data-phase', 'before');
     // The chart's marker stays at the edge of the lifetime
     expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '330');

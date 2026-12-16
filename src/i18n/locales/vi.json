@@ -361,7 +361,11 @@
       "before": "Trước thời kỳ của nó",
       "after": "Sau khi sụp đổ",
       "beforeLine": "{{name}} chưa ra đời: lịch sử bắt đầu năm {{year}}.",
-      "afterLine": "{{name}} đã sụp đổ: lịch sử kết thúc năm {{year}}."
+      "afterLine": "{{name}} đã sụp đổ: lịch sử kết thúc năm {{year}}.",
+      "beforeRecord": "Trước những năm được ghi nhận",
+      "afterRecord": "Sau những năm được ghi nhận",
+      "beforeRecordLine": "{{name}}: trước những năm được ghi nhận; dữ liệu bắt đầu năm {{year}}.",
+      "afterRecordLine": "{{name}}: sau những năm được ghi nhận; dữ liệu kết thúc năm {{year}}."
     },
     "now": {
       "title": "Vào thời này",

@@ -30,7 +30,7 @@ export interface AppShellProps {
  * Requirements: 2.1, 2.4, 2.7, 2.8, 2.9
  */
 export const AppShell: React.FC<AppShellProps> = ({ children, className }) => {
-  const { sidebarOpen, toggleSidebar, rightDrawerOpen, rightDrawerContent, closeRightDrawer, infoDialogOpen, infoDialogTab, openInfoDialog, closeInfoDialog, supportDialogOpen, closeSupportDialog } = useUIStore();
+  const { sidebarOpen, toggleSidebar, rightDrawerOpen, rightDrawerContent, rightDrawerSelection, closeRightDrawer, infoDialogOpen, infoDialogTab, openInfoDialog, closeInfoDialog, supportDialogOpen, closeSupportDialog } = useUIStore();
   const { drawerOpen, drawerContent, closeDrawer } = useNavigationStore();
 
   /**
@@ -80,6 +80,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, className }) => {
         <RightDrawer
           isOpen={rightDrawerOpen}
           content={rightDrawerContent}
+          selection={rightDrawerSelection}
           onClose={handleRightDrawerClose}
         />
       </div>

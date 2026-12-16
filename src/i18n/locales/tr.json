@@ -361,7 +361,11 @@
       "before": "Zamanından önce",
       "after": "Çöküşünden sonra",
       "beforeLine": "{{name}} henüz yok: hikâyesi {{year}} yılında başlıyor.",
-      "afterLine": "{{name}} artık yok: hikâyesi {{year}} yılında bitiyor."
+      "afterLine": "{{name}} artık yok: hikâyesi {{year}} yılında bitiyor.",
+      "beforeRecord": "Kayıtlı yıllardan önce",
+      "afterRecord": "Kayıtlı yıllardan sonra",
+      "beforeRecordLine": "{{name}}: kayıtlı yıllardan önce; verileri {{year}} yılında başlıyor.",
+      "afterRecordLine": "{{name}}: kayıtlı yıllardan sonra; verileri {{year}} yılında bitiyor."
     },
     "now": {
       "title": "Bu dönemde",

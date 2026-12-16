@@ -29,24 +29,38 @@ export function provincesAt(points: readonly InfluencePoint[], year: number): nu
   return provinces;
 }
 
-/** The years of an entity's chart: its first and its last point. */
+/**
+ * The years of an entity's chart, its first and its last point, and whether
+ * those points say that the entity began and ended there.
+ */
 export interface Lifetime {
   first: number;
   last: number;
+  /** The first point has 0 provinces: the entity did not exist yet (its founding). */
+  founded: boolean;
+  /** The last point has 0 provinces: the entity no longer existed (its fall). */
+  fell: boolean;
 }
 
 /**
  * The lifetime of an entity, the years its chart spans: from its first point
- * (the API's points begin with the founding year, often at 0 provinces, as
- * Byzantium's 395) to its last. Null where `buildChart` draws nothing: fewer
- * than two years, or no point with provinces. `points` are sorted by year.
+ * to its last. The API's points of an entity that began and ended within the
+ * map's years start and end at 0 provinces (Byzantium: 395 and 1454); data
+ * that starts or ends with provinces only says that the record does (`founded`
+ * and `fell` false). Null where `buildChart` draws nothing: fewer than two
+ * years, or no point with provinces. `points` are sorted by year.
  */
 export function lifetimeOf(points: readonly InfluencePoint[]): Lifetime | null {
   const first = points[0];
   const last = points[points.length - 1];
   if (!first || !last || last.year <= first.year) return null;
   if (!points.some((point) => point.provinces > 0)) return null;
-  return { first: first.year, last: last.year };
+  return {
+    first: first.year,
+    last: last.year,
+    founded: first.provinces === 0,
+    fell: last.provinces === 0,
+  };
 }
 
 /**
@@ -61,6 +75,28 @@ export function lifetimePhase(lifetime: Lifetime | null, year: number): Lifetime
   if (year < lifetime.first) return 'before';
   if (year > lifetime.last) return 'after';
   return 'during';
+}
+
+/** The texts of a year outside the lifetime: the header's caption and the Story view's line. */
+export interface PhaseTextKeys {
+  caption: string;
+  line: string;
+}
+
+/**
+ * The text keys for `phase` outside `lifetime`: "Before its time" and "After
+ * its fall" only where the points show the founding or the fall (`founded`,
+ * `fell`), else that the recorded years begin or end there.
+ */
+export function phaseTextKeys(lifetime: Lifetime, phase: 'before' | 'after'): PhaseTextKeys {
+  if (phase === 'before') {
+    return lifetime.founded
+      ? { caption: 'story.phase.before', line: 'story.phase.beforeLine' }
+      : { caption: 'story.phase.beforeRecord', line: 'story.phase.beforeRecordLine' };
+  }
+  return lifetime.fell
+    ? { caption: 'story.phase.after', line: 'story.phase.afterLine' }
+    : { caption: 'story.phase.afterRecord', line: 'story.phase.afterRecordLine' };
 }
 
 /** The drawing of a chart and its scales. */

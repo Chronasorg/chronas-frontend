@@ -361,7 +361,11 @@
       "before": "成立前",
       "after": "滅亡後",
       "beforeLine": "{{name}}はまだ成立していません。その歴史は{{year}}年に始まります。",
-      "afterLine": "{{name}}はすでに滅亡しています。その歴史は{{year}}年に終わります。"
+      "afterLine": "{{name}}はすでに滅亡しています。その歴史は{{year}}年に終わります。",
+      "beforeRecord": "記録期間前",
+      "afterRecord": "記録期間後",
+      "beforeRecordLine": "{{name}}の記録期間より前です。記録は{{year}}年に始まります。",
+      "afterRecordLine": "{{name}}の記録期間より後です。記録は{{year}}年に終わります。"
     },
     "now": {
       "title": "この時代",

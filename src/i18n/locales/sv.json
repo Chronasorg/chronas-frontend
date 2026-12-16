@@ -361,7 +361,11 @@
       "before": "Före sin tid",
       "after": "Efter sitt fall",
       "beforeLine": "Före tiden för {{name}}: berättelsen börjar år {{year}}.",
-      "afterLine": "Efter att {{name}} föll: berättelsen slutar år {{year}}."
+      "afterLine": "Efter att {{name}} föll: berättelsen slutar år {{year}}.",
+      "beforeRecord": "Före de registrerade åren",
+      "afterRecord": "Efter de registrerade åren",
+      "beforeRecordLine": "Före de registrerade åren för {{name}}: uppgifterna börjar år {{year}}.",
+      "afterRecordLine": "Efter de registrerade åren för {{name}}: uppgifterna slutar år {{year}}."
     },
     "now": {
       "title": "Vid denna tid",

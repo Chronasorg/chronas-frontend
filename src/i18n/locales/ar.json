@@ -361,7 +361,11 @@
       "before": "قبل زمنها",
       "after": "بعد سقوطها",
       "beforeLine": "{{name}}: لم تقم بعد، وتبدأ قصتها عام {{year}}.",
-      "afterLine": "{{name}}: سقطت، وتنتهي قصتها عام {{year}}."
+      "afterLine": "{{name}}: سقطت، وتنتهي قصتها عام {{year}}.",
+      "beforeRecord": "قبل السنوات المسجلة",
+      "afterRecord": "بعد السنوات المسجلة",
+      "beforeRecordLine": "{{name}}: قبل السنوات المسجلة، وتبدأ بياناتها عام {{year}}.",
+      "afterRecordLine": "{{name}}: بعد السنوات المسجلة، وتنتهي بياناتها عام {{year}}."
     },
     "now": {
       "title": "في هذا الوقت",

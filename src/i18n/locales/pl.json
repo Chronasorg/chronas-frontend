@@ -361,7 +361,11 @@
       "before": "Przed swoim czasem",
       "after": "Po upadku",
       "beforeLine": "{{name}} jeszcze nie istnieje: historia zaczyna się w roku {{year}}.",
-      "afterLine": "{{name}} już nie istnieje: historia kończy się w roku {{year}}."
+      "afterLine": "{{name}} już nie istnieje: historia kończy się w roku {{year}}.",
+      "beforeRecord": "Przed zapisanymi latami",
+      "afterRecord": "Po zapisanych latach",
+      "beforeRecordLine": "{{name}}: przed zapisanymi latami; dane zaczynają się w roku {{year}}.",
+      "afterRecordLine": "{{name}}: po zapisanych latach; dane kończą się w roku {{year}}."
     },
     "now": {
       "title": "W tym czasie",

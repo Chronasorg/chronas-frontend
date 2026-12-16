@@ -15,7 +15,11 @@
  * - Both overlays are modal dialogs over the story: Tab and Shift+Tab stay in
  *   the top one, and neither Tab nor Escape reaches the drawer's own focus
  *   trap and Escape (which would close the whole drawer). When the opener is
- *   gone (its picture failed), the focus goes to "All <n>", else to the heading.
+ *   gone (its picture failed), the focus goes to "All <n>", else to the heading;
+ *   when none of them can take it (the section is hidden outside the ruler's
+ *   lifetime), `onFocusLost` is called, so RulerStory puts it somewhere shown.
+ * - While `paused` (hidden) the section keeps the year it showed and does not
+ *   follow the timeline (useYearWhileShown); an open gallery keeps its order.
  *
  * Pictures come only from Wikimedia, each tried in the addresses of
  * `wikimediaSources()` in turn; a picture none of them loads is left out of
@@ -38,9 +42,11 @@ import type { LinkedPicture, LinkedVideo } from '@/api/types';
 import { ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from '@/components/content/AtThisTime/AtThisTime';
 import { mobileFlyOffset, nameIn } from '@/components/content/AtThisTime/AtThisTime.utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useYearWhileShown } from '@/hooks/useYearWhileShown';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
+import { isShown } from '@/utils/focusable';
 import { wikimediaSources } from '@/utils/wikimediaImage';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import styles from './StoryPictures.module.css';
@@ -67,6 +73,10 @@ export interface StoryPicturesProps {
   overlayHost?: HTMLElement | null;
   /** Called with `true` when the gallery or the picture view opens, `false` when both are closed. */
   onOverlayChange?: (open: boolean) => void;
+  /** The section is hidden: it keeps its strip and does not follow the year. */
+  paused?: boolean;
+  /** Called when an overlay closed and nothing of the section can take the focus back. */
+  onFocusLost?: () => void;
 }
 
 const KIND_LABEL_KEYS: Record<GalleryKind, string> = {
@@ -458,9 +468,11 @@ export function StoryPictures({
   videos,
   overlayHost,
   onOverlayChange,
+  paused = false,
+  onFocusLost,
 }: StoryPicturesProps): React.ReactElement {
   const { t } = useTranslation();
-  const year = useTimelineStore((s) => s.selectedYear);
+  const year = useYearWhileShown(paused);
   const setYear = useTimelineStore((s) => s.setYear);
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
   const flyTo = useMapStore((s) => s.flyTo);
@@ -491,6 +503,10 @@ export function StoryPictures({
     overlayChange.current = onOverlayChange;
   }, [onOverlayChange]);
   useEffect(() => () => overlayChange.current?.(false), []);
+  const focusLost = useRef(onFocusLost);
+  useEffect(() => {
+    focusLost.current = onFocusLost;
+  }, [onFocusLost]);
 
   /** Opens or closes the overlays; RulerStory changes the story's inertness in the same render. */
   const showOverlays = (gallery: boolean, entry: GalleryEntry | null): void => {
@@ -503,7 +519,12 @@ export function StoryPictures({
     const target = restoreFocus.current;
     if (target === null) return;
     restoreFocus.current = null;
-    (target.isConnected ? target : (allRef.current ?? headingRef.current))?.focus();
+    // The opener, else "All" or the heading; none of them while the section is hidden
+    const next = [target, allRef.current, headingRef.current].find(
+      (element): element is HTMLElement => element !== null && isShown(element)
+    );
+    if (next) next.focus();
+    else focusLost.current?.();
   }, [galleryOpen, viewing]);
 
   const markFailed = (key: string): void => {

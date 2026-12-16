@@ -16,6 +16,7 @@ import { MarkerDrawerContent } from '@/components/content/MarkerDrawerContent/Ma
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
 import { SectionErrorBoundary } from '@/components/global/ErrorBoundary';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { isShown } from '@/utils/focusable';
 import styles from './RightDrawer.module.css';
 
 /** Vertical distance (px) a swipe on the mobile sheet must travel to count */
@@ -26,6 +27,8 @@ export interface RightDrawerProps {
   isOpen: boolean;
   /** Content to display */
   content: DrawerContent | null;
+  /** The number of the selection (uiStore's `rightDrawerSelection`), for the ruler tab */
+  selection?: number;
   /** Callback when close is requested */
   onClose: () => void;
 }
@@ -65,6 +68,7 @@ function getDrawerTitle(content: DrawerContent | null): string {
 export const RightDrawer: React.FC<RightDrawerProps> = ({
   isOpen,
   content,
+  selection,
   onClose,
 }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -178,9 +182,12 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
     (event: KeyboardEvent) => {
       if (!isOpen || event.key !== 'Tab' || !drawerRef.current) return;
 
-      const focusableElements = drawerRef.current.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
+      // Not those in a hidden panel or behind an open overlay: the browser skips them
+      const focusableElements = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter(isShown);
 
       if (focusableElements.length === 0) return;
 
@@ -336,7 +343,7 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
                       provinceId={content.provinceId}
                       provinceData={provinceData}
                       metadata={metadata}
-                      selection={content}
+                      {...(selection !== undefined ? { selection } : {})}
                       {...(content.wikiUrl ? { wikiUrl: content.wikiUrl } : {})}
                     />
                   );

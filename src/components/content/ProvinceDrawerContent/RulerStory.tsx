@@ -24,23 +24,34 @@
  * the ruler (no read per year step). Before the first or after the last year
  * of the ruler's provinces data the two sections are hidden behind one line
  * that says so; they stay mounted, so an open gallery or picture view and a
- * longer "At this time" list survive the step out and back.
+ * longer "At this time" list survive the step out and back. While hidden they
+ * keep the year they showed and do not follow the timeline (no filtering of
+ * the linked records per autoplay step). The sections also wait for the
+ * provinces data, so a year outside the lifetime never shows them first. A
+ * focused control that the step out hides hands the focus to that line, and
+ * the line gives it back on the way in (to the same control where it is shown
+ * again, else to the Story tab).
  *
  * The underline of the selected view is drawn in the ruler's colour where
  * that colour reaches 3:1 on the theme's surface, else in the theme's ink.
  */
 
 import type React from 'react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MetadataEntry } from '@/api/types';
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
 import { AtThisTime } from '@/components/content/AtThisTime/AtThisTime';
 import { StoryHeader } from '@/components/content/StoryHeader/StoryHeader';
 import { StoryPictures } from '@/components/content/StoryPictures/StoryPictures';
-import { lifetimeOf, lifetimePhase } from '@/components/content/StoryHeader/StoryHeader.utils';
+import {
+  lifetimeOf,
+  lifetimePhase,
+  phaseTextKeys,
+} from '@/components/content/StoryHeader/StoryHeader.utils';
 import { useStoryStore } from '@/stores/storyStore';
 import { useTimelineStore } from '@/stores/timelineStore';
+import { isShown } from '@/utils/focusable';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import { type RgbaColor, indicatorColorOn, rgbTriplet } from '@/utils/colorContrast';
 import styles from './ProvinceDrawerContent.module.css';
@@ -134,12 +145,46 @@ export function RulerStory({
   // Until the store has this ruler (the first render, a ruler change) its parts count as loading
   const isCurrent = storyEntity?.dimension === 'ruler' && storyEntity.entityId === entityId;
   const linkedStatus = isCurrent ? linked.status : 'loading';
+  const influenceStatus = isCurrent ? influence.status : 'loading';
   const points = isCurrent && influence.status === 'ready' ? influence.data : null;
   const linkedData = isCurrent && linked.status === 'ready' ? linked.data : null;
 
   // Only the phase is selected, so a year step within the lifetime renders nothing here
   const lifetime = useMemo(() => lifetimeOf(points ?? []), [points]);
   const phase = useTimelineStore((s) => lifetimePhase(lifetime, s.selectedYear));
+  // Until the provinces data settles the phase is not known yet (a failed read: always within)
+  const influenceLoading = influenceStatus === 'idle' || influenceStatus === 'loading';
+  const sectionsHidden = phase !== 'during' || influenceLoading;
+
+  // The step out of the lifetime hides a focused control: the line takes the
+  // focus; on the way back the line hides and gives it back. A layout effect,
+  // so the browser has not moved the focus to the page yet.
+  const sectionsRef = useRef<HTMLDivElement>(null);
+  const outsideRef = useRef<HTMLParagraphElement>(null);
+  const focusBeforeOutside = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return;
+    if (phase !== 'during') {
+      if (sectionsRef.current?.contains(active) && outsideRef.current) {
+        focusBeforeOutside.current = active;
+        outsideRef.current.focus();
+      }
+      return;
+    }
+    if (active !== outsideRef.current) return;
+    const before = focusBeforeOutside.current;
+    focusBeforeOutside.current = null;
+    (before && isShown(before) ? before : tabRefs.current.story)?.focus();
+  }, [phase]);
+
+  /** An overlay closed while its section is hidden: the line takes the focus. */
+  const onPicturesFocusLost = (): void => {
+    (outsideRef.current && isShown(outsideRef.current)
+      ? outsideRef.current
+      : tabRefs.current[view]
+    )?.focus();
+  };
 
   const view: StoryView =
     chosen?.entityId === entityId ? chosen.view : initialStoryView(linkedStatus, linkedData);
@@ -178,7 +223,11 @@ export function RulerStory({
   const accentStyle = useMemo(() => indicatorStyle(entry.color), [entry.color]);
   const tabId = (id: StoryView): string => `${baseId}-tab-${id}`;
   const panelId = (id: StoryView): string => `${baseId}-panel-${id}`;
-  const loading = linkedStatus === 'idle' || linkedStatus === 'loading';
+  const hasStory = linkedData !== null && hasLinkedStory(linkedData);
+  // The records, and for a ruler with records also the provinces data (see sectionsHidden)
+  const loading =
+    linkedStatus === 'idle' || linkedStatus === 'loading' || (hasStory && influenceLoading);
+  const outsideKeys = lifetime && phase !== 'during' ? phaseTextKeys(lifetime, phase) : null;
 
   return (
     <div className={styles['story']} style={accentStyle} data-testid="ruler-story">
@@ -237,23 +286,26 @@ export function RulerStory({
               {t('story.unavailable')}
             </p>
           )}
-          {linkedData && hasLinkedStory(linkedData) && lifetime && phase !== 'during' && (
-            <p className={styles['storyMessage']} data-testid="story-outside">
-              {phase === 'before'
-                ? t('story.phase.beforeLine', {
-                    name: entry.name,
-                    year: formatYearForDisplay(lifetime.first),
-                  })
-                : t('story.phase.afterLine', {
-                    name: entry.name,
-                    year: formatYearForDisplay(lifetime.last),
-                  })}
+          {/* Hidden, not unmounted, within the lifetime, so it can hand the focus back */}
+          {hasStory && lifetime && (
+            <p
+              ref={outsideRef}
+              className={styles['storyMessage']}
+              tabIndex={-1}
+              hidden={outsideKeys === null}
+              data-testid="story-outside"
+            >
+              {outsideKeys &&
+                t(outsideKeys.line, {
+                  name: entry.name,
+                  year: formatYearForDisplay(phase === 'before' ? lifetime.first : lifetime.last),
+                })}
             </p>
           )}
           {/* Hidden, not unmounted, outside the lifetime (see above) */}
-          <div className={styles['storySections']} hidden={phase !== 'during'}>
-            {linkedData && hasLinkedStory(linkedData) && (
-              <AtThisTime key={entityId} items={linkedData.items} />
+          <div ref={sectionsRef} className={styles['storySections']} hidden={sectionsHidden}>
+            {linkedData && hasStory && (
+              <AtThisTime key={entityId} items={linkedData.items} paused={sectionsHidden} />
             )}
             {linkedData && (linkedData.pictures.length > 0 || linkedData.videos.length > 0) && (
               <StoryPictures
@@ -262,6 +314,8 @@ export function RulerStory({
                 videos={linkedData.videos}
                 overlayHost={overlayHost}
                 onOverlayChange={setOverlayOpen}
+                paused={sectionsHidden}
+                onFocusLost={onPicturesFocusLost}
               />
             )}
           </div>

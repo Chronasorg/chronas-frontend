@@ -70,6 +70,12 @@ export interface UIState {
   rightDrawerOpen: boolean;
   /** Content displayed in the right drawer - Requirement 4.8 */
   rightDrawerContent: DrawerContent | null;
+  /**
+   * Counts the calls of openRightDrawer: each one is a new selection (a click
+   * on the map, a deep link, back/forward), also with the same content. The
+   * ruler tab takes the ruler of that moment on a new one (issue #17).
+   */
+  rightDrawerSelection: number;
   /** Whether the announcement banner is visible */
   bannerVisible: boolean;
   /** Whether the info dialog (Welcome/How To/Contact) is open */
@@ -126,6 +132,7 @@ const defaultState: UIState = {
   isFullscreen: false,
   rightDrawerOpen: false,
   rightDrawerContent: null,
+  rightDrawerSelection: 0,
   bannerVisible: true,
   infoDialogOpen: false,
   infoDialogTab: 'welcome',
@@ -244,10 +251,11 @@ export const useUIStore = create<UIStore>()(
        * @param content - The content to display in the drawer
        */
       openRightDrawer: (content: DrawerContent) => {
-        set({
+        set((state) => ({
           rightDrawerOpen: true,
           rightDrawerContent: content,
-        });
+          rightDrawerSelection: state.rightDrawerSelection + 1,
+        }));
       },
 
       /**

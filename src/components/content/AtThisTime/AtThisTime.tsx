@@ -9,6 +9,9 @@
  * app's year to it, and a row with a place flies the map there. The panel
  * stays as it is; on phones the flight puts the place in the middle of the
  * map strip above the bottom sheet instead of under it.
+ *
+ * While `paused` (hidden outside the ruler's lifetime) it keeps the year it
+ * showed and does not follow the timeline (useYearWhileShown).
  */
 
 import type React from 'react';
@@ -16,6 +19,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LinkedItem } from '@/api/types';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { useYearWhileShown } from '@/hooks/useYearWhileShown';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
@@ -38,11 +42,13 @@ export const ROW_FLY_DURATION_MS = 1500;
 export interface AtThisTimeProps {
   /** The entity's linked people and events (`items` of LinkedStoryItems). */
   items: readonly LinkedItem[];
+  /** The section is hidden: it keeps its rows and does not follow the year. */
+  paused?: boolean;
 }
 
-export function AtThisTime({ items }: AtThisTimeProps): React.ReactElement {
+export function AtThisTime({ items, paused = false }: AtThisTimeProps): React.ReactElement {
   const { t } = useTranslation();
-  const year = useTimelineStore((s) => s.selectedYear);
+  const year = useYearWhileShown(paused);
   const setYear = useTimelineStore((s) => s.setYear);
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
   const flyTo = useMapStore((s) => s.flyTo);

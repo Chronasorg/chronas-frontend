@@ -65,12 +65,24 @@ const SAMPLE_PROVINCE_DATA: ProvinceData = ['ROM', 'latin', 'roman_paganism', 'R
 /**
  * Sample province data with smaller population
  */
-const SAMPLE_PROVINCE_DATA_SMALL_POP: ProvinceData = ['ROM', 'latin', 'roman_paganism', 'Rome', 500];
+const SAMPLE_PROVINCE_DATA_SMALL_POP: ProvinceData = [
+  'ROM',
+  'latin',
+  'roman_paganism',
+  'Rome',
+  500,
+];
 
 /**
  * Sample province data with thousands population
  */
-const SAMPLE_PROVINCE_DATA_THOUSANDS_POP: ProvinceData = ['ROM', 'latin', 'roman_paganism', 'Rome', 45000];
+const SAMPLE_PROVINCE_DATA_THOUSANDS_POP: ProvinceData = [
+  'ROM',
+  'latin',
+  'roman_paganism',
+  'Rome',
+  45000,
+];
 
 /**
  * Sample province data with missing entities
@@ -466,7 +478,7 @@ describe('ProvinceDrawerContent', () => {
 
       const icons = screen.getAllByTestId('entity-icon');
       expect(icons).toHaveLength(4);
-      
+
       // Check for expected icons
       expect(screen.getByText('👑')).toBeInTheDocument(); // Ruler
       expect(screen.getByText('🎭')).toBeInTheDocument(); // Culture
@@ -484,7 +496,7 @@ describe('ProvinceDrawerContent', () => {
       );
 
       const colorChips = screen.getAllByTestId('color-chip');
-      
+
       // First chip should be ruler color
       expect(colorChips[0]).toHaveStyle({ backgroundColor: 'rgba(139, 0, 0, 1)' });
       // Second chip should be culture color
@@ -1322,10 +1334,43 @@ describe('The story follows the year (Issue #17)', () => {
   const PHC_LINKED = STORY.GET_LINKED('ruler', 'PHC');
   const PHC_DATA: ProvinceData = ['PHC', 'greek', 'hellenism', 'Rome', 1000];
 
-  /** The drawer content of a click on Italia (RightDrawer passes it as `selection`). */
-  const click = (): object => ({ type: 'area', provinceId: 'Italia', provinceName: 'Italia' });
+  /** A click on Italia: the next number of uiStore's `rightDrawerSelection`. */
+  let selections = 0;
+  const click = (): number => ++selections;
 
-  const panel = (provinceData: ProvinceData, selection: object) => (
+  /** Roman provinces from -27 to 100, between a year without (-28) and one after the fall (101). */
+  const ROM_LIFETIME_RESPONSE = {
+    _id: 'a_ruler_ROM',
+    data: {
+      influence: [
+        { '-28': [0, 0, 0] },
+        { '-27': [30, 1000, 0.1] },
+        { '100': [60, 2000, 0.2] },
+        { '101': [0, 0, 0] },
+      ],
+    },
+  };
+
+  /** Ara Pacis, -9: a ruler with one picture. */
+  const ROM_LINKED_WITH_PICTURE = {
+    map: [],
+    media: [
+      {
+        type: 'Feature',
+        properties: {
+          n: 'Ara Pacis',
+          id: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Ara_Pacis.jpg',
+          w: 'Ara_Pacis',
+          y: -9,
+          t: 'artefacts',
+          ct: 'metadata',
+        },
+        geometry: { type: 'Point', coordinates: [12.47, 41.91] },
+      },
+    ],
+  };
+
+  const panel = (provinceData: ProvinceData, selection: number) => (
     <ProvinceDrawerContent
       provinceId="Italia"
       provinceData={provinceData}
@@ -1342,7 +1387,7 @@ describe('The story follows the year (Issue #17)', () => {
 
   beforeEach(() => {
     serve({
-      [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
+      [ROM_INFLUENCE]: ROM_LIFETIME_RESPONSE,
       [ROM_LINKED]: ROM_LINKED_WITH_ITEM,
       [PHC_INFLUENCE]: { _id: 'a_ruler_PHC', data: { influence: [] } },
       [PHC_LINKED]: EMPTY_LINKED,
@@ -1401,7 +1446,7 @@ describe('The story follows the year (Issue #17)', () => {
     setYear(-100);
     expect(screen.getByTestId('story-provinces')).toHaveTextContent('Before its time');
     expect(screen.getByTestId('story-outside')).toHaveTextContent(
-      'Before the time of Roman Empire: its story begins in -27.'
+      'Before the time of Roman Empire: its story begins in -28.'
     );
     expect(section).not.toBeVisible();
     expect(screen.queryByRole('region', { name: 'At this time' })).not.toBeInTheDocument();
@@ -1409,38 +1454,19 @@ describe('The story follows the year (Issue #17)', () => {
     setYear(150);
     expect(screen.getByTestId('story-provinces')).toHaveTextContent('After its fall');
     expect(screen.getByTestId('story-outside')).toHaveTextContent(
-      'After the fall of Roman Empire: its story ends in 100.'
+      'After the fall of Roman Empire: its story ends in 101.'
     );
     expect(screen.getByTestId('ruler-story')).toBeInTheDocument();
 
     // Back within the lifetime: the same sections, not mounted again
     setYear(0);
-    expect(screen.queryByTestId('story-outside')).not.toBeInTheDocument();
+    expect(screen.getByTestId('story-outside')).not.toBeVisible();
     expect(screen.getByRole('region', { name: 'At this time' })).toBe(section);
     expect(section).toBeVisible();
   });
 
   it('keeps an open gallery when the year steps outside the lifetime', async () => {
-    serve({
-      [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
-      [ROM_LINKED]: {
-        map: [],
-        media: [
-          {
-            type: 'Feature',
-            properties: {
-              n: 'Ara Pacis',
-              id: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Ara_Pacis.jpg',
-              w: 'Ara_Pacis',
-              y: -9,
-              t: 'artefacts',
-              ct: 'metadata',
-            },
-            geometry: { type: 'Point', coordinates: [12.47, 41.91] },
-          },
-        ],
-      },
-    });
+    serve({ [ROM_INFLUENCE]: ROM_LIFETIME_RESPONSE, [ROM_LINKED]: ROM_LINKED_WITH_PICTURE });
     render(panel(SAMPLE_PROVINCE_DATA, click()));
     await screen.findByRole('region', { name: 'Pictures of this time' });
     fireEvent.click(screen.getByTestId('story-pictures-all'));
@@ -1448,7 +1474,94 @@ describe('The story follows the year (Issue #17)', () => {
 
     setYear(150);
     expect(screen.getByRole('dialog')).toBe(gallery);
-    expect(screen.getByTestId('story-outside')).toBeInTheDocument();
+    expect(screen.getByTestId('story-outside')).toBeVisible();
+
+    // Closed outside the lifetime: "All" is hidden, the line takes the focus
+    fireEvent.click(screen.getByTestId('gallery-back'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('story-outside')).toHaveFocus();
+
+    // Back within the lifetime the line gives the focus to the Story tab
+    setYear(0);
+    expect(screen.getByTestId('story-view-story')).toHaveFocus();
+  });
+
+  it('moves the focus of a control the step out hides to the line, and back', async () => {
+    serve({ [ROM_INFLUENCE]: ROM_LIFETIME_RESPONSE, [ROM_LINKED]: ROM_LINKED_WITH_PICTURE });
+    render(panel(SAMPLE_PROVINCE_DATA, click()));
+    await screen.findByRole('region', { name: 'Pictures of this time' });
+    const all = screen.getByTestId('story-pictures-all');
+    act(() => {
+      all.focus();
+    });
+
+    setYear(-100);
+    expect(all).not.toBeVisible();
+    expect(screen.getByTestId('story-outside')).toHaveFocus();
+
+    setYear(0);
+    expect(all).toHaveFocus();
+  });
+
+  it('leaves a focus outside the hidden sections where it is', async () => {
+    render(panel(SAMPLE_PROVINCE_DATA, click()));
+    await screen.findByRole('region', { name: 'At this time' });
+    const storyTab = screen.getByTestId('story-view-story');
+    act(() => {
+      storyTab.focus();
+    });
+    setYear(150);
+    expect(storyTab).toHaveFocus();
+    setYear(0);
+    expect(storyTab).toHaveFocus();
+  });
+
+  it('shows the sections only once the provinces data says the year is within', async () => {
+    serve({ [ROM_LINKED]: ROM_LINKED_WITH_ITEM });
+    setYear(150);
+    render(panel(SAMPLE_PROVINCE_DATA, click()));
+    // The records are there first; the provinces data is still on its way
+    await waitFor(() => {
+      expect(useStoryStore.getState().linked.status).toBe('ready');
+    });
+    expect(screen.queryByRole('region', { name: 'At this time' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('story-loading')).toBeInTheDocument();
+
+    await act(async () => {
+      pending.get(ROM_INFLUENCE)?.resolve(ROM_LIFETIME_RESPONSE);
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('story-outside')).toBeVisible();
+    });
+    expect(screen.queryByRole('region', { name: 'At this time' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('story-loading')).not.toBeInTheDocument();
+  });
+
+  it('shows the sections when the provinces data fails', async () => {
+    serve({ [ROM_LINKED]: ROM_LINKED_WITH_ITEM, [ROM_INFLUENCE]: new Error('Network Error') });
+    setYear(150);
+    render(panel(SAMPLE_PROVINCE_DATA, click()));
+    expect(await screen.findByRole('region', { name: 'At this time' })).toBeVisible();
+    expect(screen.queryByTestId('story-outside')).not.toBeInTheDocument();
+  });
+
+  it('says only that the record begins or ends where the data does not show it', async () => {
+    // ROM_INFLUENCE_RESPONSE starts and ends with provinces
+    serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: ROM_LINKED_WITH_ITEM });
+    render(panel(SAMPLE_PROVINCE_DATA, click()));
+    await screen.findByRole('region', { name: 'At this time' });
+
+    setYear(-100);
+    expect(screen.getByTestId('story-provinces')).toHaveTextContent('Before the recorded years');
+    expect(screen.getByTestId('story-outside')).toHaveTextContent(
+      'Before the recorded years of Roman Empire: its record begins in -27.'
+    );
+    setYear(150);
+    expect(screen.getByTestId('story-provinces')).toHaveTextContent('After the recorded years');
+    expect(screen.getByTestId('story-outside')).toHaveTextContent(
+      'After the recorded years of Roman Empire: its record ends in 100.'
+    );
   });
 
   it('reads the story once while the year steps, as autoplay does', async () => {
@@ -1478,7 +1591,7 @@ describe('The story follows the year (Issue #17)', () => {
     try {
       await waitFor(() => {
         expect(screen.getByTestId('story-outside')).toHaveTextContent(
-          'Nach dem Untergang von Roman Empire: Die Geschichte endet 100.'
+          'Nach dem Untergang von Roman Empire: Die Geschichte endet 101.'
         );
       });
     } finally {
@@ -1491,7 +1604,11 @@ describe('The story follows the year (Issue #17)', () => {
 
 describe('Story view choice (Issue #17)', () => {
   const item = { kind: 'people', name: 'Augustus', year: -27 } as const;
-  const picture = { kind: 'artefacts', name: 'Ara Pacis', image: 'https://upload.wikimedia.org/a.jpg' } as const;
+  const picture = {
+    kind: 'artefacts',
+    name: 'Ara Pacis',
+    image: 'https://upload.wikimedia.org/a.jpg',
+  } as const;
   const video = { name: 'Rome', youtubeId: 'abcdefghijk' };
 
   it('counts items, pictures and videos as linked records', () => {

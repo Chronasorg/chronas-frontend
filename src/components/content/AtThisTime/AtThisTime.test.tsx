@@ -7,7 +7,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { Profiler } from 'react';
 import type { LinkedItem } from '@/api/types';
+import { STORY_RECORD_LIMIT } from '@/api/sanitize';
 import i18n from '@/i18n/i18n';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
@@ -69,6 +71,46 @@ describe('AtThisTime', () => {
     });
     useUIStore.setState({ locale: original.locale });
     viewport.mobile = false;
+  });
+
+  it('does not follow the year while paused, also with the largest list (autoplay)', () => {
+    // As many records as the API's answer may hold (STORY_RECORD_LIMIT)
+    const many: LinkedItem[] = Array.from({ length: STORY_RECORD_LIMIT }, (_, index) => ({
+      name: `Person ${String(index)}`,
+      kind: 'people',
+      year: 900 + (index % 200),
+      end: 960 + (index % 200),
+    }));
+    let commits = 0;
+    const onRender = (): void => {
+      commits += 1;
+    };
+    const tree = (paused: boolean) => (
+      <Profiler id="at-this-time" onRender={onRender}>
+        <AtThisTime items={many} paused={paused} />
+      </Profiler>
+    );
+    const { rerender } = render(tree(true));
+    const shown = rowTexts();
+    commits = 0;
+
+    // Autoplay steps on: the paused section neither renders nor changes its rows
+    for (let year = 1011; year <= 1110; year += 1) {
+      act(() => {
+        useTimelineStore.setState({ selectedYear: year });
+      });
+    }
+    expect(commits).toBe(0);
+    expect(rowTexts()).toEqual(shown);
+
+    // Shown again: the current year, and each step renders again
+    rerender(tree(false));
+    expect(rowTexts()).not.toEqual(shown);
+    commits = 0;
+    act(() => {
+      useTimelineStore.setState({ selectedYear: 1111 });
+    });
+    expect(commits).toBe(1);
   });
 
   it('shows 2 events and 2 people of the year under its heading', () => {

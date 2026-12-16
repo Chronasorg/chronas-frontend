@@ -18,7 +18,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { RightDrawer } from './RightDrawer';
-import type { DrawerContent } from '@/stores/uiStore';
+import { type DrawerContent, useUIStore } from '@/stores/uiStore';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
 import { useMapStore } from '@/stores/mapStore';
 import { clearStoryCache, initialState as storyInitialState, useStoryStore } from '@/stores/storyStore';
@@ -483,8 +483,9 @@ describe('RightDrawer', () => {
     });
 
     it('keeps the ruler through a year change and takes the new one on a new selection', () => {
+      const content = select();
       const { rerender } = render(
-        <RightDrawer isOpen={true} content={select()} onClose={mockOnClose} />
+        <RightDrawer isOpen={true} content={content} selection={1} onClose={mockOnClose} />
       );
       expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
 
@@ -494,9 +495,31 @@ describe('RightDrawer', () => {
       });
       expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
 
-      // A click on the area, a deep link or back/forward opens new drawer content
-      rerender(<RightDrawer isOpen={true} content={select()} onClose={mockOnClose} />);
+      // Equal content rebuilt in another render is no new selection
+      rerender(
+        <RightDrawer isOpen={true} content={select()} selection={1} onClose={mockOnClose} />
+      );
+      expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+
+      // A click on the same area, a deep link or back/forward is one (openRightDrawer
+      // counts it), also with the same content object
+      rerender(
+        <RightDrawer isOpen={true} content={content} selection={2} onClose={mockOnClose} />
+      );
       expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
+    });
+
+    it('counts each openRightDrawer call as a new selection', () => {
+      const content = select();
+      const before = useUIStore.getState().rightDrawerSelection;
+      act(() => {
+        useUIStore.getState().openRightDrawer(content);
+        useUIStore.getState().openRightDrawer(content);
+      });
+      expect(useUIStore.getState().rightDrawerSelection).toBe(before + 2);
+      act(() => {
+        useUIStore.getState().closeRightDrawer();
+      });
     });
   });
 

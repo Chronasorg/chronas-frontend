@@ -7,7 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { LinkedPicture, LinkedVideo } from '@/api/types';
 import { ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from '@/components/content/AtThisTime/AtThisTime';
 import { useMapStore } from '@/stores/mapStore';
@@ -111,6 +111,24 @@ describe('StoryPictures', () => {
     it('follows the selected year', () => {
       useTimelineStore.setState({ selectedYear: 620 });
       renderPictures();
+      expect(tileNames('strip-tile')[0]).toBe('Vase');
+    });
+
+    it('keeps its order while paused (hidden), then follows the year again', () => {
+      const tree = (paused: boolean) => (
+        <StoryPictures
+          pictures={[VASE, BASIL, UNDATED, KLEIDION]}
+          videos={[FILM]}
+          paused={paused}
+        />
+      );
+      const { rerender } = render(tree(true));
+      const shown = tileNames('strip-tile');
+      act(() => {
+        useTimelineStore.setState({ selectedYear: 620 });
+      });
+      expect(tileNames('strip-tile')).toEqual(shown);
+      rerender(tree(false));
       expect(tileNames('strip-tile')[0]).toBe('Vase');
     });
 

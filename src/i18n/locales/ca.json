@@ -361,7 +361,11 @@
       "before": "Abans del seu temps",
       "after": "Després de la seva caiguda",
       "beforeLine": "Abans de l'època de {{name}}: la seva història comença el {{year}}.",
-      "afterLine": "Després de la caiguda de {{name}}: la seva història acaba el {{year}}."
+      "afterLine": "Després de la caiguda de {{name}}: la seva història acaba el {{year}}.",
+      "beforeRecord": "Abans dels anys registrats",
+      "afterRecord": "Després dels anys registrats",
+      "beforeRecordLine": "Abans dels anys registrats de {{name}}: les seves dades comencen el {{year}}.",
+      "afterRecordLine": "Després dels anys registrats de {{name}}: les seves dades acaben el {{year}}."
     },
     "now": {
       "title": "En aquesta època",
