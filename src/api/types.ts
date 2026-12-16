@@ -275,14 +275,14 @@ export type LocalizedNames = Record<string, string>;
 export interface LinkedRecordBase {
   /** The name as it is written (a URL-encoded name is decoded). */
   name: string;
-  /** Names in the app's languages (`ln`), when the API sends them. */
-  ln?: LocalizedNames;
+  /** Names in the app's languages (`ln` of getLinked), when the API sends them. */
+  localizedNames?: LocalizedNames;
   /** The Wikipedia article title (`w`). */
   wiki?: string;
   /** Longitude and latitude, when the record has a place on the map. */
   coordinates?: [number, number];
-  /** The Wikidata id (`wd`, `Q12345`), when the API sends it. */
-  wd?: string;
+  /** The Wikidata id (`wd` of getLinked, `Q12345`), when the API sends it. */
+  wikidataId?: string;
   /** `wikidata` for a record of the Wikidata import (`origin`); absent otherwise. */
   origin?: 'wikidata';
 }
@@ -295,7 +295,10 @@ export interface LinkedRecordBase {
 export interface LinkedItem extends LinkedRecordBase {
   kind: LinkedItemKind;
   year: number;
-  /** The year of death of a person (`end`), when the API sends it. */
+  /**
+   * The end year (`end` of getLinked), as Marker.end: the year of death of a
+   * person, the last year of a war; never before `year`.
+   */
   end?: number;
   content?: 'marker' | 'metadata';
   /** The id of a metadata entry (`e_Vandalic_War`). */

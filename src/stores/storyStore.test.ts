@@ -50,13 +50,44 @@ function deferred(): {
   return { promise, resolve, reject };
 }
 
+/** The signal each request got, by URL, in the order of the requests. */
+const signals = new Map<string, AbortSignal[]>();
+
+/**
+ * Answers each request with `handler`, like the API client: a request whose
+ * signal aborts rejects at once with a cancel error.
+ */
+function serve(handler: (url: string) => Promise<unknown>): void {
+  mockGet.mockImplementation((url: string, config?: { signal?: AbortSignal }) => {
+    const signal = config?.signal;
+    if (signal) signals.set(url, [...(signals.get(url) ?? []), signal]);
+    return new Promise((resolve, reject) => {
+      const cancel = (): void => {
+        reject(Object.assign(new Error('canceled'), { name: 'CanceledError' }));
+      };
+      if (signal?.aborted) {
+        cancel();
+        return;
+      }
+      signal?.addEventListener('abort', cancel, { once: true });
+      handler(url).then(resolve, reject);
+    });
+  });
+}
+
 /** Answers each URL with its response; a URL without one fails. */
 function answer(responses: Record<string, unknown>): void {
-  mockGet.mockImplementation((url: string) =>
+  serve((url) =>
     url in responses
       ? Promise.resolve(responses[url])
       : Promise.reject(new Error(`unexpected ${url}`))
   );
+}
+
+/** Whether every request of `url` so far was aborted. */
+function aborted(url: string): boolean {
+  const list = signals.get(url) ?? [];
+  return list.length > 0 && list.every((signal) => signal.aborted);
 }
 
 function state() {
@@ -75,6 +106,7 @@ describe('storyStore', () => {
 
   beforeEach(() => {
     mockGet.mockReset();
+    signals.clear();
     clearStoryCache();
     useStoryStore.setState(initialState);
     warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -161,10 +193,10 @@ describe('storyStore', () => {
     expect(mockGet).toHaveBeenCalledTimes(4);
   });
 
-  it('ignores the answers for an entity no longer selected and keeps them', async () => {
+  it('aborts the reads of an entity no longer selected and keeps nothing of them', async () => {
     const byzInfluence = deferred();
     const byzLinked = deferred();
-    mockGet.mockImplementation((url: string) => {
+    serve((url) => {
       if (url === BYZ_INFLUENCE) return byzInfluence.promise;
       if (url === BYZ_LINKED) return byzLinked.promise;
       if (url === HRE_INFLUENCE) return Promise.resolve(influenceResponse(300));
@@ -174,26 +206,30 @@ describe('storyStore', () => {
     const { loadStory } = useStoryStore.getState();
     loadStory('ruler', 'BYZ');
     loadStory('ruler', 'HRE');
+    expect(aborted(BYZ_INFLUENCE)).toBe(true);
+    expect(aborted(BYZ_LINKED)).toBe(true);
     await settle();
     expect(state().entity?.entityId).toBe('HRE');
 
     byzInfluence.resolve(influenceResponse(120));
     byzLinked.resolve(linkedResponse('Justin_II'));
-    await Promise.all([byzInfluence.promise, byzLinked.promise]);
-    await Promise.resolve();
+    await settle();
     expect(state().influence.data).toEqual([{ year: 600, provinces: 300 }]);
     expect(state().linked.data?.items[0]?.name).toBe('Otto_I');
+    expect(warn).not.toHaveBeenCalled();
 
-    // The late answer was kept: going back shows it without a request.
+    // Nothing of the aborted reads was kept: going back reads BYZ again.
     loadStory('ruler', 'BYZ');
-    expect(state().influence.data).toEqual([{ year: 600, provinces: 120 }]);
-    expect(mockGet).toHaveBeenCalledTimes(4);
+    expect(state().influence.status).toBe('loading');
+    expect(mockGet).toHaveBeenCalledTimes(6);
+    await settle();
   });
 
-  it('shares a running read when an entity is selected again during its load', async () => {
-    const byzInfluence = deferred();
-    mockGet.mockImplementation((url: string) => {
-      if (url === BYZ_INFLUENCE) return byzInfluence.promise;
+  it('reads an entity again when it is selected again during its aborted load', async () => {
+    const answers = [deferred(), deferred()];
+    let byzReads = 0;
+    serve((url) => {
+      if (url === BYZ_INFLUENCE) return (answers[byzReads++] ?? deferred()).promise;
       if (url === BYZ_LINKED) return Promise.resolve(linkedResponse('Justin_II'));
       if (url === HRE_INFLUENCE) return Promise.resolve(influenceResponse(300));
       if (url === HRE_LINKED) return Promise.resolve(linkedResponse('Otto_I'));
@@ -203,31 +239,51 @@ describe('storyStore', () => {
     loadStory('ruler', 'BYZ');
     loadStory('ruler', 'HRE');
     loadStory('ruler', 'BYZ');
+    // The first read's abort must not show an error for the new selection.
+    await Promise.resolve();
+    await Promise.resolve();
     expect(state().influence.status).toBe('loading');
 
-    byzInfluence.resolve(influenceResponse(120));
+    answers[1]?.resolve(influenceResponse(120));
     await settle();
     expect(state().influence.data).toEqual([{ year: 600, provinces: 120 }]);
-    expect(mockGet.mock.calls.filter(([url]) => url === BYZ_INFLUENCE)).toHaveLength(1);
+    expect(mockGet.mock.calls.filter(([url]) => url === BYZ_INFLUENCE)).toHaveLength(2);
+    expect(signals.get(BYZ_INFLUENCE)?.map((signal) => signal.aborted)).toEqual([true, false]);
+    expect(warn).not.toHaveBeenCalled();
   });
 
-  it('ignores answers after the selection is cleared', async () => {
+  it('runs at most the two reads of the selected entity while the selection moves', () => {
+    serve(() => deferred().promise);
+    const { loadStory } = useStoryStore.getState();
+    for (let i = 0; i < 10; i += 1) loadStory('ruler', `R${String(i)}`);
+    const all = [...signals.values()].flat();
+    expect(all).toHaveLength(20);
+    expect(all.filter((signal) => !signal.aborted)).toHaveLength(2);
+    expect(aborted(STORY.GET_INFLUENCE('ruler', 'R9'))).toBe(false);
+
+    useStoryStore.getState().clearStory();
+    expect(all.every((signal) => signal.aborted)).toBe(true);
+  });
+
+  it('aborts the running reads when the selection is cleared and ignores their answers', async () => {
     const byzInfluence = deferred();
-    mockGet.mockImplementation((url: string) =>
+    serve((url) =>
       url === BYZ_INFLUENCE ? byzInfluence.promise : Promise.resolve(linkedResponse('Justin_II'))
     );
     const { loadStory, clearStory } = useStoryStore.getState();
     loadStory('ruler', 'BYZ');
     clearStory();
+    expect(aborted(BYZ_INFLUENCE)).toBe(true);
     byzInfluence.resolve(influenceResponse(120));
     await byzInfluence.promise;
     await Promise.resolve();
     expect(state()).toMatchObject(initialState);
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('leaves the other part usable when one read fails, and reads it again later', async () => {
     let fail = true;
-    mockGet.mockImplementation((url: string) => {
+    serve((url) => {
       if (url === BYZ_INFLUENCE) return Promise.resolve(influenceResponse(120));
       if (fail) return Promise.reject(Object.assign(new Error('Network Error'), { code: 'ERR' }));
       return Promise.resolve(linkedResponse('Justin_II'));
@@ -250,11 +306,11 @@ describe('storyStore', () => {
     expect(mockGet.mock.calls.filter(([url]) => url === BYZ_LINKED)).toHaveLength(2);
   });
 
-  it('gives empty data for a 404 or a refused response, and keeps it', async () => {
-    mockGet.mockImplementation((url: string) =>
+  it('gives empty data for a 404 and for a valid empty response, and keeps it', async () => {
+    serve((url) =>
       url === BYZ_INFLUENCE
         ? Promise.reject(Object.assign(new Error('Not Found'), { response: { status: 404 } }))
-        : Promise.resolve({ message: 'not a getLinked answer' })
+        : Promise.resolve({ map: [], media: [] })
     );
     const { loadStory } = useStoryStore.getState();
     loadStory('ruler', 'BYZ');
@@ -267,11 +323,39 @@ describe('storyStore', () => {
     useStoryStore.getState().clearStory();
     loadStory('ruler', 'BYZ');
     expect(state().influence.status).toBe('ready');
+    expect(state().linked.status).toBe('ready');
     expect(mockGet).toHaveBeenCalledTimes(2);
   });
 
+  it('treats a response the checks refuse as a failure, keeps nothing and reads it again', async () => {
+    let refuse = true;
+    serve((url) => {
+      if (refuse) {
+        return Promise.resolve(
+          url === BYZ_INFLUENCE ? { data: { influence: 'changed' } } : { message: 'error payload' }
+        );
+      }
+      return Promise.resolve(
+        url === BYZ_INFLUENCE ? influenceResponse(120) : linkedResponse('Justin_II')
+      );
+    });
+    const { loadStory } = useStoryStore.getState();
+    loadStory('ruler', 'BYZ');
+    await settle();
+    expect(state().influence).toEqual({ status: 'error', data: null });
+    expect(state().linked).toEqual({ status: 'error', data: null });
+    expect(warn).toHaveBeenCalledTimes(2);
+
+    refuse = false;
+    loadStory('ruler', 'BYZ');
+    await settle();
+    expect(state().influence.data).toEqual([{ year: 600, provinces: 120 }]);
+    expect(state().linked.data?.items[0]?.name).toBe('Justin_II');
+    expect(mockGet).toHaveBeenCalledTimes(4);
+  });
+
   it('treats a server error as a failure, not as no data', async () => {
-    mockGet.mockImplementation((url: string) =>
+    serve((url) =>
       url === BYZ_INFLUENCE
         ? Promise.reject(Object.assign(new Error('Bad Gateway'), { response: { status: 502 } }))
         : Promise.resolve(linkedResponse('Justin_II'))
@@ -282,21 +366,55 @@ describe('storyStore', () => {
     expect(state().linked.status).toBe('ready');
   });
 
-  it(`keeps at most ${String(STORY_CACHE_LIMIT)} entities, dropping the oldest`, async () => {
-    mockGet.mockImplementation((url: string) =>
+  it(`keeps at most ${String(STORY_CACHE_LIMIT)} entities, dropping the one selected longest ago`, async () => {
+    serve((url) =>
       Promise.resolve(url.includes('getLinked') ? linkedResponse('X') : influenceResponse(1))
     );
     const { loadStory } = useStoryStore.getState();
-    for (let i = 0; i <= STORY_CACHE_LIMIT; i += 1) {
+    for (let i = 0; i < STORY_CACHE_LIMIT; i += 1) {
       loadStory('ruler', `R${String(i)}`);
       await settle();
     }
-    const calls = mockGet.mock.calls.length;
-    loadStory('ruler', `R${String(STORY_CACHE_LIMIT)}`);
-    loadStory('ruler', 'R1');
-    expect(mockGet.mock.calls.length).toBe(calls);
+    // Selecting R0 again makes it the most recent: R1 is now the oldest.
     loadStory('ruler', 'R0');
+    loadStory('ruler', `R${String(STORY_CACHE_LIMIT)}`);
+    await settle();
+    const calls = mockGet.mock.calls.length;
+    loadStory('ruler', 'R0');
+    loadStory('ruler', 'R2');
+    expect(mockGet.mock.calls.length).toBe(calls);
+    loadStory('ruler', 'R1');
     expect(mockGet.mock.calls.length).toBe(calls + 2);
+    await settle();
+  });
+
+  it('keeps both parts of an entity in one entry, also when one part failed', async () => {
+    serve((url) =>
+      url === STORY.GET_LINKED('ruler', 'R0')
+        ? Promise.reject(new Error('Network Error'))
+        : Promise.resolve(url.includes('getLinked') ? linkedResponse('X') : influenceResponse(1))
+    );
+    const { loadStory } = useStoryStore.getState();
+    for (let i = 0; i < STORY_CACHE_LIMIT; i += 1) {
+      loadStory('ruler', `R${String(i)}`);
+      await settle();
+    }
+    // R0's influence is kept although its linked read failed.
+    const calls = mockGet.mock.calls.length;
+    loadStory('ruler', 'R0');
+    expect(state().influence.status).toBe('ready');
+    expect(state().linked.status).toBe('loading');
+    expect(mockGet.mock.calls.length).toBe(calls + 1);
+    await settle();
+    // The kept entry of R0 is one entity: the next one drops R1 alone.
+    loadStory('ruler', `R${String(STORY_CACHE_LIMIT)}`);
+    await settle();
+    const after = mockGet.mock.calls.length;
+    loadStory('ruler', 'R0');
+    loadStory('ruler', 'R2');
+    expect(mockGet.mock.calls.length).toBe(after + 1);
+    loadStory('ruler', 'R1');
+    expect(mockGet.mock.calls.length).toBe(after + 3);
     await settle();
   });
 

@@ -7,11 +7,14 @@
  * `src/api/sanitize.ts`; each part has its own status, so a failed read leaves
  * the other part usable.
  *
- * The checked result of each read is kept per entity for the page load: selecting
- * an entity again makes no request. A read that is still running is shared, and
- * its answer is shown only while its entity is still the selected one. A read
- * that failed (network, 5xx) is not kept, so the next selection tries again; a
- * 404 or a response the checks refuse counts as "no data" and is kept.
+ * The checked results of an entity are kept for the page load, both parts in
+ * one entry, for at most STORY_CACHE_LIMIT entities: selecting an entity again
+ * makes no request. Only the selected entity is read; a read that is still
+ * running is shared while its entity stays selected, and selecting another
+ * entity or clearing the selection aborts it. A read that failed (network,
+ * 5xx) or whose response the checks refuse (an error payload, a changed shape)
+ * is not kept, so the next selection tries again; a 404 and a valid empty
+ * response count as "no data" and are kept.
  */
 
 import { create } from 'zustand';
@@ -51,7 +54,7 @@ export interface StoryActions {
    * that part is read again.
    */
   loadStory: (dimension: StoryDimension, entityId: string) => void;
-  /** Clears the selection; answers that arrive later are kept in the cache only. */
+  /** Clears the selection and aborts its running reads. */
   clearStory: () => void;
 }
 
@@ -69,7 +72,8 @@ export const initialState: StoryState = {
 
 /**
  * The most entities whose story data is kept. Byzantium, the entity with the
- * most links, has about 700 records; the oldest entity is dropped first.
+ * most links, has about 700 records; the entity selected longest ago is
+ * dropped first.
  */
 export const STORY_CACHE_LIMIT = 100;
 
@@ -81,27 +85,38 @@ interface PartData {
   linked: LinkedStoryItems;
 }
 
-/** The checked results and the running reads of one part, by entity key. */
-interface PartCache<K extends StoryPartName> {
-  results: Map<string, PartData[K]>;
-  requests: Map<string, Promise<PartData[K]>>;
+/**
+ * The checked results of one entity, both parts in one entry. The map's order
+ * is the order of the last selection: the first entity was selected longest ago.
+ */
+const results = new Map<string, Partial<PartData>>();
+
+/**
+ * The reads of the selected entity that are still running. Only the selected
+ * entity is ever read: selecting another one or clearing the selection aborts
+ * them, so at most two reads run at a time and an abandoned read makes no
+ * retry and keeps nothing.
+ */
+interface RunningReads {
+  key: string;
+  controller: AbortController;
+  /** The running read of each part; a part's promise gives PartData of that part. */
+  reads: Map<StoryPartName, Promise<unknown>>;
 }
 
-function createPartCache<K extends StoryPartName>(): PartCache<K> {
-  return { results: new Map(), requests: new Map() };
+let running: RunningReads | null = null;
+
+/** Aborts the running reads, unless they are those of `exceptKey`. */
+function cancelRunning(exceptKey?: string): void {
+  if (!running || running.key === exceptKey) return;
+  running.controller.abort();
+  running = null;
 }
 
-const caches: { [K in StoryPartName]: PartCache<K> } = {
-  influence: createPartCache(),
-  linked: createPartCache(),
-};
-
-/** Forgets every kept result and running read (for tests). */
+/** Forgets every kept result and aborts the running reads (for tests). */
 export function clearStoryCache(): void {
-  for (const cache of Object.values(caches)) {
-    cache.results.clear();
-    cache.requests.clear();
-  }
+  results.clear();
+  cancelRunning();
 }
 
 /** One key per dimension and entity; a dimension never contains `|`. */
@@ -117,15 +132,30 @@ function isNotFound(error: unknown): boolean {
   return isRecord(error) && isRecord(error['response']) && error['response']['status'] === 404;
 }
 
+/** A response the checks refuse (an error payload, a changed shape): a failure, not "no data". */
+function refused(part: StoryPartName): Error {
+  return new Error(`[Story] The ${part} response has an unexpected shape`);
+}
+
 /** The request and the checks of each part. */
-const READERS: { [K in StoryPartName]: (entity: StoryEntity) => Promise<PartData[K]> } = {
-  influence: async ({ dimension, entityId }) => {
-    const response = await apiClient.get<unknown>(STORY.GET_INFLUENCE(dimension, entityId));
-    return sanitizeInfluence(response) ?? [];
+const READERS: {
+  [K in StoryPartName]: (entity: StoryEntity, signal: AbortSignal) => Promise<PartData[K]>;
+} = {
+  influence: async ({ dimension, entityId }, signal) => {
+    const response = await apiClient.get<unknown>(STORY.GET_INFLUENCE(dimension, entityId), {
+      signal,
+    });
+    const points = sanitizeInfluence(response);
+    if (points === null) throw refused('influence');
+    return points;
   },
-  linked: async ({ dimension, entityId }) => {
-    const response = await apiClient.get<unknown>(STORY.GET_LINKED(dimension, entityId));
-    return sanitizeLinkedItems(response) ?? emptyLinked();
+  linked: async ({ dimension, entityId }, signal) => {
+    const response = await apiClient.get<unknown>(STORY.GET_LINKED(dimension, entityId), {
+      signal,
+    });
+    const linked = sanitizeLinkedItems(response);
+    if (linked === null) throw refused('linked');
+    return linked;
   },
 };
 
@@ -134,44 +164,62 @@ const EMPTY: { [K in StoryPartName]: () => PartData[K] } = {
   linked: emptyLinked,
 };
 
-/** Keeps a result, dropping the oldest entity beyond STORY_CACHE_LIMIT. */
-function keep<K extends StoryPartName>(part: K, key: string, data: PartData[K]): void {
-  const { results } = caches[part];
+/** Makes an entity the most recently selected one in the cache. */
+function touch(key: string): void {
+  const entry = results.get(key);
+  if (!entry) return;
   results.delete(key);
-  results.set(key, data);
+  results.set(key, entry);
+}
+
+/** Keeps a result, dropping the entity selected longest ago beyond STORY_CACHE_LIMIT. */
+function keep<K extends StoryPartName>(part: K, key: string, data: PartData[K]): void {
+  const entry: Partial<PartData> = results.get(key) ?? {};
+  entry[part] = data;
+  results.delete(key);
+  results.set(key, entry);
   if (results.size > STORY_CACHE_LIMIT) {
     const oldest = results.keys().next().value;
     if (oldest !== undefined) results.delete(oldest);
   }
 }
 
-/** The running read of a part for an entity, started if there is none. */
+/**
+ * The running read of a part for the selected entity, started if there is
+ * none, with the signal that aborts it.
+ */
 function request<K extends StoryPartName>(
   part: K,
   key: string,
   entity: StoryEntity
-): Promise<PartData[K]> {
-  const { requests } = caches[part];
-  const running = requests.get(key);
-  if (running) return running;
-  const read = READERS[part](entity).then(
+): { read: Promise<PartData[K]>; signal: AbortSignal } {
+  if (running?.key !== key) {
+    cancelRunning();
+    running = { key, controller: new AbortController(), reads: new Map() };
+  }
+  const group = running;
+  const { signal } = group.controller;
+  const shared = group.reads.get(part) as Promise<PartData[K]> | undefined;
+  if (shared) return { read: shared, signal };
+  const read = READERS[part](entity, signal).then(
     (data) => {
-      keep(part, key, data);
+      if (!signal.aborted) keep(part, key, data);
       return data;
     },
     (error: unknown) => {
-      if (!isNotFound(error)) throw error;
+      if (signal.aborted || !isNotFound(error)) throw error;
       const empty = EMPTY[part]();
       keep(part, key, empty);
       return empty;
     }
   );
   const settled = (): void => {
-    requests.delete(key);
+    if (group.reads.get(part) === read) group.reads.delete(part);
+    if (running === group && group.reads.size === 0) running = null;
   };
   read.then(settled, settled);
-  requests.set(key, read);
-  return read;
+  group.reads.set(part, read);
+  return { read, signal };
 }
 
 function isSelected(state: StoryState, key: string): boolean {
@@ -190,19 +238,21 @@ function nextPart<K extends StoryPartName>(
   same: boolean
 ): StoryPart<PartData[K]> | undefined {
   if (same && current !== 'error' && current !== 'idle') return undefined;
-  const kept = caches[part].results.get(key);
+  const kept = results.get(key)?.[part];
   return kept === undefined ? LOADING_PART : { status: 'ready', data: kept };
 }
 
 export const useStoryStore = create<StoryStore>((set, get) => {
   /** Reads a part that is not kept yet and shows the answer while its entity is selected. */
   function fetchPart(part: StoryPartName, key: string, entity: StoryEntity): void {
-    request(part, key, entity).then(
+    const { read, signal } = request(part, key, entity);
+    read.then(
       (data) => {
-        if (isSelected(get(), key)) set({ [part]: { status: 'ready', data } });
+        if (!signal.aborted && isSelected(get(), key)) set({ [part]: { status: 'ready', data } });
       },
       (error: unknown) => {
-        if (!isSelected(get(), key)) return;
+        // An aborted read belongs to a selection that has ended.
+        if (signal.aborted || !isSelected(get(), key)) return;
         console.warn(`[Story] The ${part} read for "${key}" failed`, error);
         set({ [part]: ERROR_PART });
       }
@@ -219,6 +269,10 @@ export const useStoryStore = create<StoryStore>((set, get) => {
       const entity: StoryEntity = same && state.entity ? state.entity : { dimension, entityId };
       const influence = nextPart('influence', key, state.influence.status, same);
       const linked = nextPart('linked', key, state.linked.status, same);
+      if (!same) {
+        cancelRunning(key);
+        touch(key);
+      }
       const next: Partial<StoryState> = same ? {} : { entity };
       if (influence) next.influence = influence;
       if (linked) next.linked = linked;
@@ -229,6 +283,7 @@ export const useStoryStore = create<StoryStore>((set, get) => {
     },
 
     clearStory: () => {
+      cancelRunning();
       set(initialState);
     },
   };

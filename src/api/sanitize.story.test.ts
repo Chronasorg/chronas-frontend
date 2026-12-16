@@ -3,6 +3,8 @@
  * the linked people, events, pictures and videos of getLinked.
  */
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   STORY_PROVINCE_LIMIT,
   STORY_RECORD_LIMIT,
@@ -12,11 +14,96 @@ import {
   sanitizeLinkedItems,
   youtubeVideoId,
 } from './sanitize';
-import { SUPPORTED_LANGUAGES } from '../i18n/i18n';
+import { SUPPORTED_LANGUAGES } from '../i18n/languages';
 
 const PICTURE = 'https://upload.wikimedia.org/wikipedia/commons/5/50/San_Bonifacio_IV_papa1.gif';
 const PICTURE_2 = 'https://upload.wikimedia.org/wikipedia/commons/2/27/Anatolios.jpg';
 const PICTURE_3 = 'https://upload.wikimedia.org/wikipedia/commons/f/f9/Justin_II.jpg';
+
+/**
+ * What sanitizeLinkedItems makes of tests/fixtures/chronas-api/getLinked-wikidata.json:
+ * the area record has no year and is left out; the picture of `media` comes
+ * first, so the person's img (the same file) gives no second picture.
+ */
+const PETER_II = 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Peter_II.jpg';
+const NAVAS_DE_TOLOSA = 'https://upload.wikimedia.org/wikipedia/commons/1/1b/Navas_de_Tolosa.jpg';
+const NAVAS_DE_TOLOSA_NAMES = {
+  en: 'Battle of Las Navas de Tolosa',
+  es: 'Batalla de las Navas de Tolosa',
+  fr: 'Bataille de Las Navas de Tolosa',
+};
+const EXPECTED_WIKIDATA_LINKED = {
+  items: [
+    {
+      name: 'Battle of Muret',
+      kind: 'battles',
+      year: 1213,
+      wiki: 'Battle_of_Muret',
+      coordinates: [1.27, 43.46],
+      content: 'marker',
+    },
+    {
+      name: 'Peter II of Aragon',
+      kind: 'people',
+      year: 1178,
+      end: 1213,
+      localizedNames: {
+        en: 'Peter II of Aragon',
+        de: 'Peter II. (Aragón)',
+        es: 'Pedro II de Aragón',
+      },
+      wiki: 'Peter_II_of_Aragon',
+      coordinates: [-0.88, 41.65],
+      wikidataId: 'Q318196',
+      origin: 'wikidata',
+      content: 'marker',
+      image: PETER_II,
+    },
+    {
+      name: 'Battle of Las Navas de Tolosa',
+      kind: 'battles',
+      year: 1212,
+      localizedNames: NAVAS_DE_TOLOSA_NAMES,
+      wiki: 'Battle_of_Las_Navas_de_Tolosa',
+      coordinates: [-3.58, 38.28],
+      wikidataId: 'Q223303',
+      origin: 'wikidata',
+      content: 'marker',
+      image: NAVAS_DE_TOLOSA,
+    },
+    {
+      name: 'Albigensian Crusade',
+      kind: 'wars',
+      year: 1209,
+      wiki: 'Albigensian_Crusade',
+      coordinates: [2, 43],
+      content: 'metadata',
+      id: 'e_Albigensian_Crusade',
+    },
+  ],
+  pictures: [
+    {
+      name: 'Peter II of Aragon',
+      kind: 'people',
+      image: PETER_II,
+      year: 1204,
+      // The API sends the picture's address as `w` when it has no wiki.
+      wiki: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Peter_II.jpg/320px-Peter_II.jpg',
+    },
+    {
+      name: 'Battle of Las Navas de Tolosa',
+      kind: 'battles',
+      image: NAVAS_DE_TOLOSA,
+      year: 1212,
+      localizedNames: NAVAS_DE_TOLOSA_NAMES,
+      wiki: 'Battle_of_Las_Navas_de_Tolosa',
+      coordinates: [-3.58, 38.28],
+      wikidataId: 'Q223303',
+      origin: 'wikidata',
+    },
+  ],
+  videos: [],
+};
 
 function feature(properties: Record<string, unknown>, coordinates?: unknown): unknown {
   return {
@@ -319,10 +406,10 @@ describe('sanitizeLinkedItems', () => {
             }),
           ],
         })?.items ?? [];
-      expect({ ...item?.ln }).toEqual({ de: 'Justin II.', fr: 'Justin II' });
+      expect({ ...item?.localizedNames }).toEqual({ de: 'Justin II.', fr: 'Justin II' });
       expect(item?.kind).toBe('people');
       expect(item?.end).toBe(578);
-      expect(item?.wd).toBe('Q183445');
+      expect(item?.wikidataId).toBe('Q183445');
       expect(item?.origin).toBe('wikidata');
     });
 
@@ -332,7 +419,7 @@ describe('sanitizeLinkedItems', () => {
           map: [person({ names: { de: 'Justin II.' }, yd: 578, source: 'wikidata' })],
         })?.items ?? [];
       expect(item).toBeDefined();
-      for (const field of ['names', 'ln', 'yd', 'end', 'source', 'origin']) {
+      for (const field of ['names', 'ln', 'localizedNames', 'yd', 'end', 'source', 'origin']) {
         expect(item).not.toHaveProperty(field);
       }
     });
@@ -357,7 +444,7 @@ describe('sanitizeLinkedItems', () => {
       for (const fields of invalid) {
         const [item] = sanitizeLinkedItems({ map: [person(fields)] })?.items ?? [];
         expect(item?.name).toBe('Justin II');
-        for (const field of ['ln', 'end', 'wd', 'origin']) {
+        for (const field of ['ln', 'localizedNames', 'end', 'wd', 'wikidataId', 'origin']) {
           expect(item).not.toHaveProperty(field);
         }
       }
@@ -368,8 +455,8 @@ describe('sanitizeLinkedItems', () => {
         '{"__proto__": "x", "constructor": "y", "de": "Justin II."}'
       ) as unknown;
       const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
-      expect(Object.getPrototypeOf(item?.ln)).toBeNull();
-      expect(Object.keys(item?.ln ?? {})).toEqual(['de']);
+      expect(Object.getPrototypeOf(item?.localizedNames)).toBeNull();
+      expect(Object.keys(item?.localizedNames ?? {})).toEqual(['de']);
     });
 
     it('keeps a name in each of the app languages and drops other codes', () => {
@@ -377,7 +464,7 @@ describe('sanitizeLinkedItems', () => {
       const ln: Record<string, string> = Object.fromEntries(codes.map((c) => [c, `N ${c}`]));
       Object.assign(ln, { la: 'Iustinus', 'pt-BR': 'Justino', zh_Hant: 'x', EN: 'Y', ' de': 'z' });
       const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
-      expect(Object.keys(item?.ln ?? {}).sort()).toEqual([...codes].sort());
+      expect(Object.keys(item?.localizedNames ?? {}).sort()).toEqual([...codes].sort());
       expect(codes).toHaveLength(18);
     });
 
@@ -385,7 +472,7 @@ describe('sanitizeLinkedItems', () => {
       const ln = Object.create({ de: 'Inherited' }) as Record<string, string>;
       ln['fr'] = 'Justin II';
       const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
-      expect({ ...item?.ln }).toEqual({ fr: 'Justin II' });
+      expect({ ...item?.localizedNames }).toEqual({ fr: 'Justin II' });
     });
   });
 
@@ -414,10 +501,10 @@ describe('sanitizeLinkedItems', () => {
           kind: 'people',
           image: PICTURE_3,
           year: 565,
-          ln: { de: 'X' },
+          localizedNames: { de: 'X' },
           wiki: 'Justin_II',
           coordinates: [28.98, 41.01],
-          wd: 'Q183445',
+          wikidataId: 'Q183445',
           origin: 'wikidata',
         },
         {
@@ -490,6 +577,26 @@ describe('sanitizeLinkedItems', () => {
       const pictures = sanitizeLinkedItems({ map, media })?.pictures ?? [];
       expect(pictures).toHaveLength(STORY_RECORD_LIMIT);
       expect(pictures.at(-1)?.name).toBe('First');
+    });
+  });
+
+  describe('a getLinked response of the Wikidata import (contract fixture)', () => {
+    /**
+     * Built field by field as `linkedItems()` of chronas-api (branch
+     * feat/empire-story-wikidata, `linkedMarkerExtras`) serializes it: an area
+     * record, a marker of today, a person (`wp`) and a battle (`wb`) of the
+     * import with ln, end, wd, origin and img, an epic, and a picture whose file
+     * is also the person's img. The names and ids are examples.
+     */
+    const raw: unknown = JSON.parse(
+      readFileSync(
+        resolve(__dirname, '../../tests/fixtures/chronas-api/getLinked-wikidata.json'),
+        'utf8'
+      )
+    );
+
+    it('keeps every field the import adds', () => {
+      expect(sanitizeLinkedItems(raw)).toEqual(EXPECTED_WIKIDATA_LINKED);
     });
   });
 
@@ -679,7 +786,7 @@ describe('sanitizeLinkedItems', () => {
     it('drops such names per language', () => {
       const ln = { de: ' ', fr: 'A\u0007', it: '\u200B', es: ' Justino II ' };
       const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
-      expect({ ...item?.ln }).toEqual({ es: 'Justino II' });
+      expect({ ...item?.localizedNames }).toEqual({ es: 'Justino II' });
     });
   });
 });

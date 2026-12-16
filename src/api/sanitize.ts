@@ -34,7 +34,7 @@ import type {
   ProvinceData,
 } from './types';
 import { createDictionary, getOwn, hasOwnKey } from '../utils/ownProperty';
-import { SUPPORTED_LANGUAGES } from '../i18n/i18n';
+import { SUPPORTED_LANGUAGES } from '../i18n/languages';
 import {
   WIKIMEDIA_THUMBNAIL_WIDTHS,
   isWikimediaImage,
@@ -609,8 +609,9 @@ function storyPicture(address: unknown): { image: string; file: string } | undef
  * What every linked record has: a name (`n`), decoded like a marker name, that
  * storyText accepts. Optional fields of the wrong shape are left out: the
  * Wikipedia title (`w`, also checked with storyText), the place
- * (`geometry.coordinates`), the names per language (`ln`), the Wikidata id
- * (`wd`) and the origin (`origin`, only `wikidata`).
+ * (`geometry.coordinates`), the names per language (`ln`, kept as
+ * `localizedNames`), the Wikidata id (`wd`, kept as `wikidataId`) and the
+ * origin (`origin`, only `wikidata`).
  */
 function linkedRecordBase(
   properties: Record<string, unknown>,
@@ -620,13 +621,13 @@ function linkedRecordBase(
   if (name === undefined) return null;
   const base: LinkedRecordBase = { name };
   const ln = sanitizeLocalizedStoryNames(properties['ln']);
-  if (ln) base.ln = ln;
+  if (ln) base.localizedNames = ln;
   const wiki = storyText(properties['w']);
   if (wiki !== undefined) base.wiki = wiki;
   const coordinates = isRecord(geometry) ? toLngLat(geometry['coordinates']) : undefined;
   if (coordinates) base.coordinates = coordinates;
   const wd = properties['wd'];
-  if (typeof wd === 'string' && WIKIDATA_ID.test(wd)) base.wd = wd;
+  if (typeof wd === 'string' && WIKIDATA_ID.test(wd)) base.wikidataId = wd;
   if (properties['origin'] === WIKIDATA_ORIGIN) base.origin = WIKIDATA_ORIGIN;
   return base;
 }
@@ -711,17 +712,17 @@ export function sanitizeLinkedItems(data: unknown): LinkedStoryItems | null {
     if (result.pictures.length >= STORY_RECORD_LIMIT) break;
     if (item.image === undefined || seenPictures.has(file)) continue;
     seenPictures.add(file);
-    const { kind, year, image, name, ln, wiki, coordinates, wd, origin } = item;
+    const { kind, year, image, name, localizedNames, wiki, coordinates, wikidataId, origin } = item;
     const picture: LinkedPicture = {
       name,
       kind: getOwn(ITEM_PICTURE_KINDS, kind) ?? 'people',
       image,
       year,
     };
-    if (ln) picture.ln = ln;
+    if (localizedNames) picture.localizedNames = localizedNames;
     if (wiki !== undefined) picture.wiki = wiki;
     if (coordinates) picture.coordinates = coordinates;
-    if (wd !== undefined) picture.wd = wd;
+    if (wikidataId !== undefined) picture.wikidataId = wikidataId;
     if (origin) picture.origin = origin;
     result.pictures.push(picture);
   }
