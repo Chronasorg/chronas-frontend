@@ -123,6 +123,11 @@ function createApiClient(): AxiosInstance {
         return instance.request(config);
       }
 
+      // A request the app aborted (a story read of a ruler no longer selected) is no failure
+      if (error.code === 'ERR_CANCELED' || axios.isCancel(error)) {
+        return Promise.reject(error);
+      }
+
       // Handle 403 Forbidden errors
       if (error.response?.status === 403) {
         console.error('Access forbidden - insufficient permissions');

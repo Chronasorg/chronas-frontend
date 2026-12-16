@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year> đến <year>{{last}}</year>",
     "oneProvince": "1 tỉnh",
     "provinceCount": "{{number}} tỉnh",
-    "noTerritory": "không có lãnh thổ"
+    "noTerritory": "không có lãnh thổ",
+    "loading": "Đang tải câu chuyện…",
+    "placeholder": "Con người, sự kiện và hình ảnh của thời kỳ này sẽ xuất hiện ở đây.",
+    "views": {
+      "label": "Các chế độ xem của {{name}}",
+      "story": "Câu chuyện",
+      "article": "Bài viết"
+    }
   }
 }

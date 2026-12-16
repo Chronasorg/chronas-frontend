@@ -21,11 +21,25 @@
  * - getReligionGeneralMetadata: Gets religionGeneral metadata from religion ID
  */
 
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { ProvinceDrawerContent } from './ProvinceDrawerContent';
-import { getEntityMetadata, getReligionGeneralMetadata } from './ProvinceDrawerContent.utils';
+import {
+  getEntityMetadata,
+  getReligionGeneralMetadata,
+  hasLinkedStory,
+  initialStoryView,
+} from './ProvinceDrawerContent.utils';
 import type { EntityMetadata, ProvinceData } from '@/api/types';
+import { STORY } from '@/api/endpoints';
+import { clearStoryCache, initialState, useStoryStore } from '@/stores/storyStore';
+
+const mockGet = vi.hoisted(() => vi.fn());
+
+// The story store reads through the API client; each test answers its requests
+vi.mock('@/api/client', () => ({
+  apiClient: { get: mockGet },
+}));
 
 // Mock the ArticleIframe component to isolate ProvinceDrawerContent tests
 vi.mock('@/components/content/ArticleIframe/ArticleIframe', () => ({
@@ -112,6 +126,75 @@ const INCOMPLETE_METADATA: EntityMetadata = {
     paganism: { name: '', color: '' },
   },
 };
+
+// ============================================================================
+// Story requests (issue #17)
+// ============================================================================
+
+const ROM_INFLUENCE = STORY.GET_INFLUENCE('ruler', 'ROM');
+const ROM_LINKED = STORY.GET_LINKED('ruler', 'ROM');
+
+const EMPTY_LINKED = { map: [], media: [] };
+
+const ROM_LINKED_WITH_ITEM = {
+  map: [
+    {
+      type: 'Feature',
+      properties: { n: 'Augustus', w: 'Augustus', y: -27, t: 'p', ct: 'marker' },
+      geometry: { type: 'Point', coordinates: [12.48, 41.89] },
+    },
+  ],
+  media: [],
+};
+
+const ROM_INFLUENCE_RESPONSE = {
+  _id: 'a_ruler_ROM',
+  data: { influence: [{ '-27': [30, 1000, 0.1] }, { '100': [60, 2000, 0.2] }] },
+};
+
+/** A pending answer, settled by the test. */
+interface Pending {
+  resolve: (value: unknown) => void;
+  reject: (error: unknown) => void;
+}
+
+/** The answers still pending, by URL. */
+const pending = new Map<string, Pending>();
+
+/**
+ * Answers each request with `answers[url]`, or keeps it pending (settled with
+ * `pending.get(url)`) when the URL has no answer; an aborted request rejects.
+ */
+function serve(answers: Record<string, unknown> = {}): void {
+  mockGet.mockImplementation((url: string, config?: { signal?: AbortSignal }) => {
+    return new Promise((resolve, reject) => {
+      config?.signal?.addEventListener('abort', () => {
+        reject(Object.assign(new Error('canceled'), { name: 'CanceledError' }));
+      });
+      if (Object.prototype.hasOwnProperty.call(answers, url)) {
+        const answer = answers[url];
+        if (answer instanceof Error) reject(answer);
+        else resolve(answer);
+        return;
+      }
+      pending.set(url, { resolve, reject });
+    });
+  });
+}
+
+/** The URLs the component requested. */
+function requestedUrls(): string[] {
+  return mockGet.mock.calls.map((call) => String(call[0]));
+}
+
+beforeEach(() => {
+  clearStoryCache();
+  useStoryStore.setState(initialState);
+  pending.clear();
+  mockGet.mockReset();
+  // By default a ruler has its chart and no linked records: the Article view opens
+  serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: EMPTY_LINKED });
+});
 
 // ============================================================================
 // Helper Function Tests
@@ -304,22 +387,26 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
+
       const entityRows = screen.getAllByTestId('entity-row');
       expect(entityRows).toHaveLength(1); // one entity per tab
     });
 
     it('should display ruler with correct name and color chip', () => {
+      // A ruler without metadata has no story: its tab keeps the entity row
       render(
         <ProvinceDrawerContent
           provinceId="Italia"
-          provinceData={SAMPLE_PROVINCE_DATA}
+          provinceData={['XYZ', 'latin', 'roman_paganism', 'Rome', 1500000]}
           metadata={SAMPLE_METADATA}
         />
       );
 
       expect(screen.getByText('Ruler:')).toBeInTheDocument();
-      expect(screen.getByText('Roman Empire')).toBeInTheDocument();
-      
+      expect(screen.getByText('Unknown')).toBeInTheDocument();
+
       // Check color chip exists
       const colorChips = screen.getAllByTestId('color-chip');
       expect(colorChips.length).toBeGreaterThan(0);
@@ -413,6 +500,9 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
+
       const colorChips = screen.getAllByTestId('color-chip');
       colorChips.forEach((chip) => {
         expect(chip).toHaveAttribute('aria-hidden', 'true');
@@ -430,6 +520,9 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
+
       const populationValue = screen.getByTestId('population-value');
       expect(populationValue).toHaveTextContent('1.5M');
     });
@@ -443,6 +536,9 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
+
       const populationValue = screen.getByTestId('population-value');
       expect(populationValue).toHaveTextContent('45k');
     });
@@ -455,6 +551,9 @@ describe('ProvinceDrawerContent', () => {
           metadata={SAMPLE_METADATA}
         />
       );
+
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
 
       const populationValue = screen.getByTestId('population-value');
       expect(populationValue).toHaveTextContent('500');
@@ -487,7 +586,7 @@ describe('ProvinceDrawerContent', () => {
   });
 
   describe('ArticleIframe Embedding (Requirement 2.6)', () => {
-    it('should render ArticleIframe on default (Ruler) tab', () => {
+    it('should render ArticleIframe on default (Ruler) tab when the ruler has no linked records', async () => {
       render(
         <ProvinceDrawerContent
           provinceId="Italia"
@@ -496,11 +595,10 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
-      const iframe = screen.getByTestId('mock-article-iframe');
-      expect(iframe).toBeInTheDocument();
+      expect(await screen.findByTestId('mock-article-iframe')).toBeInTheDocument();
     });
 
-    it('should render entity wiki URL in ArticleIframe', () => {
+    it('should render entity wiki URL in ArticleIframe', async () => {
       render(
         <ProvinceDrawerContent
           provinceId="Italia"
@@ -509,11 +607,11 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
-      const iframe = screen.getByTestId('mock-article-iframe');
-      expect(iframe).toBeInTheDocument();
+      const iframe = await screen.findByTestId('mock-article-iframe');
+      expect(iframe).toHaveAttribute('data-url', 'https://en.wikipedia.org/wiki/ROM');
     });
 
-    it('should have article section with aria-label', () => {
+    it('should have article section with aria-label', async () => {
       render(
         <ProvinceDrawerContent
           provinceId="Italia"
@@ -522,8 +620,8 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
-      const articleSection = screen.getByTestId('article-section');
-      expect(articleSection).toHaveAttribute('aria-label');
+      const articleSection = await screen.findByTestId('article-section');
+      expect(articleSection).toHaveAttribute('aria-label', 'Wikipedia article for Roman Empire');
     });
   });
 
@@ -555,7 +653,7 @@ describe('ProvinceDrawerContent', () => {
       expect(screen.queryByTestId('province-tab-summary')).not.toBeInTheDocument();
     });
 
-    it('switches to Ruler tab and shows entity iframe for ruler wiki', () => {
+    it('switches to Ruler tab and shows entity iframe for ruler wiki in the Article view', () => {
       render(
         <ProvinceDrawerContent
           provinceId="Italia"
@@ -563,7 +661,9 @@ describe('ProvinceDrawerContent', () => {
           metadata={SAMPLE_METADATA}
         />
       );
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
       fireEvent.click(screen.getByTestId('province-tab-ruler'));
+      fireEvent.click(screen.getByTestId('story-view-article'));
       const iframe = screen.getByTestId('mock-article-iframe');
       expect(iframe).toHaveAttribute('data-url', 'https://en.wikipedia.org/wiki/ROM');
     });
@@ -675,6 +775,9 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
+
       const icons = screen.getAllByTestId('entity-icon');
       icons.forEach((icon) => {
         expect(icon).toHaveAttribute('aria-hidden', 'true');
@@ -707,6 +810,9 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
+
       expect(screen.getByTestId('population-row')).toBeInTheDocument();
     });
 
@@ -718,6 +824,9 @@ describe('ProvinceDrawerContent', () => {
           metadata={SAMPLE_METADATA}
         />
       );
+
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
 
       const labels = screen.getAllByTestId('entity-label');
       expect(labels).toHaveLength(1);
@@ -732,8 +841,284 @@ describe('ProvinceDrawerContent', () => {
         />
       );
 
+      // The ruler tab shows the ruler's story; the culture tab has today's layout
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
+
       const names = screen.getAllByTestId('entity-name');
       expect(names).toHaveLength(1);
     });
+  });
+
+  describe('Ruler story: Story and Article views (Issue #17)', () => {
+    const renderRuler = (provinceData: ProvinceData = SAMPLE_PROVINCE_DATA) =>
+      render(
+        <ProvinceDrawerContent
+          provinceId="Italia"
+          provinceData={provinceData}
+          metadata={SAMPLE_METADATA}
+        />
+      );
+
+    it('shows the story header on top and the two views below it', async () => {
+      renderRuler();
+
+      const story = screen.getByTestId('ruler-story');
+      const header = screen.getByTestId('story-header');
+      const views = screen.getByRole('tablist', { name: 'Views of Roman Empire' });
+      expect(story.firstElementChild).toBe(header);
+      expect(header.nextElementSibling).toBe(views);
+      expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Story' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Article' })).toBeInTheDocument();
+      // The entity row of the other tabs is replaced by the header
+      expect(screen.queryByTestId('entity-row')).not.toBeInTheDocument();
+      // The chart arrives with the provinces per year
+      expect(await screen.findByTestId('story-chart')).toBeInTheDocument();
+    });
+
+    it('reads the story of the ruler once', async () => {
+      renderRuler();
+
+      await screen.findByTestId('mock-article-iframe');
+      expect(requestedUrls().sort()).toEqual([ROM_INFLUENCE, ROM_LINKED].sort());
+    });
+
+    it('selects Story while the linked records load, without mounting the article', () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+      renderRuler();
+
+      expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'false');
+      const placeholder = screen.getByTestId('story-placeholder');
+      expect(placeholder).toHaveAttribute('aria-busy', 'true');
+      expect(placeholder).toHaveTextContent('Loading the story…');
+      expect(screen.getByTestId('article-view-panel')).not.toBeVisible();
+      expect(screen.queryByTestId('mock-article-iframe')).not.toBeInTheDocument();
+    });
+
+    it('opens Story when the ruler has linked records', async () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: ROM_LINKED_WITH_ITEM });
+      renderRuler();
+
+      const placeholder = screen.getByRole('region', { name: 'Story' });
+      await waitFor(() => {
+        expect(placeholder).toHaveAttribute('aria-busy', 'false');
+      });
+      expect(placeholder).toHaveTextContent(
+        'People, events and pictures of this time follow here.'
+      );
+      expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('tabpanel', { name: 'Story' })).toBeVisible();
+      expect(screen.queryByTestId('mock-article-iframe')).not.toBeInTheDocument();
+    });
+
+    it('opens Article, with the province row, when the ruler has no linked records', async () => {
+      renderRuler();
+
+      expect(await screen.findByTestId('mock-article-iframe')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByTestId('story-view-panel')).not.toBeVisible();
+      expect(screen.getByTestId('population-value')).toHaveTextContent('1.5M');
+    });
+
+    it('opens Article when the linked records fail to load', async () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: new Error('Network Error') });
+      renderRuler();
+
+      expect(await screen.findByTestId('mock-article-iframe')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('switches between the views and keeps the article mounted', async () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE, [ROM_LINKED]: ROM_LINKED_WITH_ITEM });
+      renderRuler();
+      await waitFor(() => {
+        expect(screen.getByTestId('story-placeholder')).toHaveAttribute('aria-busy', 'false');
+      });
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Article' }));
+      expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('tabpanel', { name: 'Article' })).toBeVisible();
+      expect(screen.getByTestId('mock-article-iframe')).toHaveAttribute(
+        'data-url',
+        'https://en.wikipedia.org/wiki/ROM'
+      );
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Story' }));
+      expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByTestId('story-view-panel')).toBeVisible();
+      expect(screen.getByTestId('article-view-panel')).not.toBeVisible();
+      // Going back to Article does not load the Wikipedia page again
+      expect(screen.getByTestId('mock-article-iframe')).toBeInTheDocument();
+    });
+
+    it('keeps the view the visitor picked when the linked records arrive', async () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+      renderRuler();
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Article' }));
+      act(() => {
+        pending.get(ROM_LINKED)?.resolve(ROM_LINKED_WITH_ITEM);
+      });
+      await waitFor(() => {
+        expect(useStoryStore.getState().linked.status).toBe('ready');
+      });
+
+      expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByTestId('mock-article-iframe')).toBeInTheDocument();
+    });
+
+    it('moves between the views with the arrow keys, Home and End', () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+      renderRuler();
+      const storyTab = screen.getByRole('tab', { name: 'Story' });
+      const articleTab = screen.getByRole('tab', { name: 'Article' });
+      // Only the selected tab is in the tab order
+      expect(storyTab).toHaveAttribute('tabindex', '0');
+      expect(articleTab).toHaveAttribute('tabindex', '-1');
+
+      fireEvent.keyDown(storyTab, { key: 'ArrowRight' });
+      expect(articleTab).toHaveAttribute('aria-selected', 'true');
+      expect(articleTab).toHaveFocus();
+      expect(articleTab).toHaveAttribute('tabindex', '0');
+
+      fireEvent.keyDown(articleTab, { key: 'ArrowRight' });
+      expect(storyTab).toHaveAttribute('aria-selected', 'true');
+      expect(storyTab).toHaveFocus();
+
+      fireEvent.keyDown(storyTab, { key: 'ArrowLeft' });
+      expect(articleTab).toHaveAttribute('aria-selected', 'true');
+
+      fireEvent.keyDown(articleTab, { key: 'Home' });
+      expect(storyTab).toHaveAttribute('aria-selected', 'true');
+
+      fireEvent.keyDown(storyTab, { key: 'End' });
+      expect(articleTab).toHaveAttribute('aria-selected', 'true');
+      expect(articleTab).toHaveFocus();
+    });
+
+    it('links each view tab to its panel', () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+      renderRuler();
+
+      for (const name of ['Story', 'Article']) {
+        const tab = screen.getByRole('tab', { name });
+        const panelId = tab.getAttribute('aria-controls') ?? '';
+        const panel = document.getElementById(panelId);
+        expect(panel).not.toBeNull();
+        expect(panel).toHaveAttribute('role', 'tabpanel');
+        expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+      }
+    });
+
+    it('opens the view of the new ruler when the ruler changes', async () => {
+      const PHC_LINKED = STORY.GET_LINKED('ruler', 'PHC');
+      serve({
+        [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
+        [ROM_LINKED]: ROM_LINKED_WITH_ITEM,
+        [STORY.GET_INFLUENCE('ruler', 'PHC')]: { _id: 'a_ruler_PHC', data: { influence: [] } },
+        [PHC_LINKED]: EMPTY_LINKED,
+      });
+      const { rerender } = renderRuler();
+      await waitFor(() => {
+        expect(screen.getByTestId('story-placeholder')).toHaveAttribute('aria-busy', 'false');
+      });
+      expect(screen.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
+
+      rerender(
+        <ProvinceDrawerContent
+          provinceId="Tyros"
+          provinceData={['PHC', 'greek', 'hellenism', 'Tyros', 1000]}
+          metadata={SAMPLE_METADATA}
+        />
+      );
+
+      expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
+      expect(await screen.findByTestId('mock-article-iframe')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute('aria-selected', 'true');
+      expect(requestedUrls()).toContain(PHC_LINKED);
+    });
+
+    it('keeps the culture and religion tabs as they were, without a story request', () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+      renderRuler();
+      mockGet.mockClear();
+
+      for (const tab of ['culture', 'religion', 'religionGeneral']) {
+        fireEvent.click(screen.getByTestId(`province-tab-${tab}`));
+        expect(screen.queryByTestId('ruler-story')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('story-views')).not.toBeInTheDocument();
+        expect(screen.getByTestId('entity-row')).toBeInTheDocument();
+        expect(screen.getByTestId('mock-article-iframe')).toBeInTheDocument();
+      }
+      expect(mockGet).not.toHaveBeenCalled();
+    });
+
+    it('clears the story selection when the ruler tab is left', async () => {
+      renderRuler();
+      await screen.findByTestId('mock-article-iframe');
+      expect(useStoryStore.getState().entity).toEqual({ dimension: 'ruler', entityId: 'ROM' });
+
+      fireEvent.click(screen.getByTestId('province-tab-culture'));
+
+      expect(useStoryStore.getState().entity).toBeNull();
+    });
+
+    it('shows no story and makes no request for a ruler without metadata', () => {
+      renderRuler(['XYZ', 'latin', 'roman_paganism', 'Rome', 1000]);
+
+      expect(screen.queryByTestId('ruler-story')).not.toBeInTheDocument();
+      expect(screen.getByTestId('entity-row')).toBeInTheDocument();
+      expect(screen.getByTestId('mock-article-iframe')).toBeInTheDocument();
+      expect(mockGet).not.toHaveBeenCalled();
+    });
+
+    it('shows no story for a ruler id named like an Object.prototype member', () => {
+      renderRuler(['constructor', 'latin', 'roman_paganism', 'Rome', 1000]);
+
+      expect(screen.queryByTestId('ruler-story')).not.toBeInTheDocument();
+      expect(mockGet).not.toHaveBeenCalled();
+    });
+
+    it('shows the view texts in the UI language', async () => {
+      const { default: i18n } = await import('@/i18n/i18n');
+      await i18n.changeLanguage('de');
+      try {
+        serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+        renderRuler();
+        expect(screen.getByRole('tablist', { name: 'Ansichten zu Roman Empire' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Geschichte' })).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Artikel' })).toBeInTheDocument();
+        expect(screen.getByTestId('story-placeholder')).toHaveTextContent(
+          'Die Geschichte wird geladen…'
+        );
+      } finally {
+        await i18n.changeLanguage('en');
+      }
+    });
+  });
+});
+
+describe('Story view choice (Issue #17)', () => {
+  const item = { kind: 'people', name: 'Augustus', year: -27 } as const;
+  const picture = { kind: 'artefacts', name: 'Ara Pacis', image: 'https://upload.wikimedia.org/a.jpg' } as const;
+  const video = { name: 'Rome', youtubeId: 'abcdefghijk' };
+
+  it('counts items, pictures and videos as linked records', () => {
+    expect(hasLinkedStory(null)).toBe(false);
+    expect(hasLinkedStory({ items: [], pictures: [], videos: [] })).toBe(false);
+    expect(hasLinkedStory({ items: [item], pictures: [], videos: [] })).toBe(true);
+    expect(hasLinkedStory({ items: [], pictures: [picture], videos: [] })).toBe(true);
+    expect(hasLinkedStory({ items: [], pictures: [], videos: [video] })).toBe(true);
+  });
+
+  it('opens Story while loading and with linked records, else Article', () => {
+    const some = { items: [item], pictures: [], videos: [] };
+    const none = { items: [], pictures: [], videos: [] };
+    expect(initialStoryView('idle', null)).toBe('story');
+    expect(initialStoryView('loading', null)).toBe('story');
+    expect(initialStoryView('ready', some)).toBe('story');
+    expect(initialStoryView('ready', none)).toBe('article');
+    expect(initialStoryView('error', null)).toBe('article');
   });
 });

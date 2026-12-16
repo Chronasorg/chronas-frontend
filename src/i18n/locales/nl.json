@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year> tot <year>{{last}}</year>",
     "oneProvince": "1 provincie",
     "provinceCount": "{{number}} provincies",
-    "noTerritory": "geen gebied"
+    "noTerritory": "geen gebied",
+    "loading": "Het verhaal wordt geladen…",
+    "placeholder": "Hier volgen personen, gebeurtenissen en afbeeldingen uit deze tijd.",
+    "views": {
+      "label": "Weergaven van {{name}}",
+      "story": "Verhaal",
+      "article": "Artikel"
+    }
   }
 }

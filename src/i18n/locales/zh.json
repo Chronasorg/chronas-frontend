@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year>年至<year>{{last}}</year>年",
     "oneProvince": "1个省",
     "provinceCount": "{{number}}个省",
-    "noTerritory": "无领土"
+    "noTerritory": "无领土",
+    "loading": "正在加载故事…",
+    "placeholder": "这一时期的人物、事件和图片将显示在这里。",
+    "views": {
+      "label": "{{name}}的视图",
+      "story": "故事",
+      "article": "文章"
+    }
   }
 }

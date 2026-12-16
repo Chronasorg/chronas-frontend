@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year> से <year>{{last}}</year>",
     "oneProvince": "1 प्रांत",
     "provinceCount": "{{number}} प्रांत",
-    "noTerritory": "कोई क्षेत्र नहीं"
+    "noTerritory": "कोई क्षेत्र नहीं",
+    "loading": "कहानी लोड हो रही है…",
+    "placeholder": "यहाँ इस समय के लोग, घटनाएँ और चित्र दिखाई देंगे।",
+    "views": {
+      "label": "{{name}} के दृश्य",
+      "story": "कहानी",
+      "article": "लेख"
+    }
   }
 }

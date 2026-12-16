@@ -147,6 +147,18 @@ describe('axiosInstance retries', () => {
     expect(calls).toHaveLength(MAX_RETRIES + 1);
   });
 
+  it('logs no error for a cancelled request', async () => {
+    respond(['cancel']);
+    await expect(axiosInstance.get('/areas/1500')).rejects.toThrow('canceled');
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('logs a network error', async () => {
+    respond(['network']);
+    await expect(axiosInstance.get('/areas/1500')).rejects.toThrow('Network Error');
+    expect(console.error).toHaveBeenCalledWith('Network error - unable to reach server');
+  });
+
   it('does not retry other errors or cancelled requests', async () => {
     respond([500, 200]);
     await expect(axiosInstance.get('/areas/1500')).rejects.toMatchObject({

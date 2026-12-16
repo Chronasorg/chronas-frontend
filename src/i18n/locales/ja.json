@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year>年～<year>{{last}}</year>年",
     "oneProvince": "1州",
     "provinceCount": "{{number}}州",
-    "noTerritory": "領土なし"
+    "noTerritory": "領土なし",
+    "loading": "ストーリーを読み込み中…",
+    "placeholder": "この時代の人物、出来事、画像がここに表示されます。",
+    "views": {
+      "label": "{{name}}の表示",
+      "story": "ストーリー",
+      "article": "記事"
+    }
   }
 }

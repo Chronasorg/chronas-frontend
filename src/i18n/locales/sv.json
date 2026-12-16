@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year> till <year>{{last}}</year>",
     "oneProvince": "1 provins",
     "provinceCount": "{{number}} provinser",
-    "noTerritory": "inget territorium"
+    "noTerritory": "inget territorium",
+    "loading": "Berättelsen laddas…",
+    "placeholder": "Här följer personer, händelser och bilder från den här tiden.",
+    "views": {
+      "label": "Vyer för {{name}}",
+      "story": "Berättelse",
+      "article": "Artikel"
+    }
   }
 }

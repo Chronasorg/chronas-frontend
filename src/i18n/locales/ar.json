@@ -353,6 +353,13 @@
     "lifetime": "من <year>{{first}}</year> إلى <year>{{last}}</year>",
     "oneProvince": "مقاطعة واحدة",
     "provinceCount": "عدد المقاطعات: {{number}}",
-    "noTerritory": "لا إقليم"
+    "noTerritory": "لا إقليم",
+    "loading": "جارٍ تحميل القصة…",
+    "placeholder": "سيظهر هنا أشخاص وأحداث وصور من هذه الفترة.",
+    "views": {
+      "label": "طرق عرض {{name}}",
+      "story": "القصة",
+      "article": "المقالة"
+    }
   }
 }

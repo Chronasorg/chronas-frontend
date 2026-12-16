@@ -353,6 +353,13 @@
     "lifetime": "dal <year>{{first}}</year> al <year>{{last}}</year>",
     "oneProvince": "1 provincia",
     "provinceCount": "{{number}} province",
-    "noTerritory": "nessun territorio"
+    "noTerritory": "nessun territorio",
+    "loading": "Caricamento della storia…",
+    "placeholder": "Qui seguiranno persone, eventi e immagini di quest'epoca.",
+    "views": {
+      "label": "Viste di {{name}}",
+      "story": "Storia",
+      "article": "Articolo"
+    }
   }
 }

@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year> - <year>{{last}}</year>",
     "oneProvince": "1 eyalet",
     "provinceCount": "{{number}} eyalet",
-    "noTerritory": "toprak yok"
+    "noTerritory": "toprak yok",
+    "loading": "Hikâye yükleniyor…",
+    "placeholder": "Bu döneme ait kişiler, olaylar ve resimler burada yer alacak.",
+    "views": {
+      "label": "{{name}} görünümleri",
+      "story": "Hikâye",
+      "article": "Makale"
+    }
   }
 }

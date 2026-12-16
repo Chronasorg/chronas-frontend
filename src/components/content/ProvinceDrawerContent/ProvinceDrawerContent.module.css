@@ -248,6 +248,129 @@
 }
 
 /* ============================================================================
+ * Ruler story (issue #17): story header, the views "Story" and "Article"
+ * ============================================================================ */
+
+.story {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.viewList {
+  flex-shrink: 0;
+  display: flex;
+  gap: 22px;
+  padding: 0 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  background-color: #ffffff;
+}
+
+.viewTab {
+  display: inline-flex;
+  align-items: center;
+  padding: 12px 0 10px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: rgb(106, 106, 106);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.viewTab:hover {
+  color: rgb(33, 33, 33);
+}
+
+.viewTabActive {
+  color: rgb(33, 33, 33);
+  border-bottom-color: var(--story-accent, #455a64);
+}
+
+.viewTab:focus-visible {
+  outline: 2px solid rgb(63, 81, 181);
+  outline-offset: 2px;
+}
+
+.storyView,
+.articleView {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.storyView {
+  overflow-y: auto;
+}
+
+.articleView {
+  overflow: hidden;
+}
+
+/* The class sets display, so the hidden attribute needs its own rule */
+.storyView[hidden],
+.articleView[hidden] {
+  display: none;
+}
+
+.storyPlaceholder {
+  padding: 18px 20px;
+  color: rgb(106, 106, 106);
+  font-size: 14px;
+}
+
+.storyPlaceholder p {
+  margin: 0;
+}
+
+.provinceDetails {
+  flex-shrink: 0;
+  padding: 4px 16px 8px;
+}
+
+.provinceDetails .populationRow {
+  margin-top: 0;
+  border-top: none;
+}
+
+:global([data-theme='dark']) .viewList {
+  background-color: #1e1e1e;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+:global([data-theme='dark']) .viewTab,
+:global([data-theme='dark']) .storyPlaceholder {
+  color: #aaaaaa;
+}
+
+:global([data-theme='dark']) .viewTab:hover,
+:global([data-theme='dark']) .viewTabActive {
+  color: #f2f2f2;
+}
+
+:global([data-theme='luther']) .viewList {
+  background-color: #022a47;
+  border-bottom-color: rgba(255, 243, 211, 0.2);
+}
+
+:global([data-theme='luther']) .viewTab,
+:global([data-theme='luther']) .storyPlaceholder {
+  color: rgba(255, 243, 211, 0.7);
+}
+
+:global([data-theme='luther']) .viewTab:hover,
+:global([data-theme='luther']) .viewTabActive {
+  color: #fff3d3;
+}
+
+/* ============================================================================
  * Theme Variations
  * ============================================================================ */
 

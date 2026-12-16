@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year> έως <year>{{last}}</year>",
     "oneProvince": "1 επαρχία",
     "provinceCount": "{{number}} επαρχίες",
-    "noTerritory": "χωρίς έδαφος"
+    "noTerritory": "χωρίς έδαφος",
+    "loading": "Φόρτωση της ιστορίας…",
+    "placeholder": "Εδώ θα ακολουθήσουν πρόσωπα, γεγονότα και εικόνες αυτής της εποχής.",
+    "views": {
+      "label": "Προβολές για {{name}}",
+      "story": "Ιστορία",
+      "article": "Άρθρο"
+    }
   }
 }

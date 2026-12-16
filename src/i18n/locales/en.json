@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year> to <year>{{last}}</year>",
     "oneProvince": "1 province",
     "provinceCount": "{{number}} provinces",
-    "noTerritory": "no territory"
+    "noTerritory": "no territory",
+    "loading": "Loading the story…",
+    "placeholder": "People, events and pictures of this time follow here.",
+    "views": {
+      "label": "Views of {{name}}",
+      "story": "Story",
+      "article": "Article"
+    }
   }
 }

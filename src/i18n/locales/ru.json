@@ -353,6 +353,13 @@
     "lifetime": "<year>{{first}}</year>–<year>{{last}}</year>",
     "oneProvince": "1 провинция",
     "provinceCount": "Провинций: {{number}}",
-    "noTerritory": "нет территории"
+    "noTerritory": "нет территории",
+    "loading": "Загрузка истории…",
+    "placeholder": "Здесь появятся люди, события и изображения этого времени.",
+    "views": {
+      "label": "Разделы: {{name}}",
+      "story": "История",
+      "article": "Статья"
+    }
   }
 }

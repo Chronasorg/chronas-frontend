@@ -6,7 +6,9 @@
  *   Ruler | Culture | Religion | Religion General
  *
  * Each tab shows the entity's color + name as a header, then embeds that
- * entity's Wikipedia article.
+ * entity's Wikipedia article. The ruler tab of a ruler with metadata shows
+ * its story instead (`RulerStory`, issue #17): the story header, then the
+ * views "Story" and "Article".
  */
 
 import type React from 'react';
@@ -22,6 +24,8 @@ import {
   getEntityMetadata,
   getReligionGeneralMetadata,
 } from './ProvinceDrawerContent.utils';
+import { RulerStory } from './RulerStory';
+import { hasOwnKey } from '@/utils/ownProperty';
 
 export interface ProvinceDrawerContentProps {
   /** Province ID (name) */
@@ -118,6 +122,30 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
     const { entry, entityId, wiki, cfg } = found;
     // An entity without metadata has the English placeholder as its name
     const name = entry.name === FALLBACK_NAME ? t('map.unknownEntity') : entry.name;
+    const provinceRow = (
+      <div className={styles['populationRow']} data-testid="population-row">
+        <span className={styles['populationLabel']}>
+          {provinceId}
+        </span>
+        <span className={styles['populationValue']} data-testid="population-value">
+          {formattedPopulation}
+        </span>
+      </div>
+    );
+
+    // A ruler with metadata gets its story (issue #17); one without keeps the article only
+    if (cfg.id === 'ruler' && hasOwnKey(metadata?.ruler, entityId)) {
+      return (
+        <RulerStory
+          key={entityId}
+          entityId={entityId}
+          entry={entry}
+          details={<div className={styles['provinceDetails']}>{provinceRow}</div>}
+          wikiUrl={wiki}
+        />
+      );
+    }
+
     return (
       <>
         <section
@@ -130,14 +158,7 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
             entry={entry}
             icon={cfg.icon}
           />
-          <div className={styles['populationRow']} data-testid="population-row">
-            <span className={styles['populationLabel']}>
-              {provinceId}
-            </span>
-            <span className={styles['populationValue']} data-testid="population-value">
-              {formattedPopulation}
-            </span>
-          </div>
+          {provinceRow}
         </section>
         <section
           className={styles['articleSection']}
