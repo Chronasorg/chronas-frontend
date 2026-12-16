@@ -33,8 +33,9 @@
  * allow more than GET and HEAD without the function.
  *
  * verify only reads: requests through https://chronas.org and
- * http://chronas.org (EDGE_VERIFY_HOST overrides the host) and, with AWS
- * credentials, the live config. It sends range requests only when the live
+ * http://chronas.org (EDGE_VERIFY_HOST overrides the host), through
+ * https://www.chronas.org (the redirect of its pages; only for chronas.org)
+ * and, with AWS credentials, the live config. It sends range requests only when the live
  * config shows the function on the viewer request of the deployed
  * distribution, with the code of the file.
  *
@@ -91,6 +92,11 @@ import {
   targetProblems,
   testResultProblem,
   withSettings,
+  WWW_FILE,
+  WWW_HOST,
+  wwwFileProblem,
+  wwwPagePaths,
+  wwwRedirectProblem,
 } from './distribution-hardening-config.mjs';
 import { diffLines, hasChanges } from './diff.mjs';
 
@@ -328,11 +334,19 @@ function publishFunction(etag) {
 }
 
 /**
- * One request, sent as written (no path normalization), with optional
- * headers and a small body; keeps the first 64 KB of the response body (not
- * decompressed: send accept-encoding only where the headers are what counts).
+ * One request to VERIFY_HOST (or `host`), sent as written (no path
+ * normalization), with optional headers and a small body; keeps the first
+ * 64 KB of the response body (not decompressed: send accept-encoding only
+ * where the headers are what counts).
  */
-function request({ scheme = 'https', method = 'GET', target, body, headers: extra = {} }) {
+function request({
+  scheme = 'https',
+  host = VERIFY_HOST,
+  method = 'GET',
+  target,
+  body,
+  headers: extra = {},
+}) {
   const client = scheme === 'http' ? http : https;
   const headers = { 'user-agent': 'chronas-edge-verify', ...extra };
   if (body !== undefined) {
@@ -340,26 +354,25 @@ function request({ scheme = 'https', method = 'GET', target, body, headers: extr
     headers['content-length'] = String(Buffer.byteLength(body));
   } else if (method !== 'GET' && method !== 'HEAD') headers['content-length'] = '0';
   return new Promise((resolve, reject) => {
-    const req = client.request(
-      { host: VERIFY_HOST, method, path: target, headers, timeout: 15_000 },
-      (res) => {
-        const chunks = [];
-        let size = 0;
-        res.on('data', (chunk) => {
-          if (size < 65_536) chunks.push(chunk);
-          size += chunk.length;
-        });
-        res.on('end', () =>
-          resolve({
-            status: res.statusCode,
-            headers: res.headers,
-            body: Buffer.concat(chunks).toString('utf8'),
-          })
-        );
-        res.on('error', reject);
-      }
+    const req = client.request({ host, method, path: target, headers, timeout: 15_000 }, (res) => {
+      const chunks = [];
+      let size = 0;
+      res.on('data', (chunk) => {
+        if (size < 65_536) chunks.push(chunk);
+        size += chunk.length;
+      });
+      res.on('end', () =>
+        resolve({
+          status: res.statusCode,
+          headers: res.headers,
+          body: Buffer.concat(chunks).toString('utf8'),
+        })
+      );
+      res.on('error', reject);
+    });
+    req.on('timeout', () =>
+      req.destroy(new Error(`${method} ${host}${target}: no answer in 15 s`))
     );
-    req.on('timeout', () => req.destroy(new Error(`${method} ${target}: no answer in 15 s`)));
     req.on('error', reject);
     req.end(body);
   });
@@ -452,6 +465,35 @@ async function verify({ appOnly = false } = {}) {
       );
     for (const target of missingFiles(id))
       await check(`${target}: S3's error, not the app`, { target }, missingFileProblem);
+
+    // www.chronas.org is served by the same distribution: its pages are
+    // redirected to chronas.org, its files are not.
+    if (host === LIVE_CONFIG_HOST) {
+      const www = { host: WWW_HOST };
+      for (const target of wwwPagePaths(id))
+        await check(`${WWW_HOST}${target}: 301 to chronas.org`, { ...www, target }, (response) =>
+          wwwRedirectProblem(response, target)
+        );
+      await check(
+        `HEAD of ${WWW_HOST}/: 301 to chronas.org`,
+        { ...www, method: 'HEAD', target: '/' },
+        (response) => wwwRedirectProblem(response, '/')
+      );
+      await check(
+        `${WWW_HOST}${WWW_FILE}: the file, not redirected`,
+        { ...www, target: WWW_FILE },
+        wwwFileProblem
+      );
+      await check(
+        `POST to ${WWW_HOST}: 405`,
+        { ...www, method: 'POST', target: '/' },
+        methodNotAllowedProblem
+      );
+    } else
+      skip(
+        `${WWW_HOST}`,
+        `checked only through ${LIVE_CONFIG_HOST}, and EDGE_VERIFY_HOST is ${host}`
+      );
 
     // The files of index.html come compressed. Range requests only once the
     // function runs on every edge (see functionNotLiveProblems).

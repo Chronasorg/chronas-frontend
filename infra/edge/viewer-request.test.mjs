@@ -173,6 +173,125 @@ describe('paths', () => {
   });
 });
 
+describe('www.chronas.org', () => {
+  const WWW = { host: { value: 'www.chronas.org' } };
+  const redirect = (location) => ({
+    statusCode: 301,
+    statusDescription: 'Moved Permanently',
+    headers: {
+      location: { value: location },
+      'cache-control': { value: 'max-age=86400' },
+    },
+  });
+
+  it.each(['/', '/de/', '/some/spa/path', '/edge-check/123', '/index.html'])(
+    'redirects the page %s to the same path on chronas.org',
+    (uri) => {
+      expect(handler(viewerRequest({ uri, headers: WWW }))).toEqual(
+        redirect(`https://chronas.org${uri}`)
+      );
+      expect(handler(viewerRequest({ method: 'HEAD', uri, headers: WWW }))).toEqual(
+        redirect(`https://chronas.org${uri}`)
+      );
+    }
+  );
+
+  it('keeps the query string as sent: order, percent-encoding, empty and repeated values', () => {
+    const querystring = {
+      year: { value: '1789' },
+      type: { value: 'area' },
+      value: { value: 'Holy%20Roman%20Empire' },
+      name: { value: '%C3%8D%C3%B1igo' },
+      '%C3%A9t%C3%A9': { value: '1' },
+      markersOff: { value: '' },
+      utm_source: { value: 'news%26letter' },
+      a: { value: '1', multiValue: [{ value: '1' }, { value: '2' }, { value: '' }] },
+    };
+    expect(handler(viewerRequest({ uri: '/', querystring, headers: WWW }))).toEqual(
+      redirect(
+        'https://chronas.org/?year=1789&type=area&value=Holy%20Roman%20Empire&name=%C3%8D%C3%B1igo&%C3%A9t%C3%A9=1&markersOff=&utm_source=news%26letter&a=1&a=2&a='
+      )
+    );
+  });
+
+  it('groups the values of a repeated key and puts keys that look like numbers first', () => {
+    // ?a=1&b=2&a=3&2=x as CloudFront passes it: one field per key.
+    const querystring = {
+      a: { value: '1', multiValue: [{ value: '1' }, { value: '3' }] },
+      b: { value: '2' },
+      2: { value: 'x' },
+    };
+    expect(handler(viewerRequest({ uri: '/', querystring, headers: WWW }))).toEqual(
+      redirect('https://chronas.org/?2=x&a=1&a=3&b=2')
+    );
+  });
+
+  it('keeps the query string of /index.html too', () => {
+    const querystring = { year: { value: '1000' } };
+    expect(handler(viewerRequest({ uri: '/index.html', querystring, headers: WWW }))).toEqual(
+      redirect('https://chronas.org/index.html?year=1000')
+    );
+  });
+
+  it('matches the host in any case and always redirects to https://chronas.org', () => {
+    expect(
+      handler(viewerRequest({ uri: '/', headers: { host: { value: 'WWW.Chronas.ORG' } } }))
+    ).toEqual(redirect('https://chronas.org/'));
+    // A page path that starts with // stays a path on chronas.org (main.tsx
+    // collapses the slashes there); //evil.example itself is a file path.
+    expect(handler(viewerRequest({ uri: '//evil.example/', headers: WWW }))).toEqual(
+      redirect('https://chronas.org//evil.example/')
+    );
+    expect(handler(viewerRequest({ uri: '//evil.example', headers: WWW })).uri).toBe(
+      '//evil.example'
+    );
+  });
+
+  it.each([
+    '/assets/index-0a1b2c3d.js',
+    '/assets/de-0a1b2c3d.js',
+    '/assets/index-0a1b2c3d.css',
+    '/favicon.svg',
+    '/api/statistics.json',
+    '/styles/liberty.json',
+    '/missing.png',
+    // Only /index.html itself is a page; these get S3's error, as before.
+    '/de/index.html',
+    '/INDEX.HTML',
+  ])('serves the file %s on www.chronas.org as before', (uri) => {
+    const event = viewerRequest({ uri, headers: { ...WWW, range: { value: 'bytes=0-9' } } });
+    const request = handler(event);
+    expect(request).toBe(event.request);
+    expect(request.uri).toBe(uri);
+    expect(request.headers).toEqual(WWW);
+  });
+
+  it('answers other methods on www.chronas.org with 405, not a redirect', () => {
+    for (const method of ['POST', 'PUT', 'OPTIONS'])
+      expect(handler(viewerRequest({ method, uri: '/', headers: WWW }))).toEqual(NOT_ALLOWED);
+  });
+
+  it.each([
+    'chronas.org',
+    'de.chronas.org',
+    'light.chronas.org',
+    'www.chronas.org.evil.example',
+    'wwwchronas.org',
+    'd3bfof98puvj92.cloudfront.net',
+    // Not www.chronas.org exactly: the app on www, as before.
+    'www.chronas.org:443',
+    'www.chronas.org.',
+  ])('sends the app on %s, without a redirect', (host) => {
+    const request = handler(viewerRequest({ uri: '/de/', headers: { host: { value: host } } }));
+    expect(request.uri).toBe('/index.html');
+    expect(request).not.toHaveProperty('statusCode');
+  });
+
+  it('sends the app when there is no Host header', () => {
+    expect(handler(viewerRequest({ uri: '/' })).uri).toBe('/index.html');
+  });
+});
+
 describe('FUNCTION_TESTS (what harden checks with test-function)', () => {
   it.each(FUNCTION_TESTS.map((test) => [test.name, test]))(
     'gives the expected result for %s',
@@ -183,10 +302,15 @@ describe('FUNCTION_TESTS (what harden checks with test-function)', () => {
     }
   );
 
-  it('covers an app path, a refused method and a range request', () => {
+  it('covers an app path, a refused method, a range request, and a page and a file of www.chronas.org', () => {
     const events = FUNCTION_TESTS.map((test) => test.event.request);
+    const onWww = (r) => r.headers.host.value === 'www.chronas.org';
     expect(events.some((r) => r.method === 'GET' && !r.uri.includes('.'))).toBe(true);
     expect(events.some((r) => r.method === 'POST')).toBe(true);
     expect(events.some((r) => r.headers.range && r.headers['if-range'])).toBe(true);
+    expect(
+      events.some((r) => onWww(r) && Object.values(r.querystring).some((v) => v.multiValue))
+    ).toBe(true);
+    expect(events.some((r) => onWww(r) && r.uri.startsWith('/assets/'))).toBe(true);
   });
 });
