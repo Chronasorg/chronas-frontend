@@ -132,8 +132,8 @@ Why each part:
   query string is passed on as it is (the cache policy forwards none to S3).
   Every object in the bucket has a file extension (checked 2026-12-12); a
   file without one would get `/index.html` instead.
-- **One address (`www.chronas.org` → `chronas.org`).** Added 2026-12-16, live
-  after the next `harden --apply`. The API's edge cache keys on the `Origin`
+- **One address (`www.chronas.org` → `chronas.org`).** Live since 2026-12-16
+  (`harden --apply`). The API's edge cache keys on the `Origin`
   header (its CORS allows only `*.chronas.org`), so the map data was cached
   once for `chronas.org` and once more for `www.chronas.org`: from Dec 13 to
   15, www sent 22% of the area requests, and 71% of them missed the cache
