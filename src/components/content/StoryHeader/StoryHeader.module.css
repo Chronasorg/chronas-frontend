@@ -10,8 +10,6 @@
  */
 
 .header {
-  --story-digits: 'Fraunces', Georgia, serif;
-
   background-color: rgb(var(--story-surface));
   color: rgb(var(--story-ink));
   padding: 14px 20px 12px;

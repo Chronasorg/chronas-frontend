@@ -422,7 +422,7 @@ function deploy(environment: string): void {
   run(
     `aws s3 sync dist/ s3://${config.s3Bucket}/ --delete ` +
     `--exclude "*.js" --exclude "*.js.map" --exclude "index.html" --exclude "api/*" ` +
-    `--exclude "styles/*" ` +
+    `--exclude "styles/*" --exclude "*.woff2" ` +
     `--cache-control "public, max-age=31536000, immutable" ` +
     `--profile ${config.awsProfile} --region ${config.awsRegion}`
   );
@@ -459,6 +459,21 @@ function deploy(environment: string): void {
     `aws s3 cp dist/ s3://${config.s3Bucket}/ ` +
     `--recursive --exclude "*" --include "*.js" ` +
     `--content-type "application/javascript" ` +
+    `--cache-control "public, max-age=31536000, immutable" ` +
+    `--metadata-directive REPLACE ` +
+    `--profile ${config.awsProfile} --region ${config.awsRegion}`
+  );
+
+  // Web fonts (assets/*.woff2, fingerprinted by Vite) with an explicit content
+  // type: the CLI guesses types from its mimetypes table, which may not know
+  // .woff2, and the post-deploy check requires font/woff2. Excluded from the
+  // sync above, so --delete keeps the fonts of earlier builds, as it keeps their
+  // JS, for tabs still open on them.
+  console.log('   Uploading web fonts...');
+  run(
+    `aws s3 cp dist/ s3://${config.s3Bucket}/ ` +
+    `--recursive --exclude "*" --include "*.woff2" ` +
+    `--content-type "font/woff2" ` +
     `--cache-control "public, max-age=31536000, immutable" ` +
     `--metadata-directive REPLACE ` +
     `--profile ${config.awsProfile} --region ${config.awsRegion}`

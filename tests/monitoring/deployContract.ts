@@ -119,9 +119,10 @@ export function encodePath(path: string): string {
 
 /**
  * Content type per extension. S3 sends what `aws s3 sync` guessed at upload;
- * for `.pbf` that is `binary/octet-stream`. Every extension in `public/` must
- * have an entry (a unit test checks it), so a new kind of file can't ship
- * unchecked.
+ * for `.pbf` that is `binary/octet-stream`. `.woff2` (the story digits font
+ * Vite emits from `src/assets/`) is uploaded as `font/woff2` explicitly. Every
+ * extension in `public/` and of the asset files in `src/assets/` must have an
+ * entry (a unit test checks it), so a new kind of file can't ship unchecked.
  */
 export const CONTENT_TYPES: Readonly<Record<string, RegExp>> = {
   js: /^(application|text)\/javascript\b/,
@@ -135,6 +136,7 @@ export const CONTENT_TYPES: Readonly<Record<string, RegExp>> = {
   svg: /^image\/svg\+xml\b/,
   ico: /^image\/(x-icon|vnd\.microsoft\.icon)\b/,
   md: /^text\/(markdown|plain)\b/,
+  woff2: /^font\/woff2\b/,
 };
 
 export function extensionOf(path: string): string {

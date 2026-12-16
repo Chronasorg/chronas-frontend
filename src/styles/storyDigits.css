@@ -1,0 +1,22 @@
+/**
+ * The serif of the story's year digits (issue #17): a self-hosted subset of
+ * Fraunces (src/assets/fonts/LICENSE.md). Vite fingerprints the file into
+ * assets/; no request goes to Google Fonts. The unicode-range is the subset's
+ * characters, so any other character in a digit span gets Georgia.
+ *
+ * `--story-digits` is defined here only; StoryHeader, AtThisTime and
+ * StoryPictures use it (storyDigits.test.ts checks it).
+ */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('../assets/fonts/fraunces-digits.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0020, U+002C-002E, U+0030-0039, U+00B7, U+2013, U+2212;
+}
+
+:root {
+  --story-digits: 'Fraunces', Georgia, serif;
+}

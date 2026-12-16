@@ -7,7 +7,6 @@
 
 .section,
 .gallery {
-  --story-digits: 'Fraunces', Georgia, serif;
   --pictures-accent: rgb(var(--story-accent, 33 33 33));
   --pictures-ink: rgb(33, 33, 33);
   --pictures-ink-2: rgb(106, 106, 106);
@@ -304,7 +303,7 @@
 .viewerYear {
   margin: 0;
   color: rgba(255, 255, 255, 0.75);
-  font: 500 13px var(--story-digits, Georgia, serif);
+  font: 500 13px var(--story-digits);
   font-variant-numeric: lining-nums tabular-nums;
 }
 

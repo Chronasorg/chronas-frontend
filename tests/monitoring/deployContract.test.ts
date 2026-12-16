@@ -50,6 +50,7 @@ function goodOrigin(): Map<string, HttpAnswer> {
     ['/fonts/Noto%20Sans%20Regular/0-255.pbf', file('binary/octet-stream', YEAR)],
     ['/images/favicon.ico', file('image/vnd.microsoft.icon', YEAR)],
     ['/favicon.svg', file('image/svg+xml', YEAR)],
+    ['/assets/fraunces-digits-EEEE.woff2', file('font/woff2', YEAR)],
   ]);
 }
 
@@ -62,6 +63,7 @@ const BUILD = [
   { path: '/fonts/Noto Sans Regular/0-255.pbf', size: 100 },
   { path: '/images/favicon.ico', size: 100 },
   { path: '/favicon.svg', size: 100 },
+  { path: '/assets/fraunces-digits-EEEE.woff2', size: 100 },
   { path: '/index.html', size: HTML.length },
 ];
 
@@ -133,11 +135,46 @@ describe('the file list', () => {
     const missing = [...extensions].filter((extension) => CONTENT_TYPES[extension] === undefined);
     expect(missing, 'add these extensions to CONTENT_TYPES').toEqual([]);
   });
+
+  it('has a content type for every kind of asset file in src/assets/ (fonts)', () => {
+    const assetsDir = join(import.meta.dirname, '..', '..', 'src', 'assets');
+    const extensions = new Set(
+      listFiles(assetsDir)
+        .map((file) => extensionOf(file.path))
+        // The licence texts next to the files; Vite emits only what is imported.
+        .filter((extension) => extension !== 'md' && extension !== 'txt')
+    );
+    expect(extensions.has('woff2')).toBe(true);
+    const missing = [...extensions].filter((extension) => CONTENT_TYPES[extension] === undefined);
+    expect(missing, 'add these extensions to CONTENT_TYPES').toEqual([]);
+  });
+
+  it('takes font/woff2 for .woff2 and nothing else', () => {
+    const woff2 = CONTENT_TYPES['woff2'];
+    expect(woff2?.test('font/woff2')).toBe(true);
+    expect(woff2?.test('binary/octet-stream')).toBe(false);
+    expect(woff2?.test('application/octet-stream')).toBe(false);
+  });
 });
 
 describe('the asset contract', () => {
   it('passes for a deploy as scripts/deploy.ts uploads it', async () => {
     expect(await check(goodOrigin())).toEqual([]);
+  });
+
+  it('fails for a font uploaded without its content type', async () => {
+    const files = goodOrigin();
+    files.set('/assets/fraunces-digits-EEEE.woff2', {
+      status: 200,
+      headers: {
+        'content-type': 'binary/octet-stream',
+        'cache-control': YEAR,
+        'content-length': '100',
+      },
+    });
+    expect(await check(files)).toEqual([
+      '/assets/fraunces-digits-EEEE.woff2: content type "binary/octet-stream" does not match .woff2',
+    ]);
   });
 
   it('fails when a file of public/ is missing from the bucket (#52: /styles/liberty.json)', async () => {

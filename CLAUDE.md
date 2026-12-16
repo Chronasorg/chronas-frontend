@@ -273,6 +273,11 @@ Workflow at `.github/workflows/deploy-prod.yml`:
 - Everything else in `dist/`: `max-age=31536000, immutable`. That includes the un-hashed files
   copied from `public/` (`fonts/`, `images/`), not just fingerprinted `assets/*`, so browsers
   can keep an edited un-hashed file for up to a year. Rename it rather than editing it in place.
+- Web fonts: the story's year digits use a self-hosted Fraunces subset
+  (`src/assets/fonts/fraunces-digits.woff2`, licence next to it), imported by
+  `src/styles/storyDigits.css`, so it lands fingerprinted in `assets/`. `deploy.ts` uploads
+  `*.woff2` with `font/woff2` (the post-deploy check requires it), and `vite.config.ts` never
+  inlines fonts as `data:` URLs (`assetsInlineLimit`), because the CSP's `font-src` has no `data:`.
 - CloudFront `/*` invalidation runs on every deploy (it clears the edge cache, not browser caches)
 
 ### Production URLs

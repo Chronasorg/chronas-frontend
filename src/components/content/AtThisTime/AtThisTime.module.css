@@ -6,7 +6,6 @@
  */
 
 .section {
-  --story-digits: 'Fraunces', Georgia, serif;
   --now-accent: rgb(var(--story-accent, 33 33 33));
   --now-ink: rgb(33, 33, 33);
   --now-ink-2: rgb(106, 106, 106);
