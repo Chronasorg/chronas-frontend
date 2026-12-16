@@ -95,7 +95,7 @@ import {
   WWW_FILE,
   WWW_HOST,
   wwwFileProblem,
-  wwwPagePaths,
+  wwwPageChecks,
   wwwRedirectProblem,
 } from './distribution-hardening-config.mjs';
 import { diffLines, hasChanges } from './diff.mjs';
@@ -470,14 +470,15 @@ async function verify({ appOnly = false } = {}) {
     // redirected to chronas.org, its files are not.
     if (host === LIVE_CONFIG_HOST) {
       const www = { host: WWW_HOST };
-      for (const target of wwwPagePaths(id))
-        await check(`${WWW_HOST}${target}: 301 to chronas.org`, { ...www, target }, (response) =>
-          wwwRedirectProblem(response, target)
+      const pages = wwwPageChecks(id);
+      for (const { target, location } of pages)
+        await check(`${WWW_HOST}${target}: 301 to ${location}`, { ...www, target }, (response) =>
+          wwwRedirectProblem(response, location)
         );
       await check(
-        `HEAD of ${WWW_HOST}/: 301 to chronas.org`,
-        { ...www, method: 'HEAD', target: '/' },
-        (response) => wwwRedirectProblem(response, '/')
+        `HEAD of ${WWW_HOST}${pages[0].target}: 301 to ${pages[0].location}`,
+        { ...www, method: 'HEAD', target: pages[0].target },
+        (response) => wwwRedirectProblem(response, pages[0].location)
       );
       await check(
         `${WWW_HOST}${WWW_FILE}: the file, not redirected`,

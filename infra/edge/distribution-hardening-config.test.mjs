@@ -60,7 +60,7 @@ import {
   writableErrorResponses,
   WWW_FILE,
   wwwFileProblem,
-  wwwPagePaths,
+  wwwPageChecks,
   wwwRedirectProblem,
 } from './distribution-hardening-config.mjs';
 import { hasChanges } from './diff.mjs';
@@ -774,28 +774,36 @@ describe('verify judges', () => {
     );
   });
 
-  it('wwwRedirectProblem wants a 301 to the same path and query on chronas.org', () => {
-    const target = '/edge-check/x?year=1789&value=Holy%20Roman%20Empire&a=1&a=2';
+  it('wwwRedirectProblem wants a 301 to exactly the expected location', () => {
+    const root = 'https://chronas.org/';
+    const expected =
+      'https://chronas.org/edge-check/x?a=1&a=2&value=Holy%20Roman%20Empire&year=1789';
     const to = (location) => page(301, { location });
-    expect(wwwRedirectProblem(to(`https://chronas.org${target}`), target)).toBeNull();
-    expect(wwwRedirectProblem(to('https://chronas.org/'), '/')).toBeNull();
-    // Another status, host, path, or a query that lost or re-encoded a value.
-    expect(wwwRedirectProblem(page(302, { location: 'https://chronas.org/' }), '/')).toMatch(
+    expect(wwwRedirectProblem(to(expected), expected)).toBeNull();
+    expect(wwwRedirectProblem(to(root), root)).toBeNull();
+    // Another status, host, path, or a query that lost, moved or re-encoded a value.
+    expect(wwwRedirectProblem(page(302, { location: root }), root)).toMatch(
       /expected 301 to https:\/\/chronas\.org\/, got 302/
     );
-    expect(wwwRedirectProblem(to('https://www.chronas.org/'), '/')).toMatch(/expected 301/);
-    expect(wwwRedirectProblem(to('https://chronas.org.evil.example/'), '/')).toMatch(
+    expect(wwwRedirectProblem(to('https://www.chronas.org/'), root)).toMatch(/expected 301/);
+    expect(wwwRedirectProblem(to('https://chronas.org.evil.example/'), root)).toMatch(
       /expected 301/
     );
-    expect(wwwRedirectProblem(to('https://chronas.org/'), target)).toMatch(/expected 301/);
+    expect(wwwRedirectProblem(to(root), expected)).toMatch(/expected 301/);
     expect(
       wwwRedirectProblem(
-        to('https://chronas.org/edge-check/x?year=1789&value=Holy%2520Roman%2520Empire&a=1&a=2'),
-        target
+        to('https://chronas.org/edge-check/x?year=1789&value=Holy%20Roman%20Empire&a=1&a=2'),
+        expected
       )
-    ).toMatch(/to https:\/\/chronas\.org\/edge-check\/x\?year=1789&value=Holy%2520/);
+    ).toMatch(/to https:\/\/chronas\.org\/edge-check\/x\?year=1789&/);
+    expect(
+      wwwRedirectProblem(
+        to('https://chronas.org/edge-check/x?a=1&a=2&value=Holy%2520Roman%2520Empire&year=1789'),
+        expected
+      )
+    ).toMatch(/value=Holy%2520/);
     // The app with 200 is not a redirect.
-    expect(wwwRedirectProblem(page(200, html, INDEX_HTML), '/')).toMatch(/expected 301/);
+    expect(wwwRedirectProblem(page(200, html, INDEX_HTML), root)).toMatch(/expected 301/);
   });
 
   it('wwwFileProblem wants the file with 200, not a redirect', () => {
@@ -810,17 +818,23 @@ describe('verify judges', () => {
     expect(wwwFileProblem(page(200, html, INDEX_HTML))).toMatch(/expected the file/);
   });
 
-  it('wwwPagePaths are pages (app paths or /index.html) with a query string to keep', () => {
-    const paths = wwwPagePaths('123e4567-e89b-12d3-a456-426614174000');
-    expect(paths).toContain('/');
-    expect(paths).toContain('/index.html');
-    const withQuery = paths.find((p) => p.includes('?'));
-    expect(withQuery).toMatch(/%20/);
-    expect(withQuery).toMatch(/&a=1&a=2/);
-    for (const p of paths) {
-      const last = p.split('?')[0].split('/').pop();
+  // viewer-request.test.mjs runs each target through the function and expects its location.
+  it('wwwPageChecks are pages that expect their path on chronas.org', () => {
+    const checks = wwwPageChecks('123e4567-e89b-12d3-a456-426614174000');
+    const targets = checks.map((c) => c.target);
+    expect(targets).toContain('/');
+    expect(targets).toContain('/index.html');
+    for (const { target, location } of checks) {
+      const path = target.split('?')[0];
+      const last = path.split('/').pop();
       expect(last === 'index.html' || !last.includes('.')).toBe(true);
+      expect(location.startsWith(`https://chronas.org${path}`)).toBe(true);
     }
+    // One check has a query the function must reorder, a repeated key and a %20.
+    const withQuery = checks.find((c) => c.target.includes('?'));
+    expect(withQuery.location).not.toBe(`https://chronas.org${withQuery.target}`);
+    expect(withQuery.location).toMatch(/a=1&a=2&/);
+    expect(withQuery.location).toMatch(/%20/);
     expect(WWW_FILE.split('/').pop()).toContain('.');
   });
 

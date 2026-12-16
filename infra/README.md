@@ -94,15 +94,15 @@ error responses. The target is rendered from
 `edge/distribution-hardening-config.mjs`. Live since 2026-12-12 (`harden
 --apply`); `verify` checks every row below.
 
-| Request                                                              | Answer                                                  |
-| -------------------------------------------------------------------- | ------------------------------------------------------- |
-| `GET`, `HEAD` of a path without a file extension (`/`, `/de/`, `/a`) | the app (`/index.html`) with 200, any query string      |
-| the same, or `/index.html`, on `www.chronas.org`                     | 301 to the same path and query string on `chronas.org`  |
-| `GET`, `HEAD` of a file (`/assets/…`, `/api/statistics.json`)        | the file; a file that isn't in the bucket gets S3's 403 |
-| with `Range` or `If-Range`                                           | the header is ignored: the whole file, compressed       |
-| `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS` over HTTPS               | 405 with `Allow: GET, HEAD`, from the function          |
-| any method over plain HTTP                                           | redirect to HTTPS (301 for `GET`, `HEAD`; 307 others)   |
-| `GET` with a body                                                    | CloudFront's own 403 page                               |
+| Request                                                              | Answer                                                        |
+| -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `GET`, `HEAD` of a path without a file extension (`/`, `/de/`, `/a`) | the app (`/index.html`) with 200, any query string            |
+| the same, or `/index.html`, on `www.chronas.org`                     | 301 to the same path and query (keys sorted) on `chronas.org` |
+| `GET`, `HEAD` of a file (`/assets/…`, `/api/statistics.json`)        | the file; a file that isn't in the bucket gets S3's 403       |
+| with `Range` or `If-Range`                                           | the header is ignored: the whole file, compressed             |
+| `POST`, `PUT`, `DELETE`, `PATCH`, `OPTIONS` over HTTPS               | 405 with `Allow: GET, HEAD`, from the function                |
+| any method over plain HTTP                                           | redirect to HTTPS (301 for `GET`, `HEAD`; 307 others)         |
+| `GET` with a body                                                    | CloudFront's own 403 page                                     |
 
 Why each part:
 
@@ -138,8 +138,8 @@ Why each part:
   once for `chronas.org` and once more for `www.chronas.org`: from Dec 13 to
   15, www sent 22% of the area requests, and 71% of them missed the cache
   (52% for `chronas.org`). A page of www (a path that gets the app, or
-  `/index.html`) now gets a 301 to the same path and query string on
-  `chronas.org`, with `Cache-Control: max-age=86400`. The browser keeps the
+  `/index.html`) now gets a 301 to the same path and query string (its keys
+  sorted) on `chronas.org`, with `Cache-Control: max-age=86400`. The browser keeps the
   fragment (`/#/?year=1000`), where the app keeps its state. Files on www are
   served as before: a page opened there earlier still loads its chunks and
   language files, which as module scripts from another origin would need
@@ -147,10 +147,12 @@ Why each part:
   from the values as CloudFront passes them, as sent (still percent-encoded,
   as in AWS's own query string example); `verify` checks a query with `%20`
   and a repeated key through the live site. The event has one field per key,
-  so the values of a repeated key come together at its first place
-  (`?a=1&b=2&a=3` → `?a=1&a=3&b=2`), keys that look like numbers come first,
-  and a key without `=` gets one (`?markersOff` → `?markersOff=`); the app
-  reads all of these the same. Only the host `www.chronas.org` itself is
+  and CloudFront's runtime doesn't keep the key order of the event (on
+  2026-12-16 `test-function` turned `year, value, a` into `value, a, year`, and
+  the first `harden --apply` stopped there), so the function sorts the keys:
+  `?year=1789&a=3&b=2&a=1` → `?a=3&a=1&b=2&year=1789`, the values of a
+  repeated key together and in their order. A key without `=` gets one (`?markersOff` →
+  `?markersOff=`). The app reads all of these the same. Only the host `www.chronas.org` itself is
   redirected (in any case); with a port or a trailing dot the request gets
   the app on www, as before. What a visitor stored on www (`localStorage`: the language, the
   settings) stays there; on `chronas.org` they start with the defaults once.
