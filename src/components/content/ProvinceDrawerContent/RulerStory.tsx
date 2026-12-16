@@ -90,7 +90,7 @@ export function RulerStory({
 }: RulerStoryProps): React.ReactElement {
   const { t } = useTranslation();
   const loadStory = useStoryStore((s) => s.loadStory);
-  const clearStory = useStoryStore((s) => s.clearStory);
+  const releaseStory = useStoryStore((s) => s.releaseStory);
   const storyEntity = useStoryStore((s) => s.entity);
   const influence = useStoryStore((s) => s.influence);
   const linked = useStoryStore((s) => s.linked);
@@ -104,8 +104,10 @@ export function RulerStory({
     loadStory('ruler', entityId);
   }, [loadStory, entityId]);
 
-  // Leaving the ruler tab or closing the panel ends the selection and its running reads
-  useEffect(() => () => clearStory(), [clearStory]);
+  // Leaving the ruler tab or closing the panel ends the selection and its
+  // running reads; a StrictMode remount, which selects the ruler again at
+  // once, keeps them (see releaseStory).
+  useEffect(() => () => releaseStory(), [releaseStory]);
 
   // Until the store has this ruler (the first render, a ruler change) its parts count as loading
   const isCurrent = storyEntity?.dimension === 'ruler' && storyEntity.entityId === entityId;

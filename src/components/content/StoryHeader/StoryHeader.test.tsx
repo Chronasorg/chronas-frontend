@@ -395,16 +395,11 @@ describe('StoryHeader', () => {
     );
   });
 
-  describe('lifetime and actions', () => {
+  describe('lifetime', () => {
     it('shows the years of the chart as the lifetime, also when the first point has 0 provinces', () => {
       renderHeader({ influence: BYZANTIUM_API });
       expect(screen.getByTestId('story-lifetime')).toHaveTextContent('395 to 1454');
       expect(screen.getByRole('slider')).toHaveAttribute('aria-valuemin', '395');
-    });
-
-    it('shows the actions in the name row', () => {
-      renderHeader({ actions: <button type="button">Close</button> });
-      expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     });
   });
 

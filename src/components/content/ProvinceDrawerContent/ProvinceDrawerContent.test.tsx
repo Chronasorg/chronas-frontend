@@ -22,6 +22,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { StrictMode } from 'react';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { ProvinceDrawerContent } from './ProvinceDrawerContent';
 import {
@@ -883,6 +884,50 @@ describe('ProvinceDrawerContent', () => {
       expect(requestedUrls().sort()).toEqual([ROM_INFLUENCE, ROM_LINKED].sort());
     });
 
+    it('reads the story once under StrictMode, which runs the effects twice', async () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+      render(
+        <StrictMode>
+          <ProvinceDrawerContent
+            provinceId="Italia"
+            provinceData={SAMPLE_PROVINCE_DATA}
+            metadata={SAMPLE_METADATA}
+          />
+        </StrictMode>
+      );
+
+      expect(await screen.findByTestId('story-chart')).toBeInTheDocument();
+      // The linked read of the first setup is still the one that runs
+      expect(requestedUrls().sort()).toEqual([ROM_INFLUENCE, ROM_LINKED].sort());
+      const linkedSignal = (
+        mockGet.mock.calls.find((call) => call[0] === ROM_LINKED)?.[1] as {
+          signal: AbortSignal;
+        }
+      ).signal;
+      expect(linkedSignal.aborted).toBe(false);
+      act(() => {
+        pending.get(ROM_LINKED)?.resolve(EMPTY_LINKED);
+      });
+      expect(await screen.findByTestId('mock-article-iframe')).toBeInTheDocument();
+      expect(mockGet).toHaveBeenCalledTimes(2);
+    });
+
+    it('ends the selection and its running reads when the ruler story is gone', async () => {
+      serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+      const { unmount } = renderRuler();
+      const linkedSignal = (
+        mockGet.mock.calls.find((call) => call[0] === ROM_LINKED)?.[1] as {
+          signal: AbortSignal;
+        }
+      ).signal;
+
+      unmount();
+      await waitFor(() => {
+        expect(useStoryStore.getState().entity).toBeNull();
+      });
+      expect(linkedSignal.aborted).toBe(true);
+    });
+
     it('selects Story while the linked records load, without mounting the article', () => {
       serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
       renderRuler();
@@ -1123,7 +1168,10 @@ describe('ProvinceDrawerContent', () => {
 
       fireEvent.click(screen.getByTestId('province-tab-culture'));
 
-      expect(useStoryStore.getState().entity).toBeNull();
+      // The release waits for the end of the commit (a StrictMode remount keeps the reads)
+      await waitFor(() => {
+        expect(useStoryStore.getState().entity).toBeNull();
+      });
     });
 
     it('shows no story and makes no request for a ruler without metadata', () => {

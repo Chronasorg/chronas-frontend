@@ -16,7 +16,7 @@ import { AREA_LABEL_CONFIG } from '../config/mapTheme';
 import { computeAdjacencyGraph, findConnectedComponents } from '../utils/geoLabelUtils';
 import type { AdjacencyGraph } from '../utils/geoLabelUtils';
 import { AREAS, METADATA, MARKERS } from '../api/endpoints';
-import type { Marker, MarkerFilterState, MarkerType } from '../api/types';
+import type { Marker, MarkerFilterState, MarkerType, MetadataEntry } from '../api/types';
 import {
   isRecord,
   sanitizeAreaData,
@@ -261,23 +261,10 @@ export interface EntityMetadata {
 }
 
 /**
- * Metadata entry with name and color
+ * Metadata entry with name and color: the one type of `src/api/types.ts`, so
+ * the store has every field the checks keep (`icon`, `baseName`).
  */
-export interface MetadataEntry {
-  /** Display name */
-  name: string;
-  /**
-   * The API's own (English) name, when `name` is the one of the UI language.
-   * Links of the legacy app name entities by it (see areaDeepLink.ts).
-   */
-  baseName?: string;
-  /** Color value (rgba string) */
-  color: string;
-  /** Optional: Wikipedia URL for the entity */
-  wiki?: string;
-  /** Optional: parent category for religionGeneral mapping */
-  parent?: string;
-}
+export type { MetadataEntry };
 
 /**
  * Label feature properties for entity labels on the map.

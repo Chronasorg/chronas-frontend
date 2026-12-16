@@ -7,14 +7,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   STORY_PROVINCE_LIMIT,
+  STORY_INSPECT_LIMIT,
   STORY_RECORD_LIMIT,
   STORY_TEXT_LIMIT,
-  STORY_YEAR_LIMIT,
   sanitizeInfluence,
   sanitizeLinkedItems,
   youtubeVideoId,
 } from './sanitize';
 import { SUPPORTED_LANGUAGES } from '../i18n/languages';
+import { MAX_YEAR, MIN_YEAR } from '../config/yearRange';
 
 const PICTURE = 'https://upload.wikimedia.org/wikipedia/commons/5/50/San_Bonifacio_IV_papa1.gif';
 const PICTURE_2 = 'https://upload.wikimedia.org/wikipedia/commons/2/27/Anatolios.jpg';
@@ -87,8 +88,8 @@ const EXPECTED_WIKIDATA_LINKED = {
       kind: 'people',
       image: PETER_II,
       year: 1204,
-      // The API sends the picture's address as `w` when it has no wiki.
-      wiki: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Peter_II.jpg/320px-Peter_II.jpg',
+      // The API sends the picture's address as `w` when it has no wiki: no
+      // Wikipedia title, so the picture has no `wiki`.
     },
     {
       name: 'Battle of Las Navas de Tolosa',
@@ -213,21 +214,23 @@ describe('sanitizeInfluence', () => {
     ]);
   });
 
-  it('drops years beyond the story limit instead of clamping them', () => {
+  it('drops years outside the timeline instead of clamping them', () => {
     const data = {
       data: {
         influence: [
           { '-999999': [1, 0, 0] },
           { '999999': [2, 0, 0] },
-          { [String(STORY_YEAR_LIMIT + 1)]: [3, 0, 0] },
-          { [String(-STORY_YEAR_LIMIT)]: [4, 0, 0] },
-          { [String(STORY_YEAR_LIMIT)]: [5, 0, 0] },
+          { [String(MAX_YEAR + 1)]: [3, 0, 0] },
+          { [String(MIN_YEAR - 1)]: [6, 0, 0] },
+          { '3000': [7, 0, 0] },
+          { [String(MIN_YEAR)]: [4, 0, 0] },
+          { [String(MAX_YEAR)]: [5, 0, 0] },
         ],
       },
     };
     expect(sanitizeInfluence(data)).toEqual([
-      { year: -STORY_YEAR_LIMIT, provinces: 4 },
-      { year: STORY_YEAR_LIMIT, provinces: 5 },
+      { year: MIN_YEAR, provinces: 4 },
+      { year: MAX_YEAR, provinces: 5 },
     ]);
   });
 
@@ -264,18 +267,36 @@ describe('sanitizeLinkedItems', () => {
     expect(sanitizeLinkedItems([])).toBeNull();
   });
 
-  it('returns null for an object with neither a map nor a media list', () => {
+  it('returns null unless both the map and the media list are arrays', () => {
     expect(sanitizeLinkedItems({})).toBeNull();
     expect(sanitizeLinkedItems({ error: 'Internal error' })).toBeNull();
     expect(sanitizeLinkedItems({ map: 'x', media: { a: 1 } })).toBeNull();
+    // A changed response shape is an error, not a story without links.
+    expect(sanitizeLinkedItems({ map: [] })).toBeNull();
+    expect(sanitizeLinkedItems({ media: [] })).toBeNull();
+    expect(sanitizeLinkedItems({ map: 'broken', media: [] })).toBeNull();
+    expect(sanitizeLinkedItems({ map: [person()], media: null })).toBeNull();
   });
 
-  it('gives an empty list for one missing or malformed list', () => {
+  it('gives empty lists for an entity without links', () => {
     const empty = { items: [], pictures: [], videos: [] };
     expect(sanitizeLinkedItems({ map: [], media: [] })).toEqual(empty);
-    expect(sanitizeLinkedItems({ map: [] })).toEqual(empty);
-    expect(sanitizeLinkedItems({ map: 'x', media: [] })).toEqual(empty);
-    expect(sanitizeLinkedItems({ map: [person()], media: null })?.items).toHaveLength(1);
+  });
+
+  it('keeps no address as the Wikipedia title of a record', () => {
+    const address = 'https://upload.wikimedia.org/wikipedia/commons/a/a1/Peter_II.jpg';
+    const result = sanitizeLinkedItems({
+      map: [person({ w: address }), person({ w: '//en.wikipedia.org/wiki/X' })],
+      media: [picture({ w: address }), picture({ id: address, w: 'HTTP://example.org/x' })],
+    });
+    expect(result?.items).toHaveLength(2);
+    expect(result?.pictures).toHaveLength(2);
+    for (const record of [...(result?.items ?? []), ...(result?.pictures ?? [])]) {
+      expect(record).not.toHaveProperty('wiki');
+    }
+    // A title with a colon is still a title.
+    const titled = sanitizeLinkedItems({ map: [person({ w: 'Star_Wars:_Episode_I' })], media: [] });
+    expect(titled?.items[0]?.wiki).toBe('Star_Wars:_Episode_I');
   });
 
   describe('people and events (map)', () => {
@@ -303,7 +324,7 @@ describe('sanitizeLinkedItems', () => {
         t: 'ew',
         ct: 'metadata',
       });
-      expect(sanitizeLinkedItems({ map: [war] })?.items).toEqual([
+      expect(sanitizeLinkedItems({ map: [war], media: [] })?.items).toEqual([
         {
           name: 'Vandalic War',
           wiki: 'Vandalic_War',
@@ -332,7 +353,7 @@ describe('sanitizeLinkedItems', () => {
         ps: 'sources',
       };
       const map = Object.keys(codes).map((t) => person({ t }));
-      expect(sanitizeLinkedItems({ map })?.items.map((item) => item.kind)).toEqual(
+      expect(sanitizeLinkedItems({ map, media: [] })?.items.map((item) => item.kind)).toEqual(
         Object.values(codes)
       );
     });
@@ -354,7 +375,7 @@ describe('sanitizeLinkedItems', () => {
         person({ y: Number.NaN }),
         person({ n: 'Kept' }),
       ];
-      const items = sanitizeLinkedItems({ map })?.items ?? [];
+      const items = sanitizeLinkedItems({ map, media: [] })?.items ?? [];
       expect(items.map((item) => item.name)).toEqual(['Kept']);
     });
 
@@ -365,7 +386,7 @@ describe('sanitizeLinkedItems', () => {
         { type: 'Feature', properties: { n: 'C', y: 600, t: 'b' }, geometry: null },
         feature({ n: 'D', y: 600, t: 'p' }, [10, 95]),
       ];
-      expect(sanitizeLinkedItems({ map })?.items).toEqual([
+      expect(sanitizeLinkedItems({ map, media: [] })?.items).toEqual([
         { name: 'A', kind: 'people', year: 600 },
         { name: 'B', kind: 'people', year: 600 },
         { name: 'C', kind: 'battles', year: 600 },
@@ -376,6 +397,7 @@ describe('sanitizeLinkedItems', () => {
     it('decodes a URL-encoded name like a marker name', () => {
       const items = sanitizeLinkedItems({
         map: [person({ n: '%C3%8D%C3%B1igo of O%C3%B1a' }), person({ n: '50% of %C3%96l' })],
+        media: [],
       })?.items;
       expect(items?.map((item) => item.name)).toEqual(['Íñigo of Oña', '50% of %C3%96l']);
     });
@@ -385,11 +407,14 @@ describe('sanitizeLinkedItems', () => {
         map: [
           person({ y: 1e9 }),
           person({ y: -1e9 }),
-          person({ y: STORY_YEAR_LIMIT }),
+          person({ y: MAX_YEAR }),
+          person({ y: MAX_YEAR + 1 }),
+          person({ y: MIN_YEAR - 1 }),
           person({ y: 565.6, end: 1e9 }),
         ],
+        media: [],
       })?.items;
-      expect(items?.map((item) => item.year)).toEqual([STORY_YEAR_LIMIT, 566]);
+      expect(items?.map((item) => item.year)).toEqual([MAX_YEAR, 566]);
       expect(items?.[1]).not.toHaveProperty('end');
     });
 
@@ -405,6 +430,7 @@ describe('sanitizeLinkedItems', () => {
               origin: 'wikidata',
             }),
           ],
+          media: [],
         })?.items ?? [];
       expect({ ...item?.localizedNames }).toEqual({ de: 'Justin II.', fr: 'Justin II' });
       expect(item?.kind).toBe('people');
@@ -417,6 +443,7 @@ describe('sanitizeLinkedItems', () => {
       const [item] =
         sanitizeLinkedItems({
           map: [person({ names: { de: 'Justin II.' }, yd: 578, source: 'wikidata' })],
+          media: [],
         })?.items ?? [];
       expect(item).toBeDefined();
       for (const field of ['names', 'ln', 'localizedNames', 'yd', 'end', 'source', 'origin']) {
@@ -427,6 +454,7 @@ describe('sanitizeLinkedItems', () => {
     it('accepts a year of death equal to the year and drops one before it', () => {
       const items = sanitizeLinkedItems({
         map: [person({ end: 565 }), person({ end: 564 }), person({ end: Infinity })],
+        media: [],
       })?.items;
       expect(items?.map((item) => item.end)).toEqual([565, undefined, undefined]);
     });
@@ -442,7 +470,7 @@ describe('sanitizeLinkedItems', () => {
         { wd: 'P31' },
       ];
       for (const fields of invalid) {
-        const [item] = sanitizeLinkedItems({ map: [person(fields)] })?.items ?? [];
+        const [item] = sanitizeLinkedItems({ map: [person(fields)], media: [] })?.items ?? [];
         expect(item?.name).toBe('Justin II');
         for (const field of ['ln', 'localizedNames', 'end', 'wd', 'wikidataId', 'origin']) {
           expect(item).not.toHaveProperty(field);
@@ -454,7 +482,7 @@ describe('sanitizeLinkedItems', () => {
       const ln = JSON.parse(
         '{"__proto__": "x", "constructor": "y", "de": "Justin II."}'
       ) as unknown;
-      const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
+      const [item] = sanitizeLinkedItems({ map: [person({ ln })], media: [] })?.items ?? [];
       expect(Object.getPrototypeOf(item?.localizedNames)).toBeNull();
       expect(Object.keys(item?.localizedNames ?? {})).toEqual(['de']);
     });
@@ -463,7 +491,7 @@ describe('sanitizeLinkedItems', () => {
       const codes = SUPPORTED_LANGUAGES.map((l) => l.code);
       const ln: Record<string, string> = Object.fromEntries(codes.map((c) => [c, `N ${c}`]));
       Object.assign(ln, { la: 'Iustinus', 'pt-BR': 'Justino', zh_Hant: 'x', EN: 'Y', ' de': 'z' });
-      const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
+      const [item] = sanitizeLinkedItems({ map: [person({ ln })], media: [] })?.items ?? [];
       expect(Object.keys(item?.localizedNames ?? {}).sort()).toEqual([...codes].sort());
       expect(codes).toHaveLength(18);
     });
@@ -471,7 +499,7 @@ describe('sanitizeLinkedItems', () => {
     it('reads only own language codes of ln, not inherited ones', () => {
       const ln = Object.create({ de: 'Inherited' }) as Record<string, string>;
       ln['fr'] = 'Justin II';
-      const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
+      const [item] = sanitizeLinkedItems({ map: [person({ ln })], media: [] })?.items ?? [];
       expect({ ...item?.localizedNames }).toEqual({ fr: 'Justin II' });
     });
   });
@@ -493,6 +521,7 @@ describe('sanitizeLinkedItems', () => {
             [10.2, 36.8]
           ),
         ],
+        media: [],
       });
       expect(result?.items.map((item) => item.image)).toEqual([PICTURE_3, PICTURE_2]);
       expect(result?.pictures).toEqual([
@@ -530,7 +559,7 @@ describe('sanitizeLinkedItems', () => {
       const map = Object.keys(kinds).map((t, i) =>
         person({ t, img: `https://upload.wikimedia.org/wikipedia/commons/a/ab/K${String(i)}.jpg` })
       );
-      expect(sanitizeLinkedItems({ map })?.pictures.map((p) => p.kind)).toEqual(
+      expect(sanitizeLinkedItems({ map, media: [] })?.pictures.map((p) => p.kind)).toEqual(
         Object.values(kinds)
       );
     });
@@ -544,6 +573,7 @@ describe('sanitizeLinkedItems', () => {
           person({ ct: 'metadata', img: PICTURE }),
           person({ ct: undefined, img: PICTURE }),
         ],
+        media: [],
       });
       expect(result?.items).toHaveLength(5);
       for (const item of result?.items ?? []) expect(item).not.toHaveProperty('image');
@@ -590,7 +620,7 @@ describe('sanitizeLinkedItems', () => {
      */
     const raw: unknown = JSON.parse(
       readFileSync(
-        resolve(__dirname, '../../tests/fixtures/chronas-api/getLinked-wikidata.json'),
+        resolve(import.meta.dirname, '../../tests/fixtures/chronas-api/getLinked-wikidata.json'),
         'utf8'
       )
     );
@@ -602,7 +632,7 @@ describe('sanitizeLinkedItems', () => {
 
   describe('pictures and videos (media)', () => {
     it('keeps a Wikimedia picture', () => {
-      expect(sanitizeLinkedItems({ media: [picture()] })?.pictures).toEqual([
+      expect(sanitizeLinkedItems({ media: [picture()], map: [] })?.pictures).toEqual([
         {
           name: 'Pope Boniface IV',
           wiki: 'Pope_Boniface_IV',
@@ -622,7 +652,9 @@ describe('sanitizeLinkedItems', () => {
         picture({ id: 5 }),
         picture({ id: PICTURE_2, n: 'Kept' }),
       ];
-      expect(sanitizeLinkedItems({ media })?.pictures.map((p) => p.name)).toEqual(['Kept']);
+      expect(sanitizeLinkedItems({ map: [], media })?.pictures.map((p) => p.name)).toEqual([
+        'Kept',
+      ]);
     });
 
     it('normalizes the kinds of pictures and drops unknown ones', () => {
@@ -644,7 +676,7 @@ describe('sanitizeLinkedItems', () => {
           id: `https://upload.wikimedia.org/wikipedia/commons/a/ab/P${String(index)}.jpg`,
         })
       );
-      expect(sanitizeLinkedItems({ media })?.pictures.map((p) => p.kind)).toEqual([
+      expect(sanitizeLinkedItems({ map: [], media })?.pictures.map((p) => p.kind)).toEqual([
         'people',
         'battles',
         'battles',
@@ -657,12 +689,12 @@ describe('sanitizeLinkedItems', () => {
 
     it('keeps a picture without a year or a place, and drops a second one of the same address', () => {
       const media = [picture({ y: null }), picture({ n: 'Again' })];
-      const pictures = sanitizeLinkedItems({ media })?.pictures ?? [];
+      const pictures = sanitizeLinkedItems({ map: [], media })?.pictures ?? [];
       expect(pictures).toHaveLength(1);
       expect(pictures[0]).not.toHaveProperty('year');
       const [noPlace] =
-        sanitizeLinkedItems({ media: [feature({ n: 'X', id: PICTURE, t: 'misc' })] })?.pictures ??
-        [];
+        sanitizeLinkedItems({ media: [feature({ n: 'X', id: PICTURE, t: 'misc' })], map: [] })
+          ?.pictures ?? [];
       expect(noPlace).toEqual({ name: 'X', kind: 'misc', image: PICTURE });
     });
 
@@ -675,14 +707,14 @@ describe('sanitizeLinkedItems', () => {
         picture({ n: 'Thumb 2', id: thumb(500, '2/27/Anatolios.jpg') }),
         picture({ n: 'Original 2', id: PICTURE_2 }),
       ];
-      expect(sanitizeLinkedItems({ media })?.pictures.map((p) => p.name)).toEqual([
+      expect(sanitizeLinkedItems({ map: [], media })?.pictures.map((p) => p.name)).toEqual([
         'Pope Boniface IV',
         'Thumb 2',
       ]);
     });
 
     it('keeps a video with a YouTube id, without its address as a Wikipedia title', () => {
-      expect(sanitizeLinkedItems({ media: [video()] })?.videos).toEqual([
+      expect(sanitizeLinkedItems({ media: [video()], map: [] })?.videos).toEqual([
         { name: 'History of the Byzantine Empire', youtubeId: 'xh5PBN8C-is', year: 896 },
       ]);
     });
@@ -695,18 +727,18 @@ describe('sanitizeLinkedItems', () => {
         video({ id: 'https://youtu.be/w5zYpWcz1-E', n: 'Kept' }),
         video({ id: 'https://youtu.be/w5zYpWcz1-E', n: 'Again' }),
       ];
-      expect(sanitizeLinkedItems({ media })?.videos.map((v) => v.name)).toEqual(['Kept']);
+      expect(sanitizeLinkedItems({ map: [], media })?.videos.map((v) => v.name)).toEqual(['Kept']);
     });
 
     it('does not take a YouTube address as a picture', () => {
-      const result = sanitizeLinkedItems({ media: [video({ t: 'people' })] });
+      const result = sanitizeLinkedItems({ media: [video({ t: 'people' })], map: [] });
       expect(result?.pictures).toEqual([]);
       expect(result?.videos).toEqual([]);
     });
 
     it('drops a malformed media record and keeps the others', () => {
       const media = [null, 3, { properties: [] }, picture({ n: '' }), picture({ t: 4 }), picture()];
-      const result = sanitizeLinkedItems({ media });
+      const result = sanitizeLinkedItems({ map: [], media });
       expect(result?.pictures).toHaveLength(1);
     });
 
@@ -719,7 +751,7 @@ describe('sanitizeLinkedItems', () => {
         }),
         picture({ n: 'Thumb', id: thumb }),
       ];
-      expect(sanitizeLinkedItems({ media })?.pictures.map((p) => p.image)).toEqual([
+      expect(sanitizeLinkedItems({ map: [], media })?.pictures.map((p) => p.image)).toEqual([
         PICTURE,
         PICTURE_2,
       ]);
@@ -728,7 +760,8 @@ describe('sanitizeLinkedItems', () => {
     it('gives the widest delivered thumbnail of a scan a browser does not show', () => {
       const scan =
         'http://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-400px-Charter.tif.jpg';
-      const [kept] = sanitizeLinkedItems({ media: [picture({ id: scan })] })?.pictures ?? [];
+      const [kept] =
+        sanitizeLinkedItems({ media: [picture({ id: scan })], map: [] })?.pictures ?? [];
       expect(kept?.image).toBe(
         'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Charter.tif/lossy-page1-960px-Charter.tif.jpg'
       );
@@ -757,13 +790,47 @@ describe('sanitizeLinkedItems', () => {
       expect(result?.videos).toHaveLength(1);
     });
 
+    it(`looks at only the first ${String(STORY_INSPECT_LIMIT)} records of each list`, () => {
+      const malformed = Array.from({ length: STORY_INSPECT_LIMIT }, () => null);
+      const result = sanitizeLinkedItems({
+        map: [...malformed, person()],
+        media: [...malformed, picture(), video()],
+      });
+      expect(result).toEqual({ items: [], pictures: [], videos: [] });
+    });
+
+    it('does not read a record of a category that is full', () => {
+      let reads = 0;
+      const watched = picture({ n: 'Watched' }) as { properties: Record<string, unknown> };
+      const { n: _name, ...rest } = watched.properties;
+      watched.properties = rest;
+      Object.defineProperty(watched.properties, 'n', {
+        enumerable: true,
+        get: () => {
+          reads += 1;
+          return 'Watched';
+        },
+      });
+      const media = [
+        ...Array.from({ length: STORY_RECORD_LIMIT }, (_, i) =>
+          picture({ id: `https://upload.wikimedia.org/wikipedia/commons/a/ab/F${String(i)}.jpg` })
+        ),
+        watched,
+        video(),
+      ];
+      const result = sanitizeLinkedItems({ map: [], media });
+      expect(reads).toBe(0);
+      expect(result?.pictures).toHaveLength(STORY_RECORD_LIMIT);
+      expect(result?.videos).toHaveLength(1);
+    });
+
     it(`drops a record whose name is longer than ${String(STORY_TEXT_LIMIT)}`, () => {
       const atLimit = 'x'.repeat(STORY_TEXT_LIMIT);
       const map = [person({ n: atLimit }), person({ n: `${atLimit}x` })];
-      expect(sanitizeLinkedItems({ map })?.items.map((i) => i.name)).toEqual([atLimit]);
+      expect(sanitizeLinkedItems({ map, media: [] })?.items.map((i) => i.name)).toEqual([atLimit]);
       const [item] =
-        sanitizeLinkedItems({ map: [person({ w: 'w'.repeat(STORY_TEXT_LIMIT + 1) })] })?.items ??
-        [];
+        sanitizeLinkedItems({ map: [person({ w: 'w'.repeat(STORY_TEXT_LIMIT + 1) })], media: [] })
+          ?.items ?? [];
       expect(item?.name).toBe('Justin II');
       expect(item).not.toHaveProperty('wiki');
     });
@@ -777,7 +844,7 @@ describe('sanitizeLinkedItems', () => {
         person({ n: ' Justin\nII' }),
         person({ n: '  Leo III  ', w: ' \t ' }),
       ];
-      const items = sanitizeLinkedItems({ map })?.items ?? [];
+      const items = sanitizeLinkedItems({ map, media: [] })?.items ?? [];
       // 'Justin%00II' stays encoded (decodeMarkerName does not decode to a control character).
       expect(items.map((i) => i.name)).toEqual(['Justin%00II', 'Leo III']);
       expect(items[1]).not.toHaveProperty('wiki');
@@ -785,7 +852,7 @@ describe('sanitizeLinkedItems', () => {
 
     it('drops such names per language', () => {
       const ln = { de: ' ', fr: 'A\u0007', it: '\u200B', es: ' Justino II ' };
-      const [item] = sanitizeLinkedItems({ map: [person({ ln })] })?.items ?? [];
+      const [item] = sanitizeLinkedItems({ map: [person({ ln })], media: [] })?.items ?? [];
       expect({ ...item?.localizedNames }).toEqual({ es: 'Justino II' });
     });
   });

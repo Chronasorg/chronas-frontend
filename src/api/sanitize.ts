@@ -35,6 +35,7 @@ import type {
 } from './types';
 import { createDictionary, getOwn, hasOwnKey } from '../utils/ownProperty';
 import { SUPPORTED_LANGUAGES } from '../i18n/languages';
+import { MAX_YEAR, MIN_YEAR } from '../config/yearRange';
 import {
   WIKIMEDIA_THUMBNAIL_WIDTHS,
   isWikimediaImage,
@@ -389,21 +390,16 @@ export function sanitizeMarkers(data: unknown): Marker[] | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Years of the story, as for epics (EPIC_YEAR_LIMIT in timelineStore): the API
- * sends -2000 to 2000, and a year far beyond that is no date the chart or the
- * timeline can place.
- */
-export const STORY_YEAR_LIMIT = 10000;
-
-/**
- * A finite number as a whole year, or undefined when it lies beyond
- * ±STORY_YEAR_LIMIT. Such a year is not clamped: a point at the limit would
- * stretch the chart and the lifetime of the empire by thousands of years.
+ * A finite number as a whole year, or undefined when it lies outside the
+ * years the timeline can show (MIN_YEAR to MAX_YEAR, `config/yearRange.ts`):
+ * the chart's slider and the items set the app's year, and `setYear` would
+ * clamp such a year without a word. Such a year is not clamped here either: a
+ * point at the limit would stretch the chart and the lifetime of the empire.
  */
 function storyYear(value: unknown): number | undefined {
   if (!isFiniteNumber(value)) return undefined;
   const year = Math.round(value);
-  return Math.abs(year) > STORY_YEAR_LIMIT ? undefined : year;
+  return year < MIN_YEAR || year > MAX_YEAR ? undefined : year;
 }
 
 /**
@@ -421,7 +417,7 @@ const YEAR_KEY = /^-?\d{1,6}$/;
  * `/metadata/a_<dimension>_<id>`, or null if it has no `data.influence` list.
  * Each entry is `{ "<year>": [provinces, population, share] }`; only the
  * provinces are kept (the population numbers are not trustworthy). An entry
- * whose year is not an integer within ±STORY_YEAR_LIMIT or whose provinces
+ * whose year is not an integer from MIN_YEAR to MAX_YEAR or whose provinces
  * are not an integer from 0 to STORY_PROVINCE_LIMIT is left out, and so is a
  * second entry for the same year.
  */
@@ -463,6 +459,19 @@ export function sanitizeInfluence(data: unknown): InfluencePoint[] | null {
  * the records behind the limit are not read.
  */
 export const STORY_RECORD_LIMIT = 2000;
+
+/**
+ * The most records of each list of a getLinked response that are looked at,
+ * kept or not: STORY_RECORD_LIMIT bounds what is kept, this the work on a
+ * response full of records of the wrong shape or of a full category.
+ */
+export const STORY_INSPECT_LIMIT = 5 * STORY_RECORD_LIMIT;
+
+/**
+ * An address in `w` instead of a Wikipedia title: the API sends a picture's
+ * address there when it has no article. A Wikipedia title never starts so.
+ */
+const ADDRESS_LIKE = /^(?:https?:)?\/\//i;
 
 /**
  * The longest name, title or id of a linked record, in UTF-16 code units once
@@ -608,7 +617,8 @@ function storyPicture(address: unknown): { image: string; file: string } | undef
 /**
  * What every linked record has: a name (`n`), decoded like a marker name, that
  * storyText accepts. Optional fields of the wrong shape are left out: the
- * Wikipedia title (`w`, also checked with storyText), the place
+ * Wikipedia title (`w`, also checked with storyText; an address there is no
+ * title and is left out too), the place
  * (`geometry.coordinates`), the names per language (`ln`, kept as
  * `localizedNames`), the Wikidata id (`wd`, kept as `wikidataId`) and the
  * origin (`origin`, only `wikidata`).
@@ -623,7 +633,7 @@ function linkedRecordBase(
   const ln = sanitizeLocalizedStoryNames(properties['ln']);
   if (ln) base.localizedNames = ln;
   const wiki = storyText(properties['w']);
-  if (wiki !== undefined) base.wiki = wiki;
+  if (wiki !== undefined && !ADDRESS_LIKE.test(wiki)) base.wiki = wiki;
   const coordinates = isRecord(geometry) ? toLngLat(geometry['coordinates']) : undefined;
   if (coordinates) base.coordinates = coordinates;
   const wd = properties['wd'];
@@ -671,42 +681,39 @@ function sanitizeLinkedItem(value: unknown): { item: LinkedItem; file?: string }
 
 /**
  * The linked records of an entity from a getLinked response, or null if it
- * is not an object or has neither a `map` nor a `media` array (an error
- * payload, a changed response shape; an entity without links gets
- * `{ map: [], media: [] }`). `map` gives the people and events; `media` gives
+ * is not an object or `map` or `media` is not an array (an error payload, a
+ * changed response shape): the API always sends both, and an entity without
+ * links gets `{ map: [], media: [] }`. `map` gives the people and events; `media` gives
  * the pictures, kept only on Wikimedia (`id` passes isWikimediaImage), and the
  * videos (`t` `v`), kept only with a YouTube id. A marker of `map` with a
  * picture on Wikimedia (`img`) also gives a picture, after those of `media`,
  * of the kind of the marker (battles, misc, sources or people). A record of
  * the wrong shape is left out, and so is a second picture of the same file (an
  * original and a thumbnail of it count as one) or a second video of the same
- * id; one list
- * that is missing or not an array is empty. Each list keeps at most
- * STORY_RECORD_LIMIT records, the first ones that pass. A picture's `image` is
+ * id. Each list keeps at most STORY_RECORD_LIMIT records, the first ones that
+ * pass, and only its first STORY_INSPECT_LIMIT records are looked at. A picture's `image` is
  * the HTTPS address of its original file, or of the widest thumbnail for a
  * scan a browser does not show (see LinkedPicture).
  */
 export function sanitizeLinkedItems(data: unknown): LinkedStoryItems | null {
   if (!isRecord(data)) return null;
-  if (!Array.isArray(data['map']) && !Array.isArray(data['media'])) return null;
+  const map: unknown = data['map'];
+  const media: unknown = data['media'];
+  if (!Array.isArray(map) || !Array.isArray(media)) return null;
   const result: LinkedStoryItems = { items: [], pictures: [], videos: [] };
 
   // The items of `map` with a picture, added to the pictures after `media`.
   const itemPictures: { item: LinkedItem; file: string }[] = [];
-  const map: unknown = data['map'];
-  if (Array.isArray(map)) {
-    for (const value of map as unknown[]) {
-      if (result.items.length >= STORY_RECORD_LIMIT) break;
-      const checked = sanitizeLinkedItem(value);
-      if (!checked) continue;
-      result.items.push(checked.item);
-      if (checked.file !== undefined) itemPictures.push({ item: checked.item, file: checked.file });
-    }
+  for (const value of (map as unknown[]).slice(0, STORY_INSPECT_LIMIT)) {
+    if (result.items.length >= STORY_RECORD_LIMIT) break;
+    const checked = sanitizeLinkedItem(value);
+    if (!checked) continue;
+    result.items.push(checked.item);
+    if (checked.file !== undefined) itemPictures.push({ item: checked.item, file: checked.file });
   }
 
   const seenPictures = new Set<string>();
-  const media: unknown = data['media'];
-  if (Array.isArray(media)) addMediaRecords(media as unknown[], result, seenPictures);
+  addMediaRecords((media as unknown[]).slice(0, STORY_INSPECT_LIMIT), result, seenPictures);
 
   for (const { item, file } of itemPictures) {
     if (result.pictures.length >= STORY_RECORD_LIMIT) break;
@@ -749,20 +756,22 @@ function addMediaRecords(
     const parts = featureParts(value);
     if (!parts) continue;
     const { properties } = parts;
-    const base = linkedRecordBase(properties, parts.geometry);
     const code = properties['t'];
-    if (!base || typeof code !== 'string') continue;
+    if (typeof code !== 'string') continue;
+    // A record of a category that is full is not read any further.
+    const isVideo = code === VIDEO_KIND;
+    const kind = isVideo ? undefined : getOwn(PICTURE_KINDS, code);
+    const full = isVideo
+      ? result.videos.length >= STORY_RECORD_LIMIT
+      : kind === undefined || result.pictures.length >= STORY_RECORD_LIMIT;
+    if (full) continue;
+    const base = linkedRecordBase(properties, parts.geometry);
+    if (!base) continue;
     const year = storyYear(properties['y']);
 
-    if (code === VIDEO_KIND) {
+    if (isVideo) {
       const youtubeId = youtubeVideoId(properties['id']) ?? youtubeVideoId(properties['w']);
-      if (
-        youtubeId === undefined ||
-        seenVideos.has(youtubeId) ||
-        result.videos.length >= STORY_RECORD_LIMIT
-      ) {
-        continue;
-      }
+      if (youtubeId === undefined || seenVideos.has(youtubeId)) continue;
       seenVideos.add(youtubeId);
       // The `w` of a video is its address, not a Wikipedia title.
       const { wiki: _address, ...rest } = base;
@@ -772,8 +781,7 @@ function addMediaRecords(
       continue;
     }
 
-    const kind = getOwn(PICTURE_KINDS, code);
-    if (kind === undefined || result.pictures.length >= STORY_RECORD_LIMIT) continue;
+    if (kind === undefined) continue;
     const checked = storyPicture(properties['id']);
     if (!checked || seenPictures.has(checked.file)) continue;
     seenPictures.add(checked.file);

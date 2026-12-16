@@ -281,6 +281,25 @@ describe('storyStore', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('releases the selection a microtask later, unless it is selected again before', async () => {
+    serve(() => deferred().promise);
+    const { loadStory, releaseStory } = useStoryStore.getState();
+    loadStory('ruler', 'BYZ');
+    // A StrictMode remount: the cleanup releases, the setup selects again at once
+    releaseStory();
+    loadStory('ruler', 'BYZ');
+    await Promise.resolve();
+    expect(state().entity).toEqual({ dimension: 'ruler', entityId: 'BYZ' });
+    expect(aborted(BYZ_INFLUENCE)).toBe(false);
+    expect([...signals.values()].flat()).toHaveLength(2);
+
+    releaseStory();
+    expect(state().entity).toEqual({ dimension: 'ruler', entityId: 'BYZ' });
+    await Promise.resolve();
+    expect(state()).toMatchObject(initialState);
+    expect(aborted(BYZ_INFLUENCE)).toBe(true);
+  });
+
   it('leaves the other part usable when one read fails, and reads it again later', async () => {
     let fail = true;
     serve((url) => {

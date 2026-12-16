@@ -9,9 +9,7 @@
  *
  * The header is drawn in the entity's colour over white, the same in every
  * theme, with text that reaches 4.5:1 on it (`textInkFor`); secondary text is
- * faded only as far as it still does (`legibleAlpha`). `actions` go at the end
- * of the name row: the drawer puts its close button there, so the story header
- * replaces the drawer's own header rather than sitting below it.
+ * faded only as far as it still does (`legibleAlpha`).
  *
  * Without provinces per year (none loaded, or none the chart can draw) the
  * header shows the flag, the name and the year only.
@@ -60,8 +58,6 @@ export interface StoryHeaderProps {
   entity: Pick<MetadataEntry, 'name' | 'color' | 'icon'>;
   /** Its provinces per year, sorted by year; null or empty while there are none. */
   influence: readonly InfluencePoint[] | null;
-  /** Buttons at the end of the name row (the drawer's close button). */
-  actions?: React.ReactNode;
 }
 
 /** The entity's flag: each address of `wikimediaSources()` in turn, hidden when none loads. */
@@ -228,7 +224,7 @@ function headerInk(color: string): TextInk {
   return textInkFor(color) ?? FALLBACK_INK;
 }
 
-export function StoryHeader({ entity, influence, actions }: StoryHeaderProps): React.ReactElement {
+export function StoryHeader({ entity, influence }: StoryHeaderProps): React.ReactElement {
   const { t } = useTranslation();
   const year = useTimelineStore((s) => s.selectedYear);
   const provincesText = useProvincesText();
@@ -275,7 +271,6 @@ export function StoryHeader({ entity, influence, actions }: StoryHeaderProps): R
             />
           </span>
         )}
-        {actions && <div className={styles['actions']}>{actions}</div>}
       </div>
 
       {chart && <StoryChart chart={chart} points={points} name={entity.name} year={year} />}

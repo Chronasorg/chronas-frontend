@@ -56,6 +56,14 @@ export interface StoryActions {
   loadStory: (dimension: StoryDimension, entityId: string) => void;
   /** Clears the selection and aborts its running reads. */
   clearStory: () => void;
+  /**
+   * The component that showed the story is gone: clears the selection once
+   * the current commit is over (a microtask later), unless an entity is
+   * selected before. React's StrictMode (development) runs a component's
+   * effect cleanups and setups again at once; with clearStory there the second
+   * setup would start both reads again.
+   */
+  releaseStory: () => void;
 }
 
 export type StoryStore = StoryState & StoryActions;
@@ -106,6 +114,9 @@ interface RunningReads {
 
 let running: RunningReads | null = null;
 
+/** The release waiting for its microtask (releaseStory); a new one replaces it. */
+let pendingRelease: object | null = null;
+
 /** Aborts the running reads, unless they are those of `exceptKey`. */
 function cancelRunning(exceptKey?: string): void {
   if (!running || running.key === exceptKey) return;
@@ -116,6 +127,7 @@ function cancelRunning(exceptKey?: string): void {
 /** Forgets every kept result and aborts the running reads (for tests). */
 export function clearStoryCache(): void {
   results.clear();
+  pendingRelease = null;
   cancelRunning();
 }
 
@@ -263,6 +275,7 @@ export const useStoryStore = create<StoryStore>((set, get) => {
     ...initialState,
 
     loadStory: (dimension, entityId) => {
+      pendingRelease = null;
       const key = entityKey(dimension, entityId);
       const state = get();
       const same = isSelected(state, key);
@@ -283,8 +296,17 @@ export const useStoryStore = create<StoryStore>((set, get) => {
     },
 
     clearStory: () => {
+      pendingRelease = null;
       cancelRunning();
       set(initialState);
+    },
+
+    releaseStory: () => {
+      const release = {};
+      pendingRelease = release;
+      queueMicrotask(() => {
+        if (pendingRelease === release) get().clearStory();
+      });
     },
   };
 });

@@ -51,14 +51,6 @@
   color: rgb(var(--story-ink) / var(--story-lifetime-alpha, 1));
 }
 
-.actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
 .digits {
   font-family: var(--story-digits);
   font-variant-numeric: lining-nums tabular-nums;
