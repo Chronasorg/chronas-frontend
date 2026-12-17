@@ -360,12 +360,12 @@
     "phase": {
       "before": "Before its time",
       "after": "After its fall",
-      "beforeLine": "Before the time of {{name}}: its story begins in {{year}}.",
-      "afterLine": "After the fall of {{name}}: its story ends in {{year}}.",
+      "beforeLine": "{{name}}: its story begins in {{year}}.",
+      "afterLine": "{{name}}: its story ends in {{year}}.",
       "beforeRecord": "Before the recorded years",
       "afterRecord": "After the recorded years",
-      "beforeRecordLine": "Before the recorded years of {{name}}: its record begins in {{year}}.",
-      "afterRecordLine": "After the recorded years of {{name}}: its record ends in {{year}}."
+      "beforeRecordLine": "{{name}}: its record begins in {{year}}.",
+      "afterRecordLine": "{{name}}: its record ends in {{year}}."
     },
     "now": {
       "title": "At this time",

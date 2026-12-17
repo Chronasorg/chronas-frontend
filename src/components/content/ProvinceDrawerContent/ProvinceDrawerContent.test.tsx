@@ -1489,7 +1489,7 @@ describe('The story follows the year (Issue #17)', () => {
     setYear(-100);
     expect(screen.getByTestId('story-provinces')).toHaveTextContent('Before its time');
     expect(screen.getByTestId('story-outside')).toHaveTextContent(
-      'Before the time of Roman Empire: its story begins in -28.'
+      'Roman Empire: its story begins in -28.'
     );
     expect(section).not.toBeVisible();
     expect(screen.queryByRole('region', { name: 'At this time' })).not.toBeInTheDocument();
@@ -1497,7 +1497,7 @@ describe('The story follows the year (Issue #17)', () => {
     setYear(150);
     expect(screen.getByTestId('story-provinces')).toHaveTextContent('After its fall');
     expect(screen.getByTestId('story-outside')).toHaveTextContent(
-      'After the fall of Roman Empire: its story ends in 101.'
+      'Roman Empire: its story ends in 101.'
     );
     expect(screen.getByTestId('ruler-story')).toBeInTheDocument();
 
@@ -1598,12 +1598,12 @@ describe('The story follows the year (Issue #17)', () => {
     setYear(-100);
     expect(screen.getByTestId('story-provinces')).toHaveTextContent('Before the recorded years');
     expect(screen.getByTestId('story-outside')).toHaveTextContent(
-      'Before the recorded years of Roman Empire: its record begins in -27.'
+      'Roman Empire: its record begins in -27.'
     );
     setYear(150);
     expect(screen.getByTestId('story-provinces')).toHaveTextContent('After the recorded years');
     expect(screen.getByTestId('story-outside')).toHaveTextContent(
-      'After the recorded years of Roman Empire: its record ends in 100.'
+      'Roman Empire: its record ends in 100.'
     );
   });
 
@@ -1634,7 +1634,7 @@ describe('The story follows the year (Issue #17)', () => {
     try {
       await waitFor(() => {
         expect(screen.getByTestId('story-outside')).toHaveTextContent(
-          'Nach dem Untergang von Roman Empire: Die Geschichte endet 101.'
+          'Roman Empire: Die Geschichte endet 101.'
         );
       });
     } finally {

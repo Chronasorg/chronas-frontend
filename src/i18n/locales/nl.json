@@ -360,12 +360,12 @@
     "phase": {
       "before": "Vóór zijn tijd",
       "after": "Na zijn val",
-      "beforeLine": "Vóór de tijd van {{name}}: het verhaal begint in {{year}}.",
-      "afterLine": "Na de val van {{name}}: het verhaal eindigt in {{year}}.",
+      "beforeLine": "{{name}}: het verhaal begint in {{year}}.",
+      "afterLine": "{{name}}: het verhaal eindigt in {{year}}.",
       "beforeRecord": "Vóór de vastgelegde jaren",
       "afterRecord": "Na de vastgelegde jaren",
-      "beforeRecordLine": "Vóór de vastgelegde jaren van {{name}}: de gegevens beginnen in {{year}}.",
-      "afterRecordLine": "Na de vastgelegde jaren van {{name}}: de gegevens eindigen in {{year}}."
+      "beforeRecordLine": "{{name}}: de gegevens beginnen in {{year}}.",
+      "afterRecordLine": "{{name}}: de gegevens eindigen in {{year}}."
     },
     "now": {
       "title": "In deze tijd",
