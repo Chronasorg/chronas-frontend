@@ -364,6 +364,11 @@
       "startLabel": "Reproducir su historia: {{name}}",
       "pauseLabel": "Pausa: historia de {{name}}"
     },
+    "share": {
+      "label": "Copiar el enlace a la historia de {{name}}",
+      "title": "Copiar el enlace a esta historia",
+      "copied": "Enlace a esta historia copiado"
+    },
     "phase": {
       "before": "Antes de su época",
       "after": "Tras su caída",

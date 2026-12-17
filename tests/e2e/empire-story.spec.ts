@@ -386,6 +386,40 @@ test.describe('Empire story (fixtures)', () => {
       page.getByRole('button', { name: 'Play its history: Byzantine Empire' })
     ).toBeVisible();
   });
+
+  test('Share copies a link with the year and the area; the link opens the same story', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openStory(page);
+    const share = page.getByRole('button', {
+      name: 'Copy the link to the story of Byzantine Empire',
+    });
+    await share.click();
+    await expect(page.getByTestId('story-share-status')).toHaveText('Link to this story copied');
+    await expect(page.getByTestId('story-share-status')).toHaveText('', { timeout: 5_000 });
+
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const copied = new URL(link);
+    expect(copied.origin).toBe(new URL(page.url()).origin);
+    const query = new URLSearchParams(copied.hash.split('?')[1] ?? '');
+    expect(query.get('year')).toBe('1025');
+    expect(query.get('type')).toBe('area');
+    expect(query.get('value')).toBe('Thrace');
+
+    // A fresh load of the copied link: the same panel, on Story, at the same year
+    await page.goto('about:blank');
+    await openStory(page, link);
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Thrace');
+    await expect(
+      page.getByTestId('right-drawer').getByRole('tab', { name: 'Story' })
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1025');
+  });
 });
 
 test.describe('Empire story on a phone (fixtures)', () => {

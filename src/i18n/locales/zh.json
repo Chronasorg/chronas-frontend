@@ -364,6 +364,11 @@
       "startLabel": "播放其历史：{{name}}",
       "pauseLabel": "暂停：{{name}}"
     },
+    "share": {
+      "label": "复制{{name}}历史的链接",
+      "title": "复制此历史的链接",
+      "copied": "已复制此历史的链接"
+    },
     "phase": {
       "before": "建立之前",
       "after": "灭亡之后",

@@ -54,6 +54,69 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/*
+ * "Share" (issue #116): a round icon button in the ink colour at the end of the
+ * name line; the negative margins keep the line as high as the flag. The
+ * confirmation is a pill in the inverted colours below it, over the chart.
+ */
+
+.share {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  margin: -3px -6px -3px auto;
+}
+
+.shareButton {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+}
+
+.shareButton:hover {
+  background-color: rgb(var(--story-ink) / 0.14);
+}
+
+.shareButton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(var(--story-ink));
+}
+
+.shareIcon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shareStatus {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background-color: rgb(var(--story-ink));
+  color: rgb(var(--story-surface));
+  font: 500 12px/1.2 var(--font-family-base);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.shareStatus:empty {
+  display: none;
+}
+
 /* The chart: full width of the header, a slider of the year */
 
 .chartBox {
@@ -232,6 +295,19 @@
 
 .header[data-compact] .year {
   font-size: 20px;
+}
+
+/*
+ * A 44px target that takes no more height in the name line than the flag
+ * (22px) and stays inside the header's 10px top padding
+ */
+.header[data-compact] .share {
+  margin: -10px -11px -12px auto;
+}
+
+.header[data-compact] .shareButton {
+  width: 44px;
+  height: 44px;
 }
 
 /* A 44px target that takes no more height in the year line than its pill */

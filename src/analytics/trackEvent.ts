@@ -36,7 +36,8 @@ export type AnalyticsEvent =
   | 'story_banner_click'
   | 'story_view_change'
   | 'story_show_on_map'
-  | 'story_play';
+  | 'story_play'
+  | 'story_share_copy';
 
 /**
  * Parameter names that do not arrive as the event's own parameter. They apply

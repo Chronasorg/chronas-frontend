@@ -34,12 +34,24 @@
  * first, at or outside the end) to the last one in about 30 seconds, and
  * turns into "Pause" while it runs. Its accessible name has the entity's name.
  * A year picked on the chart stops it.
+ *
+ * "Share" (issue #116, `StoryShare`): a button at the end of the name line
+ * copies the link of the current view (`getShareableURL()`, as Settings does),
+ * which has the year and the drawer's `type=area&value=`, so it opens the same
+ * story. "Link to this story copied" shows for SHARE_CONFIRMATION_MS in a
+ * status region (read by screen readers) and the copy is reported as
+ * `story_share_copy`. A refused clipboard only logs a console warning.
  */
 
 import type React from 'react';
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { cancelBundledEvent, hasBundledEvent, trackEventBundled } from '@/analytics/trackEvent';
+import {
+  cancelBundledEvent,
+  hasBundledEvent,
+  trackEvent,
+  trackEventBundled,
+} from '@/analytics/trackEvent';
 import type { InfluencePoint, MetadataEntry, StoryDimension } from '@/api/types';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTimelineStore } from '@/stores/timelineStore';
@@ -51,6 +63,7 @@ import {
   textInkFor,
   type TextInk,
 } from '@/utils/colorContrast';
+import { getShareableURL } from '@/utils/urlStateUtils';
 import { wikimediaSources } from '@/utils/wikimediaImage';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import styles from './StoryHeader.module.css';
@@ -132,6 +145,73 @@ interface StoryChartProps {
   entityId: string;
   /** Called when the visitor picks a year on the chart: it stops a running play. */
   onPick: () => void;
+}
+
+/** How long "Link to this story copied" shows after a copy, in milliseconds. */
+export const SHARE_CONFIRMATION_MS = 2000;
+
+interface StoryShareProps {
+  name: string;
+  dimension: StoryDimension;
+  entityId: string;
+}
+
+/** The share button: copies the link of the current view and confirms it. */
+function StoryShare({ name, dimension, entityId }: StoryShareProps): React.ReactElement {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = null;
+    };
+  }, []);
+
+  const copy = async (): Promise<void> => {
+    try {
+      // Without a clipboard (an insecure origin) this throws as a refusal does
+      await navigator.clipboard.writeText(getShareableURL());
+    } catch (err) {
+      console.warn('Clipboard write failed:', err);
+      return;
+    }
+    trackEvent('story_share_copy', { entity_type: dimension, entity_id: entityId });
+    if (!mounted.current) return;
+    if (timer.current !== null) clearTimeout(timer.current);
+    setCopied(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setCopied(false);
+    }, SHARE_CONFIRMATION_MS);
+  };
+
+  return (
+    <span className={styles['share']}>
+      <button
+        type="button"
+        className={styles['shareButton']}
+        onClick={() => {
+          void copy();
+        }}
+        aria-label={t('story.share.label', { name })}
+        title={t('story.share.title')}
+        data-testid="story-share"
+      >
+        <svg className={styles['shareIcon']} viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1" />
+        </svg>
+      </button>
+      {/* Always there, so screen readers announce the text when it appears */}
+      <span className={styles['shareStatus']} role="status" data-testid="story-share-status">
+        {copied ? t('story.share.copied') : ''}
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -361,6 +441,12 @@ export function StoryHeader({
             />
           </span>
         )}
+        <StoryShare
+          key={`${dimension}:${entityId}`}
+          name={entity.name}
+          dimension={dimension}
+          entityId={entityId}
+        />
       </div>
 
       {chart && (

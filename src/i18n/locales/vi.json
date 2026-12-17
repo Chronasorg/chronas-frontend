@@ -364,6 +364,11 @@
       "startLabel": "Phát lại lịch sử: {{name}}",
       "pauseLabel": "Tạm dừng: {{name}}"
     },
+    "share": {
+      "label": "Sao chép liên kết đến lịch sử của {{name}}",
+      "title": "Sao chép liên kết đến lịch sử này",
+      "copied": "Đã sao chép liên kết đến lịch sử này"
+    },
     "phase": {
       "before": "Trước thời kỳ của nó",
       "after": "Sau khi sụp đổ",

@@ -364,6 +364,11 @@
       "startLabel": "Spela upp historien: {{name}}",
       "pauseLabel": "Paus: historien om {{name}}"
     },
+    "share": {
+      "label": "Kopiera länken till historien om {{name}}",
+      "title": "Kopiera länken till den här historien",
+      "copied": "Länken till den här historien har kopierats"
+    },
     "phase": {
       "before": "Före sin tid",
       "after": "Efter sitt fall",

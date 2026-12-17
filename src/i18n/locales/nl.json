@@ -364,6 +364,11 @@
       "startLabel": "Geschiedenis afspelen: {{name}}",
       "pauseLabel": "Pauze: geschiedenis van {{name}}"
     },
+    "share": {
+      "label": "Kopieer de link naar de geschiedenis van {{name}}",
+      "title": "Link naar deze geschiedenis kopiëren",
+      "copied": "Link naar deze geschiedenis gekopieerd"
+    },
     "phase": {
       "before": "Vóór zijn tijd",
       "after": "Na zijn val",

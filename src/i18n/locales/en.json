@@ -364,6 +364,11 @@
       "startLabel": "Play its history: {{name}}",
       "pauseLabel": "Pause the history of {{name}}"
     },
+    "share": {
+      "label": "Copy the link to the story of {{name}}",
+      "title": "Copy link to this story",
+      "copied": "Link to this story copied"
+    },
     "phase": {
       "before": "Before its time",
       "after": "After its fall",
