@@ -1,6 +1,7 @@
 /**
  * The ruler story as a lazy chunk (issue #116): the Ruler tab shows a
- * placeholder of the header's height, without text, until the chunk is there,
+ * placeholder of the header's height, without visible text (a status for
+ * screen readers), until the chunk is there,
  * then the story. A file of its own, because the chunk loads once per test
  * file: the other files load it in a beforeAll (loadRulerStory) and never see
  * the placeholder.
@@ -54,12 +55,13 @@ describe('The ruler story as a lazy chunk (Issue #116)', () => {
       />
     );
 
-    // The first render: the placeholder in the ruler's colour, no story, no text
+    // The first render: the placeholder in the ruler's colour, no story, no visible
+    // text; a screen reader hears that the story loads
     const placeholder = screen.getByTestId('ruler-story-placeholder');
-    expect(placeholder).toHaveAttribute('aria-hidden', 'true');
     expect(placeholder).toHaveStyle({ backgroundColor: 'rgba(139, 0, 0, 1)' });
-    expect(placeholder.textContent).toBe('');
-    expect(screen.getByRole('tabpanel').textContent).toBe('');
+    expect(screen.getByRole('status')).toBe(placeholder);
+    expect(placeholder).toHaveTextContent('Loading the story…');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(/^Loading the story…$/);
     expect(screen.queryByTestId('ruler-story')).not.toBeInTheDocument();
     // The province tabs do not wait for the chunk
     expect(screen.getByRole('tab', { name: 'Ruler' })).toBeInTheDocument();

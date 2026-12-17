@@ -23,7 +23,8 @@
  * with the story header, "At this time" and the pictures is a chunk of its
  * own, fetched the first time the Ruler tab shows a story, so it is not in the
  * JS the page loads on `/`. Until it is there the tab shows `StoryPlaceholder`,
- * a block of the header's height in the ruler's colour, without text.
+ * a block of the header's height in the ruler's colour, without visible text
+ * (a screen reader hears "Loading the story…").
  */
 
 import type React from 'react';
@@ -40,23 +41,30 @@ import {
   getReligionGeneralMetadata,
 } from './ProvinceDrawerContent.utils';
 import { hasOwnKey } from '@/utils/ownProperty';
-import { LazyRulerStory } from './RulerStory.lazy';
+import { SectionErrorBoundary } from '@/components/global/ErrorBoundary';
+import { LazyRulerStory, retryRulerStory } from './RulerStory.lazy';
 
 /**
  * What the Ruler tab shows while the story's chunk loads: the header's height
  * (ProvinceDrawerContent.module.css) in the ruler's colour, so the story does
- * not push the panel down when it arrives, and no text, so nothing shows in
- * another language first. An unsafe colour is dropped by the browser and the
- * block keeps the header's fallback colour.
+ * not push the panel down when it arrives, and no visible text, so nothing
+ * shows in another language first. A screen reader gets a status of its own.
+ * An unsafe colour is dropped by the browser and the block keeps the header's
+ * fallback colour.
  */
-const StoryPlaceholder: React.FC<{ color: string }> = ({ color }) => (
-  <div
-    className={styles['storyPlaceholder']}
-    style={{ backgroundColor: color }}
-    aria-hidden="true"
-    data-testid="ruler-story-placeholder"
-  />
-);
+const StoryPlaceholder: React.FC<{ color: string }> = ({ color }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      className={styles['storyPlaceholder']}
+      style={{ backgroundColor: color }}
+      role="status"
+      data-testid="ruler-story-placeholder"
+    >
+      <span className={styles['srOnly']}>{t('story.loading')}</span>
+    </div>
+  );
+};
 
 export interface ProvinceDrawerContentProps {
   /** Province ID (name) */
@@ -188,22 +196,7 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
       </div>
     );
 
-    // A ruler with metadata gets its story (issue #17); one without keeps the article only
-    if (cfg.id === 'ruler' && hasOwnKey(metadata?.ruler, entityId)) {
-      return (
-        <Suspense fallback={<StoryPlaceholder color={entry.color} />}>
-          <LazyRulerStory
-            key={entityId}
-            entityId={entityId}
-            entry={entry}
-            details={<div className={styles['provinceDetails']}>{provinceRow}</div>}
-            wikiUrl={wiki}
-          />
-        </Suspense>
-      );
-    }
-
-    return (
+    const plainPanel = (
       <>
         <section
           className={styles['entitySection']}
@@ -226,6 +219,32 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
         </section>
       </>
     );
+
+    // A ruler with metadata gets its story (issue #17); one without keeps the article only.
+    // A story that fails (its chunk did not load, an error while rendering) leaves the
+    // tab with the article; another ruler, or the drawer opened again, tries again.
+    if (cfg.id === 'ruler' && hasOwnKey(metadata?.ruler, entityId)) {
+      return (
+        <SectionErrorBoundary
+          name="ruler story"
+          resetKey={entityId}
+          fallback={plainPanel}
+          onError={retryRulerStory}
+        >
+          <Suspense fallback={<StoryPlaceholder color={entry.color} />}>
+            <LazyRulerStory
+              key={entityId}
+              entityId={entityId}
+              entry={entry}
+              details={<div className={styles['provinceDetails']}>{provinceRow}</div>}
+              wikiUrl={wiki}
+            />
+          </Suspense>
+        </SectionErrorBoundary>
+      );
+    }
+
+    return plainPanel;
   };
 
   return (

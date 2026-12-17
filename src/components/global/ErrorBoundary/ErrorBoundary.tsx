@@ -29,6 +29,8 @@ export interface SectionErrorBoundaryProps {
   fallback?: ReactNode;
   /** A new value renders the children again, e.g. the content the section shows */
   resetKey?: unknown;
+  /** Called once the fallback is shown, e.g. to let the next render try again */
+  onError?: (error: Error) => void;
 }
 
 export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, ErrorBoundaryState> {
@@ -42,6 +44,7 @@ export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, E
     console.error(`[${this.props.name}] failed to render:`, error, errorInfo.componentStack);
     // React hands a caught render error to the boundary only, never to window.onerror
     trackRenderError(error, this.props.name);
+    this.props.onError?.(error);
   }
 
   override componentDidUpdate(prevProps: SectionErrorBoundaryProps): void {
