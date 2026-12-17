@@ -163,7 +163,7 @@ Desktop (1400×900), `/#/?year=1025&type=area&value=Thrace`:
 - [ ] "Pictures of this time" shows a strip; a picture opens a picture view, Escape closes it and the focus is back on the picture; "All N" opens the gallery, a kind chip filters it, Back or Escape closes it
 - [ ] The timeline's "1500" button moves the year: the header says "After its fall" and the line "Byzantine Empire: its story ends in 1454."; "1000" brings the sections back
 - [ ] The Article tab shows the Wikipedia article of the Byzantine Empire; the header stays above it
-- [ ] A ruler without linked records opens on the Article tab, below its header; its Story tab says "Nothing is linked to <name> yet."
+- [ ] A ruler without linked records opens on the Article tab, below its header; its Story tab says "Nothing is linked to <name> yet." A ruler of production may get records from a later import, so empty its records in the MCP browser first (`browser_run_code_unsafe`): `await page.route(u => u.pathname.endsWith('/v1/metadata/links/getLinked') && u.searchParams.get('source') === '1:ae|ruler|KRU', r => r.fulfill({ json: { map: [], media: [] } }))`, then open `/#/?year=1025&type=area&value=Kiev` (the Kievan Rus' in 1025). `tests/e2e/empire-story.spec.ts` ("Empire story without linked data") does the same
 
 Phone (375×667), the same link:
 

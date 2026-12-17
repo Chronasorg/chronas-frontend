@@ -1,13 +1,18 @@
 /**
  * The empire story in the area panel (issue #17), on the real UI.
  *
- * The story reads of the Byzantine Empire (`/v1/metadata/a_ruler_BYZ` and
- * getLinked of `ae|ruler|BYZ`) come from tests/fixtures/empire-story/, so the
- * spec does not depend on what the Wikidata import adds; the map, the area
- * data and the metadata come from the production API (Thrace and Athens are
- * Byzantine in 1025). The pictures on upload.wikimedia.org are answered with
- * one small PNG. The last describe block reads the production API without
- * mocks.
+ * The story reads (`/v1/metadata/a_ruler_<id>` and getLinked of
+ * `ae|ruler|<id>`) come from tests/fixtures/empire-story/ or from the spec, so
+ * the spec does not depend on what the Wikidata import adds. The area data of
+ * 1025 comes from the production API with Thrace pinned to the Byzantine Empire
+ * (BYZ) and Kiev to the Kievan Rus' (KRU), so a change of those rulers in the
+ * data does not break the spec. The map itself (provinces, metadata) still
+ * comes from the production API, as for every E2E spec: the fixture tests need
+ * it to be up. Wikipedia articles get one small HTML page, and Wikimedia
+ * thumbnails in the widths the app asks for (120 the flag, 250 a tile, 960 the
+ * picture view) one small PNG; any other Wikimedia address (an original, a
+ * stored thumbnail width) gets a 400 and fails the test. The last describe
+ * block reads the production API without mocks.
  */
 
 import { readFileSync } from 'node:fs';
@@ -20,6 +25,21 @@ const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/e
 const INFLUENCE = readFileSync(join(FIXTURE_DIR, 'byz-influence.json'), 'utf8');
 const LINKED = readFileSync(join(FIXTURE_DIR, 'byz-linked.json'), 'utf8');
 const PICTURE = readFileSync(join(FIXTURE_DIR, 'picture.png'));
+const ARTICLE =
+  '<!doctype html><html lang="en"><body><h1>Fixture article</h1><p>An article.</p></body></html>';
+/** Provinces of the Kievan Rus' per year: a lifetime of 860 to 1240 around 1025. */
+const KRU_INFLUENCE = JSON.stringify({
+  _id: 'a_ruler_KRU',
+  score: 0,
+  data: {
+    influence: [
+      { '860': [0, 0, 0] },
+      { '900': [20, 19600, 0.11] },
+      { '1025': [40, 400000, 3.2] },
+      { '1240': [0, 0, 0] },
+    ],
+  },
+});
 
 const THRACE_1025 = '/#/?year=1025&type=area&value=Thrace';
 
@@ -31,8 +51,78 @@ function isLinkedOf(url: URL, dimension: string, id: string): boolean {
   );
 }
 
-/** The fixtures of the Byzantine Empire's story, and one picture for every Wikimedia file. */
+/**
+ * A thumbnail address as `wikimediaSources()` builds it:
+ * `/wikipedia/<project>/thumb/<a>/<ab>/<file>/[lossy-page1-]<width>px-<file>`.
+ */
+const THUMBNAIL_PATH =
+  /^\/wikipedia\/[a-z0-9-]+\/thumb\/[0-9a-f]\/[0-9a-f]{2}\/[^/]+\/(?:lossy-|lossless-)?(?:page\d+-)?(\d+)px-[^/]+$/;
+/** The widths the story asks for: the flag (52 px → 120), a tile (250), the picture view (960). */
+const STORY_WIDTHS = new Set(['120', '250', '960']);
+
+/** The Wikimedia addresses of the current test: served, and refused (they fail the test). */
+let wikimedia: { served: string[]; refused: string[] } = { served: [], refused: [] };
+
+test.beforeEach(() => {
+  wikimedia = { served: [], refused: [] };
+});
+
+test.afterEach(() => {
+  // Never the stored address, never an original, only the widths of the story
+  expect(wikimedia.refused).toEqual([]);
+});
+
+/** One PNG for each thumbnail in a width of `STORY_WIDTHS`, a 400 for any other address. */
+async function mockWikimedia(page: Page): Promise<void> {
+  await page.route('https://upload.wikimedia.org/**', (route) => {
+    const url = new URL(route.request().url());
+    const width = THUMBNAIL_PATH.exec(url.pathname)?.[1];
+    if (width === undefined || !STORY_WIDTHS.has(width)) {
+      wikimedia.refused.push(url.href);
+      return route.fulfill({ status: 400, contentType: 'text/html', body: 'refused' });
+    }
+    wikimedia.served.push(url.href);
+    return route.fulfill({ status: 200, contentType: 'image/png', body: PICTURE });
+  });
+}
+
+/** One small page for every Wikipedia article. */
+async function mockWikipedia(page: Page): Promise<void> {
+  await page.route('https://*.wikipedia.org/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: ARTICLE })
+  );
+}
+
+/** The area data of 1025 from the production API, with Thrace in BYZ and Kiev in KRU. */
+async function pinRulers1025(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname.endsWith('/v1/areas/1025'),
+    async (route) => {
+      const response = await route.fetch();
+      const areas = (await response.json()) as Record<string, unknown[]>;
+      for (const [province, ruler] of [
+        ['Thrace', 'BYZ'],
+        ['Kiev', 'KRU'],
+      ] as const) {
+        const data = areas[province];
+        if (!Array.isArray(data)) throw new Error(`The area data of 1025 has no ${province}`);
+        data[0] = ruler;
+      }
+      await route.fulfill({ response, json: areas });
+    }
+  );
+}
+
+/** The province data, the article and the pictures every fixture test uses. */
+async function mockStoryBase(page: Page): Promise<void> {
+  await pinRulers1025(page);
+  await mockWikipedia(page);
+  await mockWikimedia(page);
+}
+
+/** The fixtures of the Byzantine Empire's story. */
 async function mockByzantineStory(page: Page): Promise<void> {
+  await mockStoryBase(page);
   await page.route('**/v1/metadata/a_ruler_BYZ', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: INFLUENCE })
   );
@@ -40,9 +130,31 @@ async function mockByzantineStory(page: Page): Promise<void> {
     (url) => isLinkedOf(url, 'ruler', 'BYZ'),
     (route) => route.fulfill({ status: 200, contentType: 'application/json', body: LINKED })
   );
-  await page.route('https://upload.wikimedia.org/**', (route) =>
-    route.fulfill({ status: 200, contentType: 'image/png', body: PICTURE })
+}
+
+/** getLinked of the Kievan Rus' answers with no records. */
+async function mockNoLinkedKievanRus(page: Page): Promise<void> {
+  await page.route(
+    (url) => isLinkedOf(url, 'ruler', 'KRU'),
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ map: [], media: [] }),
+      })
   );
+}
+
+/** Asserts the article frame loaded the mocked page: no loading state, no error. */
+async function expectArticleLoaded(page: Page): Promise<void> {
+  const drawer = page.getByTestId('right-drawer');
+  await expect(
+    drawer.frameLocator('[data-testid="article-iframe"]').getByRole('heading', {
+      name: 'Fixture article',
+    })
+  ).toBeVisible();
+  await expect(drawer.getByText('Loading article...')).toHaveCount(0);
+  await expect(drawer.getByTestId('article-iframe-error')).toHaveCount(0);
 }
 
 /** Opens a drawer link and waits for the panel and its story header. */
@@ -168,6 +280,10 @@ test.describe('Empire story (fixtures)', () => {
     await page.keyboard.press('Escape');
     await expect(gallery).toHaveCount(0);
     await expect(pictures.getByTestId('story-pictures-all')).toBeFocused();
+
+    // Tiles in 250 px, the picture view in 960 px (the hook refuses everything else)
+    expect(wikimedia.served.some((url) => /\/250px-[^/]+$/.test(url))).toBe(true);
+    expect(wikimedia.served.some((url) => /\/960px-[^/]+$/.test(url))).toBe(true);
   });
 
   test('the panel follows the year of the timeline and says when the empire fell', async ({
@@ -197,6 +313,7 @@ test.describe('Empire story (fixtures)', () => {
       'src',
       /^https:\/\/en\.wikipedia\.org\/wiki\/Byzantine_Empire/
     );
+    await expectArticleLoaded(page);
     // The header stays above the views
     await expect(page.getByTestId('story-chart')).toBeVisible();
   });
@@ -222,8 +339,45 @@ test.describe('Empire story on a phone (fixtures)', () => {
 });
 
 test.describe('Empire story without linked data', () => {
-  test('shows the header without a chart, and the article', async ({ page }) => {
-    // Kiev is of the Kievan Rus' (KRU) in 1025
+  // Kiev is of the Kievan Rus' (KRU) in 1025 (pinned by `pinRulers1025`)
+  const KIEV_1025 = '/#/?year=1025&type=area&value=Kiev';
+
+  test.beforeEach(async ({ page }) => {
+    await mockStoryBase(page);
+    await mockNoLinkedKievanRus(page);
+  });
+
+  test('a ruler with a chart but no linked records opens on Article; Story says so', async ({
+    page,
+  }) => {
+    await page.route('**/v1/metadata/a_ruler_KRU', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: KRU_INFLUENCE })
+    );
+    await openStory(page, KIEV_1025);
+    const drawer = page.getByTestId('right-drawer');
+    await expect(page.getByTestId('story-header').getByRole('heading')).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toBeVisible();
+    await expect(page.getByTestId('story-lifetime')).toHaveText('860 to 1240');
+    await expect(page.getByTestId('story-provinces')).toHaveText('40 provinces');
+    const articleTab = drawer.getByRole('tab', { name: 'Article' });
+    await expect(articleTab).toHaveAttribute('aria-selected', 'true');
+    await expectArticleLoaded(page);
+
+    await drawer.getByRole('tab', { name: 'Story' }).click();
+    await expect(drawer.getByRole('tab', { name: 'Story' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(page.getByTestId('story-message')).toHaveText(/^Nothing is linked to .+ yet\.$/);
+    await expect(page.getByRole('region', { name: 'At this time' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Pictures of this time' })).toHaveCount(0);
+    // The chart stays above the views
+    await expect(page.getByTestId('story-chart')).toBeVisible();
+  });
+
+  test('a ruler with neither provinces per year nor records: no chart, the article', async ({
+    page,
+  }) => {
     await page.route('**/v1/metadata/a_ruler_KRU', (route) =>
       route.fulfill({
         status: 404,
@@ -231,16 +385,7 @@ test.describe('Empire story without linked data', () => {
         body: '{"message":"Not Found"}',
       })
     );
-    await page.route(
-      (url) => isLinkedOf(url, 'ruler', 'KRU'),
-      (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ map: [], media: [] }),
-        })
-    );
-    await openStory(page, '/#/?year=1025&type=area&value=Kiev');
+    await openStory(page, KIEV_1025);
     const drawer = page.getByTestId('right-drawer');
     await expect(page.getByTestId('story-header').getByRole('heading')).toBeVisible();
     await expect(page.getByTestId('story-chart')).toHaveCount(0);
@@ -252,6 +397,7 @@ test.describe('Empire story without linked data', () => {
       'src',
       /^https:\/\/en\.wikipedia\.org\/wiki\//
     );
+    await expectArticleLoaded(page);
   });
 });
 
