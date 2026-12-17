@@ -24,7 +24,7 @@ export const STORY_DEMO_HREF = '#/?year=1025&type=area&value=Thrace&pos=41,28,5'
 const STORY_DEMO_PLACE = { latitude: 41, longitude: 28, zoom: 5 };
 
 export const AnnouncementBanner: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const bannerVisible = useUIStore((s) => s.bannerVisible);
   const toggleBanner = useUIStore((s) => s.toggleBanner);
   const flyTo = useMapStore((s) => s.flyTo);
@@ -59,8 +59,11 @@ export const AnnouncementBanner: React.FC = () => {
 
   return (
     <div ref={bannerRef} className={styles['banner']} role="banner">
+      {/* The app's layout is left-to-right only; the link takes the direction of
+          its text, so an Arabic one reads in order (and its arrow points left) */}
       <a
         className={styles['story']}
+        dir={i18n.dir(i18n.resolvedLanguage)}
         href={STORY_DEMO_HREF}
         onClick={() => {
           trackEvent('story_banner_click');

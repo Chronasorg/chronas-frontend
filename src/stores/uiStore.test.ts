@@ -6,7 +6,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import i18n from '@/i18n/i18n';
-import { useUIStore, UI_STORAGE_KEY, isValidTheme, isValidLocale, isValidDetailLevel, defaultState, applyThemeToDocument, type Theme } from './uiStore';
+import { useUIStore, UI_STORAGE_KEY, ANNOUNCEMENT_ID, isValidTheme, isValidLocale, isValidDetailLevel, defaultState, applyThemeToDocument, type Theme } from './uiStore';
 
 describe('uiStore', () => {
   beforeEach(() => {
@@ -470,6 +470,82 @@ describe('uiStore', () => {
 
       expect(useUIStore.getState().locale).toBe('de');
       expect(useUIStore.getState().localeChosen).toBe(false);
+    });
+  });
+
+  describe('announcement banner persistence', () => {
+    /** The preferences as the persist middleware wrote them to localStorage. */
+    function storedState(): Record<string, unknown> {
+      const raw = localStorage.getItem(UI_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as { state: Record<string, unknown> }).state : {};
+    }
+
+    it('shows the new announcement to a visitor who dismissed the old banner', async () => {
+      // Stored by the version before announcement ids: a dismissal for ever
+      // (setState stores the state, so it comes first)
+      useUIStore.setState({ bannerVisible: false });
+      localStorage.setItem(
+        UI_STORAGE_KEY,
+        JSON.stringify({
+          state: { theme: 'dark', locale: 'fr', detailLevel: 'low', bannerVisible: false },
+          version: 2,
+        })
+      );
+
+      await useUIStore.persist.rehydrate();
+
+      const state = useUIStore.getState();
+      expect(state.bannerVisible).toBe(true);
+      // The other preferences stay
+      expect(state.theme).toBe('dark');
+      expect(state.locale).toBe('fr');
+      expect(state.detailLevel).toBe('low');
+      expect(storedState()).toMatchObject({
+        bannerVisible: true,
+        bannerAnnouncement: ANNOUNCEMENT_ID,
+        theme: 'dark',
+      });
+    });
+
+    it('keeps the new announcement hidden after a reload once it was dismissed', async () => {
+      useUIStore.getState().toggleBanner();
+      expect(storedState()).toMatchObject({
+        bannerVisible: false,
+        bannerAnnouncement: ANNOUNCEMENT_ID,
+      });
+
+      // A reload: the store starts visible and reads localStorage (setState
+      // stores the state, so the stored dismissal is put back)
+      const stored = localStorage.getItem(UI_STORAGE_KEY) ?? '';
+      useUIStore.setState({ bannerVisible: true });
+      localStorage.setItem(UI_STORAGE_KEY, stored);
+      await useUIStore.persist.rehydrate();
+
+      expect(useUIStore.getState().bannerVisible).toBe(false);
+    });
+
+    it('shows the banner again for an announcement after the dismissed one', async () => {
+      useUIStore.setState({ bannerVisible: false });
+      localStorage.setItem(
+        UI_STORAGE_KEY,
+        JSON.stringify({
+          state: { theme: 'light', bannerVisible: false, bannerAnnouncement: 'an-older-one' },
+          version: 3,
+        })
+      );
+
+      await useUIStore.persist.rehydrate();
+
+      expect(useUIStore.getState().bannerVisible).toBe(true);
+      expect(useUIStore.getState()).not.toHaveProperty('bannerAnnouncement');
+    });
+
+    it('shows the banner again with the help button after a dismissal', () => {
+      useUIStore.getState().toggleBanner();
+      useUIStore.getState().toggleBanner();
+
+      expect(useUIStore.getState().bannerVisible).toBe(true);
+      expect(storedState()).toHaveProperty('bannerVisible', true);
     });
   });
 

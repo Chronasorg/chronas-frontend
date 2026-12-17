@@ -51,6 +51,11 @@
   content: ' \2192';
 }
 
+/* Right-to-left text (Arabic): the arrow points the way it reads */
+.story[dir='rtl'] .try::after {
+  content: ' \2190';
+}
+
 .story:hover .try {
   opacity: 0.85;
 }

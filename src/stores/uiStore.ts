@@ -42,6 +42,19 @@ function applyThemeToDocument(theme: Theme): void {
 const UI_STORAGE_KEY = 'chs_ui_preferences';
 
 /**
+ * The announcement the banner shows. A dismissal is stored with this id and
+ * holds for this announcement only: a new announcement gets a new id and shows
+ * again to everyone, also to visitors who dismissed the one before.
+ */
+export const ANNOUNCEMENT_ID = 'empire-stories-2026-12';
+
+/** What localStorage holds: the persisted preferences and the announcement id. */
+interface PersistedUIState extends Partial<UIState> {
+  /** The announcement the stored `bannerVisible` refers to */
+  bannerAnnouncement?: unknown;
+}
+
+/**
  * Available theme options
  */
 export type Theme = 'light' | 'dark' | 'luther';
@@ -324,30 +337,42 @@ export const useUIStore = create<UIStore>()(
         sidebarOpen: state.sidebarOpen,
         isFullscreen: state.isFullscreen,
         detailLevel: state.detailLevel,
-        // Remember a dismissed announcement banner across visits
+        // A dismissed banner, for the announcement shown (ANNOUNCEMENT_ID)
         bannerVisible: state.bannerVisible,
+        bannerAnnouncement: ANNOUNCEMENT_ID,
       }),
       // A stored `locale` is the visitor's choice. Before 2026-12 every visit
       // stored one, mostly the default 'en'; those cannot be told apart from a
       // choice any more and are kept.
       // A stored code the app does not have is no choice: the language the
       // app started with stays.
+      // A stored dismissal of another announcement is not one of this one:
+      // the banner shows again.
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState ?? {}) as Partial<UIState>;
+        const { bannerAnnouncement, ...persisted } = (persistedState ?? {}) as PersistedUIState;
         const chosen = isValidLocale(persisted.locale) ? persisted.locale : undefined;
         return {
           ...currentState,
           ...persisted,
           locale: chosen ?? currentState.locale,
           localeChosen: chosen !== undefined,
+          bannerVisible:
+            bannerAnnouncement === ANNOUNCEMENT_ID ? persisted.bannerVisible !== false : true,
         };
       },
-      version: 2,
+      version: 3,
       migrate: (persistedState: unknown, version: number) => {
-        if (version < 2 && persistedState && typeof persistedState === 'object') {
-          return { ...persistedState, detailLevel: null };
+        if (!persistedState || typeof persistedState !== 'object') return persistedState;
+        let state = persistedState as PersistedUIState;
+        if (version < 2) {
+          state = { ...state, detailLevel: null };
         }
-        return persistedState;
+        if (version < 3) {
+          // Up to version 2 a dismissal had no announcement id and held for
+          // ever. It was one of the welcome banner before ANNOUNCEMENT_ID.
+          state = { ...state, bannerVisible: true };
+        }
+        return state;
       },
       // Handle storage errors gracefully
       onRehydrateStorage: () => (state, error) => {

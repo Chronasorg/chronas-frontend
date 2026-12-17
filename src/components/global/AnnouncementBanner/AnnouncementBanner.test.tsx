@@ -98,6 +98,23 @@ describe('AnnouncementBanner', () => {
     ).toBeInTheDocument();
   });
 
+  it('gives only the new-feature link the direction of its text', async () => {
+    render(<AnnouncementBanner />);
+    expect(screen.getByRole('link', { name: 'New Empire stories: try it' })).toHaveAttribute(
+      'dir',
+      'ltr'
+    );
+
+    // Arabic reads right to left; the layout of the app stays left-to-right
+    await act(() => i18n.changeLanguage('ar'));
+    expect(screen.getByRole('link', { name: 'جديد قصص الإمبراطوريات: جرّبها' })).toHaveAttribute(
+      'dir',
+      'rtl'
+    );
+    expect(screen.getByRole('banner')).not.toHaveAttribute('dir');
+    expect(screen.getByTestId('banner-message')).not.toHaveAttribute('dir');
+  });
+
   it('shows nothing once the banner was dismissed', () => {
     useUIStore.setState({ bannerVisible: false });
     render(<AnnouncementBanner />);
