@@ -8,8 +8,10 @@ Stack `ChronasMapMonitoring` in **eu-west-1** of the account the credentials
 belong to:
 
 - Synthetics canary `chronas-map-health` (runtime
-  `syn-nodejs-playwright-6.0`, the newest CDK has a constant for), every 10
-  minutes, steps `api`, `basemap-provider` and `map`. It publishes
+  `syn-nodejs-playwright-9.1`, named in `CANARY_RUNTIME_VERSION` because CDK's
+  constants stop at 6.0; list the newer ones with
+  `aws synthetics describe-runtime-versions`), every 10 minutes, steps `api`,
+  `basemap-provider` and `map`. It publishes
   `AppFailure`, `BasemapProviderFailure`, `TimeToMapReady` and `MapCheckMode`
   (dimension `Mode`: `data-map-state`, `fallback` or `none`) to
   `Chronas/Synthetics`.
