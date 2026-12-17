@@ -15,9 +15,10 @@
  * - 10.5: Close button is focusable with aria-label
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { RightDrawer } from './RightDrawer';
+import { loadRulerStory } from '@/components/content/ProvinceDrawerContent/RulerStory.lazy';
 import { type DrawerContent, useUIStore } from '@/stores/uiStore';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
 import { useMapStore } from '@/stores/mapStore';
@@ -60,6 +61,9 @@ const sampleEpicContent: DrawerContent = {
 
 describe('RightDrawer', () => {
   const mockOnClose = vi.fn();
+
+  // The ruler story is a lazy chunk (issue #116); loaded once here, it renders in the first render
+  beforeAll(() => loadRulerStory());
 
   beforeEach(() => {
     mockOnClose.mockClear();

@@ -27,13 +27,13 @@ import { useYearWhileShown } from '@/hooks/useYearWhileShown';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
+import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import styles from './AtThisTime.module.css';
 import {
   COLLAPSED_ROWS,
   EXPANDED_ROWS,
   isEvent,
-  mobileFlyOffset,
   nameIn,
   roleKeyOf,
   selectRows,

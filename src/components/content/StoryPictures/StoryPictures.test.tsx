@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { LinkedPicture, LinkedVideo } from '@/api/types';
 import { ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from '@/components/content/AtThisTime/AtThisTime';
-import { mobileFlyOffset } from '@/components/content/AtThisTime/AtThisTime.utils';
+import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';

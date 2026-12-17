@@ -18,10 +18,16 @@
  * moment. A ruler without a story is not kept: the tab shows the province's
  * ruler of the current year, as before. The culture and religion tabs always
  * show the current year's data.
+ *
+ * The story is loaded lazily (issue #116, RulerStory.lazy.ts): `RulerStory`
+ * with the story header, "At this time" and the pictures is a chunk of its
+ * own, fetched the first time the Ruler tab shows a story, so it is not in the
+ * JS the page loads on `/`. Until it is there the tab shows `StoryPlaceholder`,
+ * a block of the header's height in the ruler's colour, without text.
  */
 
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './ProvinceDrawerContent.module.css';
 import { formatPopulation } from '@/utils/formatUtils';
@@ -33,8 +39,24 @@ import {
   getEntityMetadata,
   getReligionGeneralMetadata,
 } from './ProvinceDrawerContent.utils';
-import { RulerStory } from './RulerStory';
 import { hasOwnKey } from '@/utils/ownProperty';
+import { LazyRulerStory } from './RulerStory.lazy';
+
+/**
+ * What the Ruler tab shows while the story's chunk loads: the header's height
+ * (ProvinceDrawerContent.module.css) in the ruler's colour, so the story does
+ * not push the panel down when it arrives, and no text, so nothing shows in
+ * another language first. An unsafe colour is dropped by the browser and the
+ * block keeps the header's fallback colour.
+ */
+const StoryPlaceholder: React.FC<{ color: string }> = ({ color }) => (
+  <div
+    className={styles['storyPlaceholder']}
+    style={{ backgroundColor: color }}
+    aria-hidden="true"
+    data-testid="ruler-story-placeholder"
+  />
+);
 
 export interface ProvinceDrawerContentProps {
   /** Province ID (name) */
@@ -169,13 +191,15 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
     // A ruler with metadata gets its story (issue #17); one without keeps the article only
     if (cfg.id === 'ruler' && hasOwnKey(metadata?.ruler, entityId)) {
       return (
-        <RulerStory
-          key={entityId}
-          entityId={entityId}
-          entry={entry}
-          details={<div className={styles['provinceDetails']}>{provinceRow}</div>}
-          wikiUrl={wiki}
-        />
+        <Suspense fallback={<StoryPlaceholder color={entry.color} />}>
+          <LazyRulerStory
+            key={entityId}
+            entityId={entityId}
+            entry={entry}
+            details={<div className={styles['provinceDetails']}>{provinceRow}</div>}
+            wikiUrl={wiki}
+          />
+        </Suspense>
       );
     }
 

@@ -15,7 +15,7 @@ import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
 import { AtThisTime, ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from './AtThisTime';
-import { MOBILE_SHEET_SHARE, mobileFlyOffset } from './AtThisTime.utils';
+import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 
 const viewport = vi.hoisted(() => ({ mobile: false }));
 vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => viewport.mobile }));
@@ -258,13 +258,6 @@ describe('AtThisTime', () => {
     expect(setYear).toHaveBeenCalledWith(986);
     expect(flyTo).not.toHaveBeenCalled();
     expect(useUIStore.getState().sheetCollapseRequest).toBe(requests);
-  });
-
-  it('moves the target up by half the sheet: into the middle of the map strip above it', () => {
-    expect(MOBILE_SHEET_SHARE).toBe(0.62);
-    // 800 px: the sheet covers 496 px; the strip above it (304 px) has its middle at 152 px,
-    // 248 px above the centre of the map (400 px)
-    expect(mobileFlyOffset(800)).toEqual([0, -248]);
   });
 
   it('shows a person without a place as a row that is not a button', () => {

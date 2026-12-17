@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { trackEvent } from '@/analytics/trackEvent';
-import { mobileFlyOffset } from '@/components/content/AtThisTime/AtThisTime.utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useMapStore } from '@/stores/mapStore';
+import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 import { useUIStore } from '../../../stores/uiStore';
 
 /** Height of the visible banner, for layers that start at the top edge. */

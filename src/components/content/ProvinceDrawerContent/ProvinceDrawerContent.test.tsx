@@ -21,10 +21,11 @@
  * - getReligionGeneralMetadata: Gets religionGeneral metadata from religion ID
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { StrictMode } from 'react';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { ProvinceDrawerContent } from './ProvinceDrawerContent';
+import { loadRulerStory } from './RulerStory.lazy';
 import {
   getEntityMetadata,
   getReligionGeneralMetadata,
@@ -200,6 +201,10 @@ function serve(answers: Record<string, unknown> = {}): void {
 function requestedUrls(): string[] {
   return mockGet.mock.calls.map((call) => String(call[0]));
 }
+
+// The story is a lazy chunk (issue #116); loaded once here, it renders in the
+// first render, as the tests expect. ProvinceDrawerContent.lazy.test.tsx tests the wait.
+beforeAll(() => loadRulerStory());
 
 beforeEach(() => {
   // Within the lifetime of ROM_INFLUENCE_RESPONSE (-27 to 100)
