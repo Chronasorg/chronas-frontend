@@ -66,7 +66,12 @@ const renderPictures = (
 ) => {
   const onOverlayChange = vi.fn();
   const result = render(
-    <StoryPictures pictures={pictures} videos={videos} onOverlayChange={onOverlayChange} />
+    <StoryPictures
+      entityId="byz"
+      pictures={pictures}
+      videos={videos}
+      onOverlayChange={onOverlayChange}
+    />
   );
   return { ...result, onOverlayChange };
 };
@@ -120,6 +125,7 @@ describe('StoryPictures', () => {
     it('keeps its order while paused (hidden), then follows the year again', () => {
       const tree = (paused: boolean) => (
         <StoryPictures
+          entityId="byz"
           pictures={[VASE, BASIL, UNDATED, KLEIDION]}
           videos={[FILM]}
           paused={paused}
@@ -497,6 +503,50 @@ describe('StoryPictures', () => {
     });
   });
 
+  describe('analytics', () => {
+    const gtag = vi.fn<(...args: unknown[]) => void>();
+    const sent = (name: string): unknown[] =>
+      gtag.mock.calls.filter((call) => call[1] === name).map((call) => call[2]);
+
+    beforeEach(() => {
+      gtag.mockClear();
+      window.gtag = gtag;
+    });
+
+    afterEach(() => {
+      delete window.gtag;
+    });
+
+    it('story_picture_open names the kind and whether the strip or the gallery opened it', () => {
+      renderPictures();
+      fireEvent.click(screen.getByRole('button', { name: /^Battle of Kleidion/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Close the picture' }));
+      fireEvent.click(screen.getByRole('button', { name: /^All 5/ }));
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: 'Pictures' })).getByRole('button', {
+          name: /^Documentary/,
+        })
+      );
+
+      expect(sent('story_picture_open')).toEqual([
+        { entity_id: 'byz', picture_kind: 'battles', place: 'strip' },
+        { entity_id: 'byz', picture_kind: 'videos', place: 'gallery' },
+      ]);
+      // Opening the gallery is not a picture view
+      expect(sent('story_show_on_map')).toEqual([]);
+    });
+
+    it('story_show_on_map for "Show on the map" in the picture view', () => {
+      renderPictures();
+      fireEvent.click(screen.getByRole('button', { name: /^Basil II/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Show on the map' }));
+
+      expect(sent('story_show_on_map')).toEqual([
+        { entity_id: 'byz', item_kind: 'people', place: 'picture' },
+      ]);
+    });
+  });
+
   /**
    * In the drawer: the drawer's header lies in front of the story, and the
    * drawer listens on the document (Escape closes it, Tab wraps around it).
@@ -507,7 +557,11 @@ describe('StoryPictures', () => {
       const result = render(
         <div>
           <button type="button">Close the drawer</button>
-          <StoryPictures pictures={[VASE, BASIL, UNDATED, KLEIDION]} videos={[FILM]} />
+          <StoryPictures
+            entityId="byz"
+            pictures={[VASE, BASIL, UNDATED, KLEIDION]}
+            videos={[FILM]}
+          />
           <button type="button">After the story</button>
         </div>
       );

@@ -87,7 +87,7 @@ describe('AtThisTime', () => {
     };
     const tree = (paused: boolean) => (
       <Profiler id="at-this-time" onRender={onRender}>
-        <AtThisTime items={many} paused={paused} />
+        <AtThisTime entityId="byz" items={many} paused={paused} />
       </Profiler>
     );
     const { rerender } = render(tree(true));
@@ -114,7 +114,7 @@ describe('AtThisTime', () => {
   });
 
   it('shows 2 events and 2 people of the year under its heading', () => {
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
 
     const section = screen.getByRole('region', { name: 'At this time' });
     expect(within(section).getAllByRole('listitem')).toHaveLength(4);
@@ -129,7 +129,7 @@ describe('AtThisTime', () => {
   });
 
   it('shows more rows up to 12 and fewer again', () => {
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     // 6 records match 1010, 4 are shown
     const more = screen.getByRole('button', { name: 'Show 2 more' });
     expect(more).toHaveAttribute('aria-expanded', 'false');
@@ -150,21 +150,21 @@ describe('AtThisTime', () => {
       kind: 'battles',
       year: 1000 + i,
     }));
-    render(<AtThisTime items={many} />);
+    render(<AtThisTime entityId="byz" items={many} />);
     // 20 battles lie within 15 years of 1010; expanding adds 8, not 16
     fireEvent.click(screen.getByRole('button', { name: 'Show 8 more' }));
     expect(rowTexts()).toHaveLength(12);
   });
 
   it('has no "Show more" when all rows are shown', () => {
-    render(<AtThisTime items={[BATTLE, BASIL]} />);
+    render(<AtThisTime entityId="byz" items={[BATTLE, BASIL]} />);
     expect(rowTexts()).toHaveLength(2);
     expect(screen.queryByTestId('at-this-time-more')).not.toBeInTheDocument();
   });
 
   it('shows one line when nothing belongs to the year', () => {
     useTimelineStore.setState({ selectedYear: 1500 });
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     expect(screen.getByTestId('at-this-time-empty')).toHaveTextContent(
       'Nothing is linked to these years.'
     );
@@ -173,7 +173,7 @@ describe('AtThisTime', () => {
   });
 
   it('follows the year', () => {
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     act(() => {
       useTimelineStore.setState({ selectedYear: 1042 });
     });
@@ -184,7 +184,7 @@ describe('AtThisTime', () => {
     await i18n.changeLanguage('de');
     try {
       useUIStore.setState({ locale: 'de' });
-      render(<AtThisTime items={ITEMS} />);
+      render(<AtThisTime entityId="byz" items={ITEMS} />);
       expect(screen.getByRole('region', { name: 'Zu dieser Zeit' })).toBeInTheDocument();
       expect(rowTexts()).toContain('958Basileios II.');
       expect(rowTexts()).toContain('985John the OrphanotrophosMilitär');
@@ -195,7 +195,7 @@ describe('AtThisTime', () => {
   });
 
   it('sets the year to an event and flies the map to its place', () => {
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     fireEvent.click(screen.getByRole('button', { name: /Battle of Kleidion/ }));
 
     expect(stopAutoplay).toHaveBeenCalledTimes(1);
@@ -209,14 +209,14 @@ describe('AtThisTime', () => {
   });
 
   it('sets the year to an event without a place and does not fly', () => {
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     fireEvent.click(screen.getByRole('button', { name: /Byzantine-Bulgarian war/ }));
     expect(setYear).toHaveBeenCalledWith(986);
     expect(flyTo).not.toHaveBeenCalled();
   });
 
   it('flies to a person with a place, ends autoplay and keeps the year', () => {
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     fireEvent.click(screen.getByRole('button', { name: /Basil II/ }));
     expect(flyTo).toHaveBeenCalledWith(
       expect.objectContaining({ longitude: 28.97, latitude: 41.01 })
@@ -230,7 +230,7 @@ describe('AtThisTime', () => {
   it('on phones shrinks an expanded sheet and puts the place above it', () => {
     viewport.mobile = true;
     const requests = useUIStore.getState().sheetCollapseRequest;
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     fireEvent.click(screen.getByRole('button', { name: /Battle of Kleidion/ }));
     expect(flyTo).toHaveBeenCalledWith({
       longitude: 23.1,
@@ -245,7 +245,7 @@ describe('AtThisTime', () => {
 
   it('leaves the sheet alone on desktop', () => {
     const requests = useUIStore.getState().sheetCollapseRequest;
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     fireEvent.click(screen.getByRole('button', { name: /Battle of Kleidion/ }));
     expect(useUIStore.getState().sheetCollapseRequest).toBe(requests);
   });
@@ -253,7 +253,7 @@ describe('AtThisTime', () => {
   it('on phones leaves the sheet alone for an event without a place (no flight)', () => {
     viewport.mobile = true;
     const requests = useUIStore.getState().sheetCollapseRequest;
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     fireEvent.click(screen.getByRole('button', { name: /Byzantine-Bulgarian war/ }));
     expect(setYear).toHaveBeenCalledWith(986);
     expect(flyTo).not.toHaveBeenCalled();
@@ -268,10 +268,42 @@ describe('AtThisTime', () => {
   });
 
   it('shows a person without a place as a row that is not a button', () => {
-    render(<AtThisTime items={ITEMS} />);
+    render(<AtThisTime entityId="byz" items={ITEMS} />);
     expect(
       screen.queryByRole('button', { name: /John the Orphanotrophos/ })
     ).not.toBeInTheDocument();
     expect(screen.getByText('John the Orphanotrophos')).toBeInTheDocument();
+  });
+
+  describe('analytics (story_show_on_map)', () => {
+    const gtag = vi.fn<(...args: unknown[]) => void>();
+    const shown = (): unknown[] =>
+      gtag.mock.calls.filter((call) => call[1] === 'story_show_on_map').map((call) => call[2]);
+
+    beforeEach(() => {
+      gtag.mockClear();
+      window.gtag = gtag;
+    });
+
+    afterEach(() => {
+      delete window.gtag;
+    });
+
+    it('sends the entity and the kind for a row that flies the map', () => {
+      render(<AtThisTime entityId="byz" items={ITEMS} />);
+      fireEvent.click(screen.getByRole('button', { name: /Battle of Kleidion/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Basil II/ }));
+      expect(shown()).toEqual([
+        { entity_id: 'byz', item_kind: 'battles', place: 'at_this_time' },
+        { entity_id: 'byz', item_kind: 'people', place: 'at_this_time' },
+      ]);
+    });
+
+    it('sends nothing for a row without a place, which does not fly', () => {
+      render(<AtThisTime entityId="byz" items={ITEMS} />);
+      fireEvent.click(screen.getByRole('button', { name: /Byzantine-Bulgarian war/ }));
+      expect(setYear).toHaveBeenCalledWith(986);
+      expect(shown()).toEqual([]);
+    });
   });
 });

@@ -38,12 +38,17 @@
  * over the whole story), and `onOverlayChange` tells RulerStory when one is
  * open, so it makes the story behind it inert. Opening a tile ends autoplay,
  * which would otherwise reorder the pictures under the visitor.
+ *
+ * Analytics: opening a picture view sends `story_picture_open` (its kind, and
+ * whether it was opened from the strip or the gallery); "Show on the map" sends
+ * `story_show_on_map` with `place: 'picture'`.
  */
 
 import type React from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { trackEvent } from '@/analytics/trackEvent';
 import type { LinkedPicture, LinkedVideo } from '@/api/types';
 import { ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from '@/components/content/AtThisTime/AtThisTime';
 import { mobileFlyOffset, nameIn } from '@/components/content/AtThisTime/AtThisTime.utils';
@@ -71,6 +76,8 @@ import {
 } from './StoryPictures.utils';
 
 export interface StoryPicturesProps {
+  /** The dataset id of the entity whose story this is, for the analytics events. */
+  entityId: string;
   /** The entity's linked pictures (`pictures` of LinkedStoryItems). */
   pictures: readonly LinkedPicture[];
   /** The entity's linked videos (`videos` of LinkedStoryItems). */
@@ -490,6 +497,7 @@ function PictureView({
 }
 
 export function StoryPictures({
+  entityId,
   pictures,
   videos,
   overlayHost,
@@ -576,6 +584,11 @@ export function StoryPictures({
 
   const openPicture = (entry: GalleryEntry, from: HTMLElement): void => {
     stopAutoplay();
+    trackEvent('story_picture_open', {
+      entity_id: entityId,
+      picture_kind: entry.kind,
+      place: galleryOpen ? 'gallery' : 'strip',
+    });
     opener.current = from;
     showOverlays(galleryOpen, entry);
   };
@@ -591,6 +604,11 @@ export function StoryPictures({
     if (viewing.record.year !== undefined) setYear(viewing.record.year);
     // An expanded sheet covers the whole map; the offset is for the half-height one
     if (isMobile) collapseSheet();
+    trackEvent('story_show_on_map', {
+      entity_id: entityId,
+      item_kind: viewing.kind,
+      place: 'picture',
+    });
     flyTo({
       longitude,
       latitude,

@@ -21,7 +21,7 @@
  * - getReligionGeneralMetadata: Gets religionGeneral metadata from religion ID
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { StrictMode } from 'react';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { ProvinceDrawerContent } from './ProvinceDrawerContent';
@@ -1220,6 +1220,49 @@ describe('ProvinceDrawerContent', () => {
       fireEvent.keyDown(storyTab, { key: 'End' });
       expect(articleTab).toHaveAttribute('aria-selected', 'true');
       expect(articleTab).toHaveFocus();
+    });
+
+    describe('analytics (story_view_change)', () => {
+      const gtag = vi.fn<(...args: unknown[]) => void>();
+      const viewChanges = (): unknown[] =>
+        gtag.mock.calls.filter((call) => call[1] === 'story_view_change').map((call) => call[2]);
+
+      beforeEach(() => {
+        gtag.mockClear();
+        window.gtag = gtag;
+      });
+
+      afterEach(() => {
+        delete window.gtag;
+      });
+
+      it('sends the view the visitor switched to, by click and by key', () => {
+        serve({ [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE });
+        renderRuler();
+        const storyTab = screen.getByRole('tab', { name: 'Story' });
+
+        // The selected view again is no switch
+        fireEvent.click(storyTab);
+        expect(viewChanges()).toEqual([]);
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Article' }));
+        fireEvent.keyDown(screen.getByRole('tab', { name: 'Article' }), { key: 'Home' });
+        expect(viewChanges()).toEqual([
+          { entity_id: 'ROM', view: 'article' },
+          { entity_id: 'ROM', view: 'story' },
+        ]);
+      });
+
+      it('sends nothing for the first view, nor when empty records switch it to Article', async () => {
+        renderRuler();
+        // No linked records: the panel shows the article by itself
+        expect(await screen.findByTestId('mock-article-iframe')).toBeInTheDocument();
+        expect(screen.getByRole('tab', { name: 'Article' })).toHaveAttribute(
+          'aria-selected',
+          'true'
+        );
+        expect(viewChanges()).toEqual([]);
+      });
     });
 
     it('links each view tab to its panel', () => {

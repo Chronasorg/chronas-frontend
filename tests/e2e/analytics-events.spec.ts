@@ -359,9 +359,9 @@ test.describe('Analytics events', () => {
     await page.getByTestId('year-dialog-input').fill('1500');
     await page.getByTestId('year-dialog-search').click();
 
-    await expect.poll(() => trackedEvents(page, 'year_change'), { timeout: 5_000 }).toEqual([
-      { name: 'year_change', params: { year: 1500 } },
-    ]);
+    await expect
+      .poll(() => trackedEvents(page, 'year_change'), { timeout: 5_000 })
+      .toEqual([{ name: 'year_change', params: { year: 1500 } }]);
   });
 
   test('autoplay_start, and no year_change for the steps of autoplay', async ({ page }) => {
@@ -469,5 +469,121 @@ test.describe('Analytics events', () => {
     expect(String(selection?.params['marker_id'])).not.toBe('');
     expect(await trackedEvents(page, 'select_area')).toEqual([]);
     await expectHealthyMap(page);
+  });
+});
+
+/** Athens in 1000: the Byzantine Empire (`BYZ`) rules it; data from the production API. */
+const STORY_LINK = '/#/?year=1000&type=area&value=Athens';
+
+async function openStory(page: Page): Promise<void> {
+  await openApp(page, STORY_LINK);
+  await expect(page.getByTestId('right-drawer')).toHaveClass(/open/, { timeout: 30_000 });
+  await expect(page.getByTestId('story-chart')).toBeVisible({ timeout: 30_000 });
+}
+
+test.describe('Analytics events of the ruler story (issue #17)', () => {
+  test('story_chart_drag once per burst, for arrow keys and for a pointer drag', async ({
+    page,
+  }) => {
+    await openStory(page);
+    const chart = page.getByTestId('story-chart');
+
+    await chart.focus();
+    for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight');
+    // Bundled: one event after the pause, with the first and the last year
+    await expect.poll(() => trackedEvents(page, 'story_chart_drag')).toHaveLength(1);
+    const [keys] = await trackedEvents(page, 'story_chart_drag');
+    expect(keys?.params).toEqual({
+      entity_type: 'ruler',
+      entity_id: 'BYZ',
+      from_year: 1000,
+      to_year: 1015,
+    });
+
+    const box = await chart.boundingBox();
+    if (!box) throw new Error('the story chart has no box');
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.3, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 5; i += 1) await page.mouse.move(box.x + box.width * (0.3 + i * 0.08), y);
+    await page.mouse.up();
+
+    await expect.poll(() => trackedEvents(page, 'story_chart_drag')).toHaveLength(2);
+    await page.waitForTimeout(1_500);
+    const drags = await trackedEvents(page, 'story_chart_drag');
+    expect(drags).toHaveLength(2);
+    const drag = drags[1]?.params;
+    expect(drag).toMatchObject({ entity_type: 'ruler', entity_id: 'BYZ', from_year: 1015 });
+    expect(Object.keys(drag ?? {}).sort()).toEqual([
+      'entity_id',
+      'entity_type',
+      'from_year',
+      'to_year',
+    ]);
+    // The drag ended right of where it started, at the year the caption shows
+    expect(Number(drag?.['to_year'])).toBeGreaterThan(Number(drag?.['from_year']));
+    await expect(page.getByTestId('story-caption')).toContainText(String(drag?.['to_year']));
+  });
+
+  test('story_view_change for a switch of the visitor, not for the first view', async ({
+    page,
+  }) => {
+    await openStory(page);
+    await page.waitForTimeout(1_500);
+    expect(await trackedEvents(page, 'story_view_change')).toEqual([]);
+
+    await page.getByTestId('story-view-article').click();
+    await page.getByTestId('story-view-story').click();
+
+    await expect.poll(() => trackedEvents(page, 'story_view_change')).toHaveLength(2);
+    expect((await trackedEvents(page, 'story_view_change')).map((event) => event.params)).toEqual([
+      { entity_id: 'BYZ', view: 'article' },
+      { entity_id: 'BYZ', view: 'story' },
+    ]);
+  });
+
+  test('story_picture_open from the strip and the gallery, story_show_on_map from a picture', async ({
+    page,
+  }) => {
+    await openStory(page);
+
+    await page.getByTestId('strip-tile').first().click();
+    await expect(page.getByTestId('picture-view')).toBeVisible();
+    await page.getByTestId('picture-view-close').click();
+    await expect(page.getByTestId('picture-view')).toHaveCount(0);
+
+    await page.getByTestId('story-pictures-all').click();
+    await expect(page.getByTestId('story-gallery')).toBeVisible();
+    await page.getByTestId('gallery-tile').first().click();
+    await expect(page.getByTestId('picture-view')).toBeVisible();
+
+    const opened = (await trackedEvents(page, 'story_picture_open')).map((event) => event.params);
+    expect(opened).toEqual([
+      { entity_id: 'BYZ', picture_kind: expect.any(String), place: 'strip' },
+      { entity_id: 'BYZ', picture_kind: expect.any(String), place: 'gallery' },
+    ]);
+    expect(await trackedEvents(page, 'story_show_on_map')).toEqual([]);
+
+    await page.getByTestId('picture-view-map').click();
+    await expect(page.getByTestId('picture-view')).toHaveCount(0);
+    const shown = await trackedEvents(page, 'story_show_on_map');
+    expect(shown.map((event) => event.params)).toEqual([
+      { entity_id: 'BYZ', item_kind: opened[1]?.['picture_kind'], place: 'picture' },
+    ]);
+  });
+
+  test('story_show_on_map for a row of "At this time" that flies the map', async ({ page }) => {
+    await openStory(page);
+    const row = page.locator('button[data-testid="at-this-time-row"]').first();
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+
+    await expect.poll(() => trackedEvents(page, 'story_show_on_map')).toHaveLength(1);
+    const [shown] = await trackedEvents(page, 'story_show_on_map');
+    expect(shown?.params).toEqual({
+      entity_id: 'BYZ',
+      item_kind: expect.any(String),
+      place: 'at_this_time',
+    });
   });
 });

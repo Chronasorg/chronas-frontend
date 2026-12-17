@@ -34,11 +34,15 @@
  *
  * The underline of the selected view is drawn in the ruler's colour where
  * that colour reaches 3:1 on the theme's surface, else in the theme's ink.
+ *
+ * A switch of the visitor between the views is reported as `story_view_change`;
+ * the first view, and a switch the records make, are not.
  */
 
 import type React from 'react';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { trackEvent } from '@/analytics/trackEvent';
 import type { MetadataEntry } from '@/api/types';
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
 import { AtThisTime } from '@/components/content/AtThisTime/AtThisTime';
@@ -203,6 +207,8 @@ export function RulerStory({
   }, [view]);
 
   const selectView = (next: StoryView): void => {
+    // Only a switch the visitor makes; the first view is chosen by the records
+    if (next !== view) trackEvent('story_view_change', { entity_id: entityId, view: next });
     setChosen({ entityId, view: next });
     if (next === 'article' || view === 'article') setArticleKeptFor(entityId);
   };
@@ -234,7 +240,7 @@ export function RulerStory({
       {/* Makes the story inert while a picture overlay covers it; display: contents,
           except on short phone screens, where it scrolls (ProvinceDrawerContent.module.css) */}
       <div className={styles['storyBody']} inert={overlayOpen} data-testid="story-body">
-        <StoryHeader entity={entry} influence={points} />
+        <StoryHeader entity={entry} dimension="ruler" entityId={entityId} influence={points} />
 
         <div
           role="tablist"
@@ -306,11 +312,17 @@ export function RulerStory({
           {/* Hidden, not unmounted, outside the lifetime (see above) */}
           <div ref={sectionsRef} className={styles['storySections']} hidden={sectionsHidden}>
             {linkedData && hasStory && (
-              <AtThisTime key={entityId} items={linkedData.items} paused={sectionsHidden} />
+              <AtThisTime
+                key={entityId}
+                entityId={entityId}
+                items={linkedData.items}
+                paused={sectionsHidden}
+              />
             )}
             {linkedData && (linkedData.pictures.length > 0 || linkedData.videos.length > 0) && (
               <StoryPictures
                 key={`pictures-${entityId}`}
+                entityId={entityId}
                 pictures={linkedData.pictures}
                 videos={linkedData.videos}
                 overlayHost={overlayHost}

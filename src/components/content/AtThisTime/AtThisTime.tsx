@@ -13,11 +13,14 @@
  *
  * While `paused` (hidden outside the ruler's lifetime) it keeps the year it
  * showed and does not follow the timeline (useYearWhileShown).
+ *
+ * A row that flies the map sends `story_show_on_map` with `place: 'at_this_time'`.
  */
 
 import type React from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { trackEvent } from '@/analytics/trackEvent';
 import type { LinkedItem } from '@/api/types';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useYearWhileShown } from '@/hooks/useYearWhileShown';
@@ -41,13 +44,19 @@ export const ROW_FLY_ZOOM = 6;
 export const ROW_FLY_DURATION_MS = 1500;
 
 export interface AtThisTimeProps {
+  /** The dataset id of the entity whose story this is, for the analytics event of a row. */
+  entityId: string;
   /** The entity's linked people and events (`items` of LinkedStoryItems). */
   items: readonly LinkedItem[];
   /** The section is hidden: it keeps its rows and does not follow the year. */
   paused?: boolean;
 }
 
-export function AtThisTime({ items, paused = false }: AtThisTimeProps): React.ReactElement {
+export function AtThisTime({
+  entityId,
+  items,
+  paused = false,
+}: AtThisTimeProps): React.ReactElement {
   const { t } = useTranslation();
   const year = useYearWhileShown(paused);
   const setYear = useTimelineStore((s) => s.setYear);
@@ -71,6 +80,11 @@ export function AtThisTime({ items, paused = false }: AtThisTimeProps): React.Re
     if (item.coordinates) {
       // An expanded sheet covers the whole map; the offset is for the half-height one
       if (isMobile) collapseSheet();
+      trackEvent('story_show_on_map', {
+        entity_id: entityId,
+        item_kind: item.kind,
+        place: 'at_this_time',
+      });
       flyTo({
         longitude: item.coordinates[0],
         latitude: item.coordinates[1],

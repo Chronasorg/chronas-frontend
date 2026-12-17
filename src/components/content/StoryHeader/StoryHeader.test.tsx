@@ -6,12 +6,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { BUNDLE_DELAY_MS, cancelBundledEvent } from '@/analytics/trackEvent';
 import type { InfluencePoint } from '@/api/types';
 import i18n from '@/i18n/i18n';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { rgbTriplet, textInkFor } from '@/utils/colorContrast';
-import { FALLBACK_STORY_COLOR, StoryHeader } from './StoryHeader';
+import { CHART_DRAG_EVENT_KEY, FALLBACK_STORY_COLOR, StoryHeader } from './StoryHeader';
 import {
   CHART_HEIGHT,
   CHART_WIDTH,
@@ -49,7 +50,15 @@ const ENTITY = { name: 'Byzantine Empire', color: 'rgba(146,19,66,1)', icon: FLA
 function renderHeader(
   props: Partial<Parameters<typeof StoryHeader>[0]> = {}
 ): ReturnType<typeof render> {
-  return render(<StoryHeader entity={ENTITY} influence={BYZANTIUM} {...props} />);
+  return render(
+    <StoryHeader
+      entity={ENTITY}
+      dimension="ruler"
+      entityId="byz"
+      influence={BYZANTIUM}
+      {...props}
+    />
+  );
 }
 
 function year(): number {
@@ -569,5 +578,105 @@ describe('StoryHeader on phones', () => {
     const chart = buildChart(BYZANTIUM);
     if (!chart) throw new Error('no chart');
     expect(year()).toBe(chart.end);
+  });
+});
+
+describe('StoryHeader analytics (story_chart_drag)', () => {
+  const gtag = vi.fn<(...args: unknown[]) => void>();
+
+  /** The parameters of the story_chart_drag events sent so far. */
+  const drags = (): unknown[] =>
+    gtag.mock.calls.filter((call) => call[1] === 'story_chart_drag').map((call) => call[2]);
+
+  /** A chart 1123 px wide from x = 100, as in the pointer test above. */
+  const mockBox = (slider: HTMLElement): void => {
+    vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      width: 1123,
+      top: 0,
+      height: CHART_HEIGHT,
+      right: 1223,
+      bottom: CHART_HEIGHT,
+      x: 100,
+      y: 0,
+      toJSON: () => ({}),
+    });
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    gtag.mockClear();
+    window.gtag = gtag;
+  });
+
+  afterEach(() => {
+    cancelBundledEvent(CHART_DRAG_EVENT_KEY);
+    cancelBundledEvent('year_change');
+    delete window.gtag;
+  });
+
+  it('sends one event for a pointer drag, after the pause, with the first and the last year', () => {
+    renderHeader();
+    const slider = screen.getByRole('slider');
+    mockBox(slider);
+    fireEvent.pointerDown(slider, { clientX: 100, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(slider, { clientX: 100 + 670, pointerId: 1 });
+    fireEvent.pointerMove(slider, { clientX: 5000, pointerId: 1 });
+    fireEvent.pointerUp(slider, { pointerId: 1 });
+    expect(drags()).toEqual([]);
+
+    act(() => {
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+    });
+    expect(drags()).toEqual([
+      { entity_type: 'ruler', entity_id: 'byz', from_year: 1000, to_year: 1453 },
+    ]);
+  });
+
+  it('bundles arrow keys into one event', () => {
+    renderHeader();
+    const slider = screen.getByRole('slider');
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    fireEvent.keyDown(slider, { key: 'ArrowRight', shiftKey: true });
+    act(() => {
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+    });
+    expect(drags()).toEqual([
+      { entity_type: 'ruler', entity_id: 'byz', from_year: 1000, to_year: 1060 },
+    ]);
+
+    // The next burst starts from where the last one ended
+    fireEvent.keyDown(slider, { key: 'Home' });
+    act(() => {
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+    });
+    expect(drags()).toHaveLength(2);
+    expect(drags()[1]).toEqual({
+      entity_type: 'ruler',
+      entity_id: 'byz',
+      from_year: 1060,
+      to_year: 330,
+    });
+  });
+
+  it('sends nothing for a burst that ends on the year it started from', () => {
+    renderHeader();
+    const slider = screen.getByRole('slider');
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    fireEvent.keyDown(slider, { key: 'ArrowLeft' });
+    act(() => {
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+    });
+    expect(drags()).toEqual([]);
+  });
+
+  it('sends nothing for keys that do not move the year', () => {
+    renderHeader();
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'Enter' });
+    act(() => {
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+    });
+    expect(drags()).toEqual([]);
   });
 });

@@ -23,12 +23,18 @@
  * the whole header fit in the half-open bottom sheet. The chart takes touch
  * drags itself (`touch-action: none` and pointer capture), so a drag on it
  * moves the year and neither scrolls nor swipes the sheet.
+ *
+ * A year the visitor picks on the chart (pointer or keyboard) is reported as
+ * `story_chart_drag`, bundled: one event per burst, with the year it started
+ * from and the year it ended on, and none for a burst that ends where it
+ * started.
  */
 
 import type React from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import type { InfluencePoint, MetadataEntry } from '@/api/types';
+import { cancelBundledEvent, hasBundledEvent, trackEventBundled } from '@/analytics/trackEvent';
+import type { InfluencePoint, MetadataEntry, StoryDimension } from '@/api/types';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTimelineStore } from '@/stores/timelineStore';
 import {
@@ -69,6 +75,9 @@ const FLAG_WIDTH = 52;
 export interface StoryHeaderProps {
   /** The entity's metadata: name, map colour and flag. */
   entity: Pick<MetadataEntry, 'name' | 'color' | 'icon'>;
+  /** The entity's dimension and dataset id, for the analytics event of the chart. */
+  dimension: StoryDimension;
+  entityId: string;
   /** Its provinces per year, sorted by year; null or empty while there are none. */
   influence: readonly InfluencePoint[] | null;
 }
@@ -112,17 +121,52 @@ interface StoryChartProps {
   points: readonly InfluencePoint[];
   name: string;
   year: number;
+  dimension: StoryDimension;
+  entityId: string;
 }
 
+/** The key of the bundled `story_chart_drag`: one burst at a time. */
+export const CHART_DRAG_EVENT_KEY = 'story_chart_drag';
+
 /** The provinces chart, a slider of the app's year. */
-function StoryChart({ chart, points, name, year }: StoryChartProps): React.ReactElement {
+function StoryChart({
+  chart,
+  points,
+  name,
+  year,
+  dimension,
+  entityId,
+}: StoryChartProps): React.ReactElement {
   const { t } = useTranslation();
   const setYear = useTimelineStore((s) => s.setYear);
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
   const provincesText = useProvincesText();
   const dragging = useRef(false);
+  /** The year a burst of chart moves started from (see trackEventBundled). */
+  const burstStart = useRef(year);
 
   const shownYear = clampToChart(chart, year);
+
+  /** Sets a year the visitor picked on the chart and reports it, bundled. */
+  const moveTo = (next: number): void => {
+    if (!hasBundledEvent(CHART_DRAG_EVENT_KEY)) burstStart.current = year;
+    setYear(next);
+    if (next === burstStart.current) {
+      // Back where the burst started: the year did not move
+      cancelBundledEvent(CHART_DRAG_EVENT_KEY);
+      return;
+    }
+    trackEventBundled(
+      'story_chart_drag',
+      {
+        entity_type: dimension,
+        entity_id: entityId,
+        from_year: burstStart.current,
+        to_year: next,
+      },
+      CHART_DRAG_EVENT_KEY
+    );
+  };
   const markerX = chart.x(shownYear);
   const markerY = chart.y(provincesAt(points, shownYear));
 
@@ -130,7 +174,7 @@ function StoryChart({ chart, points, name, year }: StoryChartProps): React.React
     const box = event.currentTarget.getBoundingClientRect();
     if (box.width <= 0) return;
     const share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    setYear(clampToChart(chart, chart.start + share * (chart.end - chart.start)));
+    moveTo(clampToChart(chart, chart.start + share * (chart.end - chart.start)));
   };
 
   const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
@@ -176,7 +220,7 @@ function StoryChart({ chart, points, name, year }: StoryChartProps): React.React
     }
     event.preventDefault();
     stopAutoplay();
-    setYear(clampToChart(chart, next));
+    moveTo(clampToChart(chart, next));
   };
 
   return (
@@ -243,7 +287,12 @@ function headerInk(color: string): TextInk {
   return textInkFor(color) ?? FALLBACK_INK;
 }
 
-export function StoryHeader({ entity, influence }: StoryHeaderProps): React.ReactElement {
+export function StoryHeader({
+  entity,
+  dimension,
+  entityId,
+  influence,
+}: StoryHeaderProps): React.ReactElement {
   const { t } = useTranslation();
   const year = useTimelineStore((s) => s.selectedYear);
   const provincesText = useProvincesText();
@@ -296,7 +345,16 @@ export function StoryHeader({ entity, influence }: StoryHeaderProps): React.Reac
         )}
       </div>
 
-      {chart && <StoryChart chart={chart} points={points} name={entity.name} year={year} />}
+      {chart && (
+        <StoryChart
+          chart={chart}
+          points={points}
+          name={entity.name}
+          year={year}
+          dimension={dimension}
+          entityId={entityId}
+        />
+      )}
 
       <p className={styles['caption']} data-testid="story-caption">
         <b className={styles['year']}>{formatYearForDisplay(year)}</b>
