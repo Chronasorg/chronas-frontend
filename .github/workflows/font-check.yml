@@ -1,0 +1,37 @@
+name: Font check
+
+# Rebuilds the story's year digits (src/assets/fonts/fraunces-digits.woff2, issue #17)
+# from the pinned Fraunces source and fails if the committed file differs, so the
+# builder and the binary cannot drift apart. Runs only when one of them changes.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/fonts/**'
+      - 'src/assets/fonts/**'
+      - '.github/workflows/font-check.yml'
+
+concurrency:
+  group: font-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - run: pip install -r scripts/fonts/requirements.txt
+
+      # The script checks the SHA-256 of the download and the tool versions
+      - run: curl -fsSL -o "$RUNNER_TEMP/Fraunces.ttf" "$(python scripts/fonts/build-story-digits.py --source-url)"
+
+      - run: python scripts/fonts/build-story-digits.py --check "$RUNNER_TEMP/Fraunces.ttf"

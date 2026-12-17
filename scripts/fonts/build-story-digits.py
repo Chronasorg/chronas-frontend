@@ -102,9 +102,11 @@ def build(source: Path) -> bytes:
     instancer.instantiateVariableFont(font, AXES, inplace=True, static=True)
 
     options = subset.Options()
-    options.layout_features = []  # no kern: tabular digits keep their width in pairs too
+    # No kerning, so tabular digits keep their width in pairs too: no GPOS features,
+    # and no legacy `kern` table (the subsetter keeps one unless it is dropped)
+    options.layout_features = []
     options.name_IDs = NAME_IDS
-    options.drop_tables += ['STAT']
+    options.drop_tables += ['STAT', 'kern']
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=UNICODES)
     subsetter.subset(font)

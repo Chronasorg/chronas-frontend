@@ -392,9 +392,12 @@
     margin-bottom: 0;
   }
 
+  /* 44px both ways: a short translation ("All 1", "Back") stays a full tap area */
   .all {
     display: inline-flex;
     align-items: center;
+    justify-content: flex-end;
+    min-width: 44px;
     min-height: 44px;
     padding: 0 0 0 12px;
   }
@@ -408,6 +411,9 @@
   }
 
   .back {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
     min-height: 44px;
     padding: 0 8px 0 0;
   }
@@ -421,6 +427,8 @@
   .chip {
     display: inline-flex;
     align-items: flex-end;
+    justify-content: center;
+    min-width: 44px;
     min-height: 44px;
   }
 

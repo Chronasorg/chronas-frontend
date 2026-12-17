@@ -259,6 +259,8 @@ When a user visits e.g. `de.chronas.org`, the app's subdomain locale detection (
 
 Both workflows use Node 24. `ci.yml` runs no E2E tests; `deploy-prod.yml` runs the post-deploy check against `https://chronas.org` after each deploy.
 
+`.github/workflows/font-check.yml` (pull requests to `main` that change `scripts/fonts/` or `src/assets/fonts/`) rebuilds the story's year digits with `scripts/fonts/build-story-digits.py --check` and fails if the committed `fraunces-digits.woff2` differs.
+
 Workflow at `.github/workflows/ci.yml`:
 - **Trigger:** Pull requests to `main`
 - **Steps:** `npm ci` → `npm run lint` → `npm run typecheck` → `npm test` → `npm run build`

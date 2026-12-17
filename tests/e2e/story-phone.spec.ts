@@ -214,15 +214,20 @@ test.describe('The story on a phone: touch', () => {
     );
     const all = page.getByTestId('story-pictures-all');
     await all.scrollIntoViewIfNeeded();
-    // Touch-sized: "All pictures", Back and the filter chips
-    expect((await box(page, 'story-pictures-all')).height).toBeGreaterThanOrEqual(44);
+    // Touch-sized, 44px both ways: "All pictures", Back and the filter chips
+    const allBox = await box(page, 'story-pictures-all');
+    expect(allBox.height).toBeGreaterThanOrEqual(44);
+    expect(allBox.width).toBeGreaterThanOrEqual(44);
     await all.click();
-    expect((await box(page, 'gallery-back')).height).toBeGreaterThanOrEqual(44);
+    const backBox = await box(page, 'gallery-back');
+    expect(backBox.height).toBeGreaterThanOrEqual(44);
+    expect(backBox.width).toBeGreaterThanOrEqual(44);
     const chips = page.locator('[data-testid^="gallery-kind-"]');
     expect(await chips.count()).toBeGreaterThan(0);
     for (const chip of await chips.all()) {
       const rect = await chip.boundingBox();
       expect(rect?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(rect?.width ?? 0).toBeGreaterThanOrEqual(44);
     }
     const sheet = await box(page, 'right-drawer');
     const gallery = await box(page, 'story-gallery');

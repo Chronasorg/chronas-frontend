@@ -98,10 +98,14 @@ function readCmap(cmap: Buffer): Map<number, number> {
       const delta = cmap.readInt16BE(deltas + s * 2);
       const rangeOffset = cmap.readUInt16BE(rangeOffsets + s * 2);
       for (let code = start; code <= end && code !== 0xffff; code++) {
-        const glyph =
-          rangeOffset === 0
-            ? (code + delta) & 0xffff
-            : cmap.readUInt16BE(rangeOffsets + s * 2 + rangeOffset + (code - start) * 2);
+        // With an idRangeOffset, idDelta applies to a nonzero id of glyphIdArray too
+        let glyph: number;
+        if (rangeOffset === 0) {
+          glyph = (code + delta) & 0xffff;
+        } else {
+          const id = cmap.readUInt16BE(rangeOffsets + s * 2 + rangeOffset + (code - start) * 2);
+          glyph = id === 0 ? 0 : (id + delta) & 0xffff;
+        }
         if (glyph !== 0) map.set(code, glyph);
       }
     }
@@ -237,8 +241,9 @@ describe('the font file itself (src/assets/fonts/fraunces-digits.woff2)', () => 
       widths.add(advanceWidth(tables, cmap.get(code) ?? 0));
     }
     expect(widths.size).toBe(1);
-    // No GPOS features (kern would move the digits of a pair again).
+    // No GPOS features and no legacy kern table (either would move the digits of a pair again).
     const gpos = tables.get('GPOS');
     if (gpos !== undefined) expect(gpos.readUInt16BE(gpos.readUInt16BE(6))).toBe(0);
+    expect(tables.has('kern')).toBe(false);
   });
 });

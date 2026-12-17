@@ -322,10 +322,42 @@ test.describe('Empire story (fixtures)', () => {
 test.describe('Empire story on a phone (fixtures)', () => {
   test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
-  test('the half-open sheet shows the chart and expands', async ({ page }) => {
+  /** Where [26, 41.5] (Battle of Story Alpha) is on the page once the map stands still. */
+  async function alphaOnScreen(page: Page): Promise<{ x: number; y: number }> {
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const map = (
+            window as unknown as {
+              __chronasMap?: { isMoving: () => boolean };
+            }
+          ).__chronasMap;
+          return map !== undefined && !map.isMoving();
+        })
+      )
+      .toBe(true);
+    return page.evaluate(() => {
+      const map = (
+        window as unknown as {
+          __chronasMap: {
+            project: (lngLat: [number, number]) => { x: number; y: number };
+            getContainer: () => HTMLElement;
+          };
+        }
+      ).__chronasMap;
+      const point = map.project([26, 41.5]);
+      const rect = map.getContainer().getBoundingClientRect();
+      return { x: rect.left + point.x, y: rect.top + point.y };
+    });
+  }
+
+  test('the half-open sheet shows the chart and expands; a map action collapses it', async ({
+    page,
+  }) => {
     await mockByzantineStory(page);
     await openStory(page);
     const handle = page.getByTestId('right-drawer-sheet-handle');
+    const drawer = page.getByTestId('right-drawer');
     await expect(handle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('story-header')).toHaveAttribute('data-compact', 'true');
     await expect(page.getByTestId('story-chart')).toBeInViewport();
@@ -334,7 +366,48 @@ test.describe('Empire story on a phone (fixtures)', () => {
     await handle.click();
     await expect(handle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByTestId('story-chart')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'At this time' })).toBeAttached();
+    const section = page.getByRole('region', { name: 'At this time' });
+    await expect(section).toBeAttached();
+
+    // A row of "At this time" from the expanded sheet: the sheet collapses, the
+    // drawer stays open, and the place is on the map above the half-height sheet
+    const row = section.getByTestId('at-this-time-row').first();
+    await expect(row).toContainText('Battle of Story Alpha');
+    await row.click();
+    await expect(handle).toHaveAttribute('aria-expanded', 'false');
+    await expect(drawer).toHaveAttribute('aria-hidden', 'false');
+    let point = await alphaOnScreen(page);
+    let sheetTop = (await drawer.boundingBox())?.y ?? 0;
+    expect(point.x).toBeGreaterThan(0);
+    expect(point.x).toBeLessThan(375);
+    expect(point.y).toBeGreaterThan(0);
+    expect(point.y).toBeLessThan(sheetTop);
+
+    // "Show on the map" of a picture from the expanded sheet: the same, and the
+    // picture view closes
+    await page.evaluate(() => {
+      (window as unknown as { __chronasMap: { jumpTo: (o: object) => void } }).__chronasMap.jumpTo({
+        center: [0, 0],
+        zoom: 2,
+      });
+    });
+    await handle.click();
+    await expect(handle).toHaveAttribute('aria-expanded', 'true');
+    const strip = page.getByTestId('strip-tile').first();
+    await expect(strip).toHaveAttribute('title', 'Battle of Story Alpha');
+    await strip.click();
+    const view = page.getByTestId('picture-view');
+    await expect(view).toBeVisible();
+    await view.getByTestId('picture-view-map').click();
+    await expect(view).toHaveCount(0);
+    await expect(handle).toHaveAttribute('aria-expanded', 'false');
+    await expect(drawer).toHaveAttribute('aria-hidden', 'false');
+    point = await alphaOnScreen(page);
+    sheetTop = (await drawer.boundingBox())?.y ?? 0;
+    expect(point.x).toBeGreaterThan(0);
+    expect(point.x).toBeLessThan(375);
+    expect(point.y).toBeGreaterThan(0);
+    expect(point.y).toBeLessThan(sheetTop);
   });
 });
 

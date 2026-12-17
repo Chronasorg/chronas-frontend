@@ -44,7 +44,7 @@ builds it with the tool versions of `scripts/fonts/requirements.txt`
 SHA-256 `177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb`
 (not committed; the script checks the hash). It instances the axes, keeps the
 characters above and the name IDs 0-6, 13 and 14 (copyright, family, licence
-text and URL), drops `STAT` and the layout features, makes the digits tabular,
+text and URL), drops `STAT`, `kern` and the layout features, makes the digits tabular,
 sets the full and PostScript names to
 `Fraunces Medium 18pt (Chronas year digits subset)` and
 `Fraunces-Medium18pt-ChronasDigits`, and keeps the source's `head` timestamp,
@@ -63,3 +63,6 @@ curl -L -o /tmp/Fraunces.ttf "$(/tmp/fontvenv/bin/python scripts/fonts/build-sto
 `src/styles/storyDigits.test.ts` reads the committed file and checks this
 SHA-256, its `cmap` against the `unicode-range`, the family and weight against
 the `@font-face`, the copyright and OFL names, and the equal digit widths.
+`.github/workflows/font-check.yml` runs `--check` on every pull request that
+changes `scripts/fonts/` or `src/assets/fonts/`, so the script and the file
+cannot drift apart.
