@@ -153,7 +153,7 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] `/#/discover` and `/#/configuration` show the map
 - [ ] `/?utm_source=test&year=1789&type=area&value=France#/article`: after the map has loaded and after closing the drawer, the URL still starts with `/?utm_source=test#/?`
 
-## 18. Empire story (issue #17)
+## 18. Empire story (issues #17, #116)
 
 Desktop (1400×900), `/#/?year=1025&type=area&value=Thrace`:
 
@@ -163,6 +163,8 @@ Desktop (1400×900), `/#/?year=1025&type=area&value=Thrace`:
 - [ ] "Pictures of this time" shows a strip; a picture opens a picture view, Escape closes it and the focus is back on the picture; "All N" opens the gallery, a kind chip filters it, Back or Escape closes it
 - [ ] The timeline's "1500" button moves the year: the header says "After its fall" and the line "Byzantine Empire: its story ends in 1454."; "1000" brings the sections back
 - [ ] The Article tab shows the Wikipedia article of the Byzantine Empire; the header stays above it
+- [ ] "Play its history" (end of the year line) turns into "Pause"; the map fits the empire's provinces once, then the year, the chart's knob, the province fills, "At this time" and the timeline move on in steps (about 30 s from 395 to 1454, from 1025 less); it stops on 1454 and shows "Play its history" again. Pause stops it where it is; a year from the timeline, a chart key, a closed drawer or another province stops it as well. The timeline's own autoplay settings are unchanged afterwards
+- [ ] With the MCP browser's clipboard permissions granted (`browser_run_code_unsafe`: `await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])`), the link icon at the end of the name line ("Copy the link to the story of Byzantine Empire") shows "Link to this story copied" below it for about 2 s; `navigator.clipboard.readText()` gives the page's address with `year=1025&type=area&value=Thrace`, and opening it in a new tab shows the same story. Without the permission it shows nothing and the console has the warning `Clipboard write failed:`; nothing else breaks
 - [ ] A ruler without linked records opens on the Article tab, below its header; its Story tab says "Nothing is linked to <name> yet." A ruler of production may get records from a later import, so empty its records in the MCP browser first (`browser_run_code_unsafe`): `await page.route(u => u.pathname.endsWith('/v1/metadata/links/getLinked') && u.searchParams.get('source') === '1:ae|ruler|KRU', r => r.fulfill({ json: { map: [], media: [] } }))`, then open `/#/?year=1025&type=area&value=Kiev` (the Kievan Rus' in 1025). `tests/e2e/empire-story.spec.ts` ("Empire story without linked data") does the same
 
 Phone (375×667), the same link:
@@ -170,6 +172,7 @@ Phone (375×667), the same link:
 - [ ] The bottom sheet opens half high with the title, the tabs and the compact header with the chart; the timeline is hidden
 - [ ] A sideways drag on the chart moves the year without moving the sheet; the grab bar expands the sheet, and the story scrolls inside it
 - [ ] The gallery and the picture view fill the sheet; Escape closes the picture view first, then the gallery, not the sheet
+- [ ] The share icon and "Play its history" are 44px targets in the compact header, which still fits the half-open sheet; Share shows "Link to this story copied"; Play runs the years with the map above the sheet, and the sheet stays half open
 
 ---
 
