@@ -358,6 +358,12 @@
     "loading": "جارٍ تحميل القصة…",
     "unavailable": "تعذّر تحميل القصة.",
     "nothingLinked": "لا يرتبط شيء بـ{{name}} بعد.",
+    "play": {
+      "start": "تشغيل تاريخها",
+      "pause": "إيقاف مؤقت",
+      "startLabel": "تشغيل تاريخها: {{name}}",
+      "pauseLabel": "إيقاف مؤقت: {{name}}"
+    },
     "phase": {
       "before": "قبل زمنها",
       "after": "بعد سقوطها",

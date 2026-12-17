@@ -358,6 +358,12 @@
     "loading": "Loading the story…",
     "unavailable": "The story could not be loaded.",
     "nothingLinked": "Nothing is linked to {{name}} yet.",
+    "play": {
+      "start": "Play its history",
+      "pause": "Pause",
+      "startLabel": "Play its history: {{name}}",
+      "pauseLabel": "Pause the history of {{name}}"
+    },
     "phase": {
       "before": "Before its time",
       "after": "After its fall",

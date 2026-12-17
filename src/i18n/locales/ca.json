@@ -358,6 +358,12 @@
     "loading": "S'està carregant la història…",
     "unavailable": "No s'ha pogut carregar la història.",
     "nothingLinked": "Encara no hi ha res vinculat a {{name}}.",
+    "play": {
+      "start": "Reprodueix la seva història",
+      "pause": "Pausa",
+      "startLabel": "Reprodueix la seva història: {{name}}",
+      "pauseLabel": "Pausa: història de {{name}}"
+    },
     "phase": {
       "before": "Abans del seu temps",
       "after": "Després de la seva caiguda",

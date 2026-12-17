@@ -137,6 +137,53 @@
   color: rgb(var(--story-ink) / var(--story-caption-alpha, 1));
 }
 
+/* "Play its history" (issue #116): a pill in the ink colour at the end of the year line */
+
+/* The negative margins keep the year line as high as without the button */
+.play {
+  align-self: center;
+  margin: -4px 0 -4px auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.playPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid rgb(var(--story-ink) / 0.5);
+  border-radius: 999px;
+  font: 500 13px/1.2 var(--font-family-base);
+  white-space: nowrap;
+}
+
+.play:hover .playPill {
+  background-color: rgb(var(--story-ink) / 0.14);
+}
+
+.play:focus-visible {
+  outline: none;
+}
+
+.play:focus-visible .playPill {
+  box-shadow: 0 0 0 2px rgb(var(--story-ink));
+}
+
+.playIcon {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
 /*
  * Phones (StoryHeader's `data-compact`, set by useIsMobile at the width of the
  * `max-width: 767px` rules): a lower header, so the province title, the tabs
@@ -185,4 +232,16 @@
 
 .header[data-compact] .year {
   font-size: 20px;
+}
+
+/* A 44px target that takes no more height in the year line than its pill */
+.header[data-compact] .play {
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -11px;
+}
+
+.header[data-compact] .playPill {
+  padding: 4px 10px 4px 9px;
+  font-size: 12px;
 }

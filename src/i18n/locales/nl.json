@@ -358,6 +358,12 @@
     "loading": "Het verhaal wordt geladen…",
     "unavailable": "Het verhaal kon niet worden geladen.",
     "nothingLinked": "Er is nog niets aan {{name}} gekoppeld.",
+    "play": {
+      "start": "Geschiedenis afspelen",
+      "pause": "Pauze",
+      "startLabel": "Geschiedenis afspelen: {{name}}",
+      "pauseLabel": "Pauze: geschiedenis van {{name}}"
+    },
     "phase": {
       "before": "Vóór zijn tijd",
       "after": "Na zijn val",

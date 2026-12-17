@@ -28,6 +28,12 @@
  * `story_chart_drag`, bundled: one event per burst, with the year it started
  * from and the year it ended on, and none for a burst that ends where it
  * started.
+ *
+ * "Play its history" (issue #116, `useStoryPlay`): a button at the end of the
+ * year line runs the years of the chart from the selected year (or from the
+ * first, at or outside the end) to the last one in about 30 seconds, and
+ * turns into "Pause" while it runs. Its accessible name has the entity's name.
+ * A year picked on the chart stops it.
  */
 
 import type React from 'react';
@@ -37,6 +43,7 @@ import { cancelBundledEvent, hasBundledEvent, trackEventBundled } from '@/analyt
 import type { InfluencePoint, MetadataEntry, StoryDimension } from '@/api/types';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTimelineStore } from '@/stores/timelineStore';
+import { useStoryPlay } from './useStoryPlay';
 import {
   LIGHT_TEXT,
   legibleAlpha,
@@ -123,6 +130,8 @@ interface StoryChartProps {
   year: number;
   dimension: StoryDimension;
   entityId: string;
+  /** Called when the visitor picks a year on the chart: it stops a running play. */
+  onPick: () => void;
 }
 
 /**
@@ -140,6 +149,7 @@ function StoryChart({
   year,
   dimension,
   entityId,
+  onPick,
 }: StoryChartProps): React.ReactElement {
   const { t } = useTranslation();
   const setYear = useTimelineStore((s) => s.setYear);
@@ -184,8 +194,9 @@ function StoryChart({
 
   const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
     if (event.button !== 0) return;
-    // A year the visitor picks ends autoplay, which would otherwise move on from it
+    // A year the visitor picks ends autoplay and a play, which would otherwise move on from it
     stopAutoplay();
+    onPick();
     dragging.current = true;
     // jsdom has no pointer capture
     if ('setPointerCapture' in event.currentTarget) {
@@ -225,6 +236,7 @@ function StoryChart({
     }
     event.preventDefault();
     stopAutoplay();
+    onPick();
     moveTo(clampToChart(chart, next));
   };
 
@@ -307,6 +319,7 @@ export function StoryHeader({
   const chart = useMemo(() => buildChart(points), [points]);
   const lifetime = useMemo(() => lifetimeOf(points), [points]);
   const phase = lifetimePhase(lifetime, year);
+  const play = useStoryPlay({ lifetime, dimension, entityId, isMobile: compact });
 
   const colors = useMemo(() => {
     const { tone, ink, surface } = headerInk(entity.color);
@@ -360,6 +373,7 @@ export function StoryHeader({
           year={year}
           dimension={dimension}
           entityId={entityId}
+          onPick={play.stop}
         />
       )}
 
@@ -376,6 +390,26 @@ export function StoryHeader({
                 : t(phaseTextKeys(lifetime, phase).caption)}
             </span>
           </>
+        )}
+        {chart && lifetime && (
+          <button
+            type="button"
+            className={styles['play']}
+            onClick={play.toggle}
+            aria-label={t(play.playing ? 'story.play.pauseLabel' : 'story.play.startLabel', {
+              name: entity.name,
+            })}
+            data-playing={play.playing ? 'true' : undefined}
+            data-testid="story-play"
+          >
+            {/* The pill; the button around it is the target (44px on phones) */}
+            <span className={styles['playPill']}>
+              <svg className={styles['playIcon']} viewBox="0 0 16 16" aria-hidden="true">
+                <path d={play.playing ? 'M3 2h4v12H3zM9 2h4v12H9z' : 'M3 1.5v13l11-6.5z'} />
+              </svg>
+              {t(play.playing ? 'story.play.pause' : 'story.play.start')}
+            </span>
+          </button>
         )}
       </p>
     </header>

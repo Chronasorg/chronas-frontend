@@ -358,6 +358,12 @@
     "loading": "Hikâye yükleniyor…",
     "unavailable": "Hikâye yüklenemedi.",
     "nothingLinked": "{{name}} ile henüz bağlantılı bir şey yok.",
+    "play": {
+      "start": "Tarihini oynat",
+      "pause": "Duraklat",
+      "startLabel": "Tarihini oynat: {{name}}",
+      "pauseLabel": "Duraklat: {{name}}"
+    },
     "phase": {
       "before": "Zamanından önce",
       "after": "Çöküşünden sonra",

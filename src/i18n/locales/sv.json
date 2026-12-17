@@ -358,6 +358,12 @@
     "loading": "Berättelsen laddas…",
     "unavailable": "Berättelsen kunde inte läsas in.",
     "nothingLinked": "Inget är kopplat till {{name}} ännu.",
+    "play": {
+      "start": "Spela upp historien",
+      "pause": "Paus",
+      "startLabel": "Spela upp historien: {{name}}",
+      "pauseLabel": "Paus: historien om {{name}}"
+    },
     "phase": {
       "before": "Före sin tid",
       "after": "Efter sitt fall",

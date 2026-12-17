@@ -358,6 +358,12 @@
     "loading": "Wczytywanie historii…",
     "unavailable": "Nie udało się wczytać historii.",
     "nothingLinked": "Nic nie jest jeszcze powiązane z: {{name}}.",
+    "play": {
+      "start": "Odtwórz historię",
+      "pause": "Pauza",
+      "startLabel": "Odtwórz historię: {{name}}",
+      "pauseLabel": "Pauza: {{name}}"
+    },
     "phase": {
       "before": "Przed swoim czasem",
       "after": "Po upadku",

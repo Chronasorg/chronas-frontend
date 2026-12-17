@@ -317,6 +317,51 @@ test.describe('Empire story (fixtures)', () => {
     // The header stays above the views
     await expect(page.getByTestId('story-chart')).toBeVisible();
   });
+
+  test('Play its history runs from 1025 to 1454; the timeline follows', async ({ page }) => {
+    await openStory(page);
+    const slider = page.getByTestId('story-chart');
+    const yearLabel = page.locator('.vis-custom-time.selectedYear button');
+    await expect(yearLabel).toContainText('1025');
+
+    await page.getByRole('button', { name: 'Play its history: Byzantine Empire' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Pause the history of Byzantine Empire' })
+    ).toHaveText('Pause');
+    // Steps of 18 years (1059 years / 60, rounded up): 1043, 1061, ...
+    await expect(slider).toHaveAttribute('aria-valuenow', /^(1043|1061|1079)$/, {
+      timeout: 5_000,
+    });
+    // The timeline shows the years of the play as they come (1043, 1061, ... 1439)
+    const steps = Array.from({ length: 23 }, (_, i) => String(1043 + 18 * i));
+    await expect(yearLabel).toHaveText(new RegExp(`^(${steps.join('|')})$`), { timeout: 5_000 });
+
+    // 24 steps of 500 ms; the last one lands on 1454 and the play stops there
+    await expect(slider).toHaveAttribute('aria-valuenow', '1454', { timeout: 20_000 });
+    await expect(page.getByTestId('story-caption')).toContainText('1454');
+    await expect(page.getByTestId('story-provinces')).toHaveText('no territory');
+    await expect(yearLabel).toContainText('1454');
+    await expect(page).toHaveURL(/year=1454/);
+    await expect(
+      page.getByRole('button', { name: 'Play its history: Byzantine Empire' })
+    ).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(slider).toHaveAttribute('aria-valuenow', '1454');
+  });
+
+  test('Pause stops the play where it is', async ({ page }) => {
+    await openStory(page);
+    const slider = page.getByTestId('story-chart');
+    await page.getByRole('button', { name: 'Play its history: Byzantine Empire' }).click();
+    await expect(slider).not.toHaveAttribute('aria-valuenow', '1025', { timeout: 5_000 });
+    await page.getByRole('button', { name: 'Pause the history of Byzantine Empire' }).click();
+    const paused = await slider.getAttribute('aria-valuenow');
+    await page.waitForTimeout(1_500);
+    await expect(slider).toHaveAttribute('aria-valuenow', paused ?? '');
+    await expect(
+      page.getByRole('button', { name: 'Play its history: Byzantine Empire' })
+    ).toBeVisible();
+  });
 });
 
 test.describe('Empire story on a phone (fixtures)', () => {

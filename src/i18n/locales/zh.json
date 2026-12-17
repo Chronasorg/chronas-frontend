@@ -358,6 +358,12 @@
     "loading": "正在加载故事…",
     "unavailable": "无法加载故事。",
     "nothingLinked": "{{name}} 暂无关联内容。",
+    "play": {
+      "start": "播放其历史",
+      "pause": "暂停",
+      "startLabel": "播放其历史：{{name}}",
+      "pauseLabel": "暂停：{{name}}"
+    },
     "phase": {
       "before": "建立之前",
       "after": "灭亡之后",

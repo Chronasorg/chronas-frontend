@@ -358,6 +358,12 @@
     "loading": "Đang tải câu chuyện…",
     "unavailable": "Không thể tải câu chuyện.",
     "nothingLinked": "Chưa có gì liên kết với {{name}}.",
+    "play": {
+      "start": "Phát lại lịch sử",
+      "pause": "Tạm dừng",
+      "startLabel": "Phát lại lịch sử: {{name}}",
+      "pauseLabel": "Tạm dừng: {{name}}"
+    },
     "phase": {
       "before": "Trước thời kỳ của nó",
       "after": "Sau khi sụp đổ",
