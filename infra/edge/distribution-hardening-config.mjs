@@ -506,6 +506,10 @@ export function settingsDiff(before, after) {
 const HOST = { host: { value: 'chronas.org' } };
 const ACCEPT_ENCODING = { 'accept-encoding': { value: 'br, gzip' } };
 
+/** The host whose pages viewer-request.js redirects, and the origin it redirects them to. */
+export const WWW_HOST = 'www.chronas.org';
+export const APEX_ORIGIN = 'https://chronas.org';
+
 function viewerRequest(request) {
   return {
     version: '1.0',
@@ -566,6 +570,45 @@ export const FUNCTION_TESTS = [
         uri: '/assets/index-0a1b2c3d.js',
         querystring: {},
         headers: { ...HOST, ...ACCEPT_ENCODING },
+      },
+    },
+  },
+  {
+    name: 'GET of a page of www.chronas.org with a query string',
+    event: viewerRequest({
+      method: 'GET',
+      uri: '/',
+      querystring: {
+        year: { value: '1789' },
+        value: { value: 'Holy%20Roman%20Empire' },
+        a: { value: '1', multiValue: [{ value: '1' }, { value: '2' }] },
+      },
+      headers: { host: { value: WWW_HOST }, ...ACCEPT_ENCODING },
+    }),
+    expected: {
+      response: {
+        statusCode: 301,
+        headers: {
+          location: { value: `${APEX_ORIGIN}/?a=1&a=2&value=Holy%20Roman%20Empire&year=1789` },
+          'cache-control': { value: 'max-age=86400' },
+        },
+      },
+    },
+  },
+  {
+    // A page opened on www before the redirect still loads its chunks there.
+    name: 'GET of a file of www.chronas.org',
+    event: viewerRequest({
+      method: 'GET',
+      uri: '/assets/de-0a1b2c3d.js',
+      headers: { host: { value: WWW_HOST }, ...ACCEPT_ENCODING },
+    }),
+    expected: {
+      request: {
+        method: 'GET',
+        uri: '/assets/de-0a1b2c3d.js',
+        querystring: {},
+        headers: { host: { value: WWW_HOST }, ...ACCEPT_ENCODING },
       },
     },
   },
@@ -677,6 +720,42 @@ export function httpsRedirectProblem(response, host) {
   return ok
     ? null
     : `expected a redirect to https://${host}/, got ${describe(response)}${location ? ` to ${location}` : ''}`;
+}
+
+/**
+ * The pages of www.chronas.org verify requests, each with the Location it
+ * must get: the same path on chronas.org and the query string as sent, its
+ * keys sorted (viewer-request.js).
+ */
+export function wwwPageChecks(id) {
+  return [
+    { target: '/', location: `${APEX_ORIGIN}/` },
+    {
+      // Sent unsorted, so the check sees the function sort the keys of a real request.
+      target: `/edge-check/${id}?year=1789&value=Holy%20Roman%20Empire&markersOff=&a=1&a=2`,
+      location: `${APEX_ORIGIN}/edge-check/${id}?a=1&a=2&markersOff=&value=Holy%20Roman%20Empire&year=1789`,
+    },
+    { target: '/index.html', location: `${APEX_ORIGIN}/index.html` },
+  ];
+}
+
+/** A file verify requests on www.chronas.org: files are served there, not redirected. */
+export const WWW_FILE = '/favicon.svg';
+
+/** verify: a page of www.chronas.org gets a 301 to `expected` (a location of wwwPageChecks). */
+export function wwwRedirectProblem(response, expected) {
+  const location = response.headers?.location;
+  return response.status === 301 && location === expected && !isApp(response)
+    ? null
+    : `expected 301 to ${expected}, got ${describe(response)}${location ? ` to ${location}` : ''}`;
+}
+
+/** verify: a file of www.chronas.org is served there with 200, not redirected. */
+export function wwwFileProblem(response) {
+  const location = response.headers?.location;
+  return response.status === 200 && !location && !isApp(response)
+    ? null
+    : `expected the file with 200, got ${describe(response)}${location ? ` to ${location}` : ''}`;
 }
 
 /**

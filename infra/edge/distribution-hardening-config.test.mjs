@@ -58,6 +58,10 @@ import {
   testResultProblem,
   withSettings,
   writableErrorResponses,
+  WWW_FILE,
+  wwwFileProblem,
+  wwwPageChecks,
+  wwwRedirectProblem,
 } from './distribution-hardening-config.mjs';
 import { hasChanges } from './diff.mjs';
 
@@ -545,7 +549,7 @@ describe('the function and the plan', () => {
     ]);
     expect(functionPlanLines(none, CODE)).toEqual([
       'DEVELOPMENT: none -> create from viewer-request.js',
-      'LIVE: none -> publish after test-function (3 events)',
+      'LIVE: none -> publish after test-function (5 events)',
     ]);
   });
 
@@ -768,6 +772,70 @@ describe('verify judges', () => {
     expect(httpsRedirectProblem(page(200, html, INDEX_HTML), 'chronas.org')).toMatch(
       /expected a redirect/
     );
+  });
+
+  it('wwwRedirectProblem wants a 301 to exactly the expected location', () => {
+    const root = 'https://chronas.org/';
+    const expected =
+      'https://chronas.org/edge-check/x?a=1&a=2&value=Holy%20Roman%20Empire&year=1789';
+    const to = (location) => page(301, { location });
+    expect(wwwRedirectProblem(to(expected), expected)).toBeNull();
+    expect(wwwRedirectProblem(to(root), root)).toBeNull();
+    // Another status, host, path, or a query that lost, moved or re-encoded a value.
+    expect(wwwRedirectProblem(page(302, { location: root }), root)).toMatch(
+      /expected 301 to https:\/\/chronas\.org\/, got 302/
+    );
+    expect(wwwRedirectProblem(to('https://www.chronas.org/'), root)).toMatch(/expected 301/);
+    expect(wwwRedirectProblem(to('https://chronas.org.evil.example/'), root)).toMatch(
+      /expected 301/
+    );
+    expect(wwwRedirectProblem(to(root), expected)).toMatch(/expected 301/);
+    expect(
+      wwwRedirectProblem(
+        to('https://chronas.org/edge-check/x?year=1789&value=Holy%20Roman%20Empire&a=1&a=2'),
+        expected
+      )
+    ).toMatch(/to https:\/\/chronas\.org\/edge-check\/x\?year=1789&/);
+    expect(
+      wwwRedirectProblem(
+        to('https://chronas.org/edge-check/x?a=1&a=2&value=Holy%2520Roman%2520Empire&year=1789'),
+        expected
+      )
+    ).toMatch(/value=Holy%2520/);
+    // The app with 200 is not a redirect.
+    expect(wwwRedirectProblem(page(200, html, INDEX_HTML), root)).toMatch(/expected 301/);
+  });
+
+  it('wwwFileProblem wants the file with 200, not a redirect', () => {
+    expect(wwwFileProblem(page(200, { 'content-type': 'image/svg+xml' }, '<svg/>'))).toBeNull();
+    expect(wwwFileProblem(page(301, { location: `https://chronas.org${WWW_FILE}` }))).toMatch(
+      /expected the file with 200, got 301 .* to https:\/\/chronas\.org\/favicon\.svg/
+    );
+    expect(wwwFileProblem(page(403, { 'content-type': 'application/xml' }, S3_403))).toMatch(
+      /expected the file/
+    );
+    // The app with 200 is not the file.
+    expect(wwwFileProblem(page(200, html, INDEX_HTML))).toMatch(/expected the file/);
+  });
+
+  // viewer-request.test.mjs runs each target through the function and expects its location.
+  it('wwwPageChecks are pages that expect their path on chronas.org', () => {
+    const checks = wwwPageChecks('123e4567-e89b-12d3-a456-426614174000');
+    const targets = checks.map((c) => c.target);
+    expect(targets).toContain('/');
+    expect(targets).toContain('/index.html');
+    for (const { target, location } of checks) {
+      const path = target.split('?')[0];
+      const last = path.split('/').pop();
+      expect(last === 'index.html' || !last.includes('.')).toBe(true);
+      expect(location.startsWith(`https://chronas.org${path}`)).toBe(true);
+    }
+    // One check has a query the function must reorder, a repeated key and a %20.
+    const withQuery = checks.find((c) => c.target.includes('?'));
+    expect(withQuery.location).not.toBe(`https://chronas.org${withQuery.target}`);
+    expect(withQuery.location).toMatch(/a=1&a=2&/);
+    expect(withQuery.location).toMatch(/%20/);
+    expect(WWW_FILE.split('/').pop()).toContain('.');
   });
 
   it("bodyRefusedProblem wants CloudFront's 403 (or a redirect), never the app", () => {
