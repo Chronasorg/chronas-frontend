@@ -481,6 +481,74 @@ async function openStory(page: Page): Promise<void> {
   await expect(page.getByTestId('story-chart')).toBeVisible({ timeout: 30_000 });
 }
 
+/** A 1x1 PNG for the mocked Wikimedia pictures. */
+const PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64'
+);
+
+/** A point record of getLinked, as the API sends it. */
+function linkedFeature(properties: Record<string, unknown>): unknown {
+  return { type: 'Feature', properties, geometry: { type: 'Point', coordinates: [23.73, 37.98] } };
+}
+
+/**
+ * The linked records of the Byzantine Empire, mocked: every record has
+ * coordinates, so each picture has "Show on the map" and each row of "At this
+ * time" flies the map, whatever the production data holds today. The pictures
+ * themselves are served locally.
+ */
+async function mockStoryLinks(page: Page): Promise<void> {
+  await page.route(
+    (url) =>
+      url.pathname.endsWith('/v1/metadata/links/getLinked') &&
+      url.searchParams.get('source') === '1:ae|ruler|BYZ',
+    (route) =>
+      route.fulfill({
+        json: {
+          map: [
+            linkedFeature({
+              n: 'Battle of Kleidion',
+              w: 'Battle_of_Kleidion',
+              y: 1005,
+              t: 'b',
+              ct: 'marker',
+            }),
+            linkedFeature({
+              n: 'Basil II',
+              w: 'Basil_II',
+              y: 958,
+              end: 1025,
+              t: 'p',
+              ct: 'marker',
+            }),
+          ],
+          media: [
+            linkedFeature({
+              n: 'Justin II',
+              id: 'https://upload.wikimedia.org/wikipedia/commons/f/f9/Justin_II.jpg',
+              w: 'Justin_II',
+              y: 990,
+              t: 'people',
+              ct: 'metadata',
+            }),
+            linkedFeature({
+              n: 'Anatolios',
+              id: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Anatolios.jpg',
+              w: 'Anatolios',
+              y: 1010,
+              t: 'artefacts',
+              ct: 'metadata',
+            }),
+          ],
+        },
+      })
+  );
+  await page.route('https://upload.wikimedia.org/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: PIXEL_PNG })
+  );
+}
+
 test.describe('Analytics events of the ruler story (issue #17)', () => {
   test('story_chart_drag once per burst, for arrow keys and for a pointer drag', async ({
     page,
@@ -545,6 +613,7 @@ test.describe('Analytics events of the ruler story (issue #17)', () => {
   test('story_picture_open from the strip and the gallery, story_show_on_map from a picture', async ({
     page,
   }) => {
+    await mockStoryLinks(page);
     await openStory(page);
 
     await page.getByTestId('strip-tile').first().click();
@@ -552,6 +621,8 @@ test.describe('Analytics events of the ruler story (issue #17)', () => {
     await page.getByTestId('picture-view-close').click();
     await expect(page.getByTestId('picture-view')).toHaveCount(0);
 
+    // The two pictures of the mock, not the production data
+    await expect(page.getByTestId('story-pictures-all')).toContainText('2');
     await page.getByTestId('story-pictures-all').click();
     await expect(page.getByTestId('story-gallery')).toBeVisible();
     await page.getByTestId('gallery-tile').first().click();
@@ -573,6 +644,7 @@ test.describe('Analytics events of the ruler story (issue #17)', () => {
   });
 
   test('story_show_on_map for a row of "At this time" that flies the map', async ({ page }) => {
+    await mockStoryLinks(page);
     await openStory(page);
     const row = page.locator('button[data-testid="at-this-time-row"]').first();
     await row.scrollIntoViewIfNeeded();
@@ -582,7 +654,8 @@ test.describe('Analytics events of the ruler story (issue #17)', () => {
     const [shown] = await trackedEvents(page, 'story_show_on_map');
     expect(shown?.params).toEqual({
       entity_id: 'BYZ',
-      item_kind: expect.any(String),
+      // The battle of the mock: events come first
+      item_kind: 'battles',
       place: 'at_this_time',
     });
   });

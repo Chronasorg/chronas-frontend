@@ -6,13 +6,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { BUNDLE_DELAY_MS, cancelBundledEvent } from '@/analytics/trackEvent';
+import { BUNDLE_DELAY_MS, flushBundledEvents } from '@/analytics/trackEvent';
 import type { InfluencePoint } from '@/api/types';
 import i18n from '@/i18n/i18n';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { rgbTriplet, textInkFor } from '@/utils/colorContrast';
-import { CHART_DRAG_EVENT_KEY, FALLBACK_STORY_COLOR, StoryHeader } from './StoryHeader';
+import { FALLBACK_STORY_COLOR, StoryHeader } from './StoryHeader';
 import {
   CHART_HEIGHT,
   CHART_WIDTH,
@@ -610,8 +610,8 @@ describe('StoryHeader analytics (story_chart_drag)', () => {
   });
 
   afterEach(() => {
-    cancelBundledEvent(CHART_DRAG_EVENT_KEY);
-    cancelBundledEvent('year_change');
+    // Each chart has a key of its own: send what is left before gtag goes
+    flushBundledEvents();
     delete window.gtag;
   });
 
@@ -669,6 +669,41 @@ describe('StoryHeader analytics (story_chart_drag)', () => {
       vi.advanceTimersByTime(BUNDLE_DELAY_MS);
     });
     expect(drags()).toEqual([]);
+  });
+
+  it('keeps the pending event of a ruler whose story was replaced by another', () => {
+    const first = renderHeader();
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+    // Another ruler within the pause: RulerStory remounts for the new entity
+    first.unmount();
+    renderHeader({ entityId: 'ott' });
+    // A move on the new chart that ends where it started cancels only its own burst
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowLeft' });
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'End' });
+    act(() => {
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+    });
+    expect(drags()).toEqual([
+      { entity_type: 'ruler', entity_id: 'byz', from_year: 1000, to_year: 1005 },
+      { entity_type: 'ruler', entity_id: 'ott', from_year: 1005, to_year: 1453 },
+    ]);
+  });
+
+  it('starts a new burst when the same header shows another entity', () => {
+    const { rerender } = renderHeader();
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+    rerender(
+      <StoryHeader entity={ENTITY} dimension="ruler" entityId="ott" influence={BYZANTIUM} />
+    );
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+    act(() => {
+      vi.advanceTimersByTime(BUNDLE_DELAY_MS);
+    });
+    expect(drags()).toEqual([
+      { entity_type: 'ruler', entity_id: 'byz', from_year: 1000, to_year: 1005 },
+      { entity_type: 'ruler', entity_id: 'ott', from_year: 1005, to_year: 1010 },
+    ]);
   });
 
   it('sends nothing for keys that do not move the year', () => {

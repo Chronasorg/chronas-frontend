@@ -31,7 +31,7 @@
  */
 
 import type React from 'react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { cancelBundledEvent, hasBundledEvent, trackEventBundled } from '@/analytics/trackEvent';
 import type { InfluencePoint, MetadataEntry, StoryDimension } from '@/api/types';
@@ -125,7 +125,11 @@ interface StoryChartProps {
   entityId: string;
 }
 
-/** The key of the bundled `story_chart_drag`: one burst at a time. */
+/**
+ * The key prefix of the bundled `story_chart_drag`. Each mounted chart adds its
+ * own id, so a burst on one chart neither cancels nor replaces the pending
+ * event of another (the story of the previous ruler, which is still sent).
+ */
 export const CHART_DRAG_EVENT_KEY = 'story_chart_drag';
 
 /** The provinces chart, a slider of the app's year. */
@@ -144,16 +148,17 @@ function StoryChart({
   const dragging = useRef(false);
   /** The year a burst of chart moves started from (see trackEventBundled). */
   const burstStart = useRef(year);
+  const eventKey = `${CHART_DRAG_EVENT_KEY}:${useId()}`;
 
   const shownYear = clampToChart(chart, year);
 
   /** Sets a year the visitor picked on the chart and reports it, bundled. */
   const moveTo = (next: number): void => {
-    if (!hasBundledEvent(CHART_DRAG_EVENT_KEY)) burstStart.current = year;
+    if (!hasBundledEvent(eventKey)) burstStart.current = year;
     setYear(next);
     if (next === burstStart.current) {
       // Back where the burst started: the year did not move
-      cancelBundledEvent(CHART_DRAG_EVENT_KEY);
+      cancelBundledEvent(eventKey);
       return;
     }
     trackEventBundled(
@@ -164,7 +169,7 @@ function StoryChart({
         from_year: burstStart.current,
         to_year: next,
       },
-      CHART_DRAG_EVENT_KEY
+      eventKey
     );
   };
   const markerX = chart.x(shownYear);
@@ -346,7 +351,9 @@ export function StoryHeader({
       </div>
 
       {chart && (
+        // A chart per entity: its bursts (and their bundle key) are its own
         <StoryChart
+          key={`${dimension}:${entityId}`}
           chart={chart}
           points={points}
           name={entity.name}
