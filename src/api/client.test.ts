@@ -147,6 +147,35 @@ describe('axiosInstance retries', () => {
     expect(calls).toHaveLength(MAX_RETRIES + 1);
   });
 
+  it('stops waiting for a retry when the request is aborted, and sends no new one', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    respond([429, 200]);
+    const controller = new AbortController();
+    const read = axiosInstance.get('/metadata/a_ruler_BYZ', { signal: controller.signal });
+    await vi.waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    const started = Date.now();
+    controller.abort();
+    await expect(read).rejects.toMatchObject({ code: 'ERR_CANCELED' });
+    // The backoff of about 300 ms was cut short
+    expect(Date.now() - started).toBeLessThan(250);
+    expect(calls).toHaveLength(1);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('logs no error for a cancelled request', async () => {
+    respond(['cancel']);
+    await expect(axiosInstance.get('/areas/1500')).rejects.toThrow('canceled');
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('logs a network error', async () => {
+    respond(['network']);
+    await expect(axiosInstance.get('/areas/1500')).rejects.toThrow('Network Error');
+    expect(console.error).toHaveBeenCalledWith('Network error - unable to reach server');
+  });
+
   it('does not retry other errors or cancelled requests', async () => {
     respond([500, 200]);
     await expect(axiosInstance.get('/areas/1500')).rejects.toMatchObject({

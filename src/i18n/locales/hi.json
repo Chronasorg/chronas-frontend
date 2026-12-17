@@ -311,6 +311,7 @@
     "refreshPage": "पृष्ठ रीफ़्रेश करें"
   },
   "banner": {
+    "story": "<badge>नया</badge> साम्राज्यों की कहानियाँ: <try>आज़माएँ</try>",
     "message": "<optional>Chronas में आपका स्वागत है! </optional>कोई बग मिला<optional> या कोई सुझाव है</optional>?",
     "link": "हमें GitHub पर बताएँ",
     "dismiss": "सूचना बंद करें"
@@ -346,5 +347,69 @@
     "emailDeveloper": "{{name}} को ईमेल करें",
     "translations": "अनुवाद: <profile>Ilya Vorontsov</profile> (रूसी), Michel Gansmann (फ़्रेंच), Yáser I. Mejías (स्पेनिश), Dietmar Aumann (जर्मन) और Peiqi Shen (चीनी)",
     "emailHint": "हमें सीधे ईमेल भेजें — ईमेल पता देखने के लिए हर डेवलपर के पास बने ईमेल आइकन पर माउस ले जाएँ।"
+  },
+  "story": {
+    "chartLabel": "{{name}} के इतिहास में वर्ष",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> से <year>{{last}}</year>",
+    "oneProvince": "1 प्रांत",
+    "provinceCount": "{{number}} प्रांत",
+    "noTerritory": "कोई क्षेत्र नहीं",
+    "loading": "कहानी लोड हो रही है…",
+    "unavailable": "कहानी लोड नहीं हो सकी।",
+    "nothingLinked": "{{name}} से अभी कुछ भी जुड़ा नहीं है।",
+    "phase": {
+      "before": "अपने समय से पहले",
+      "after": "पतन के बाद",
+      "beforeLine": "{{name}}: अभी अस्तित्व में नहीं; इसकी कहानी {{year}} में शुरू होती है।",
+      "afterLine": "{{name}}: अब अस्तित्व में नहीं; इसकी कहानी {{year}} में समाप्त होती है।",
+      "beforeRecord": "दर्ज वर्षों से पहले",
+      "afterRecord": "दर्ज वर्षों के बाद",
+      "beforeRecordLine": "{{name}}: दर्ज वर्षों से पहले; इसके आँकड़े {{year}} में शुरू होते हैं।",
+      "afterRecordLine": "{{name}}: दर्ज वर्षों के बाद; इसके आँकड़े {{year}} में समाप्त होते हैं।"
+    },
+    "now": {
+      "title": "इस समय",
+      "empty": "इन वर्षों से कुछ भी जुड़ा नहीं है।",
+      "showMore": "{{number}} और दिखाएँ",
+      "showFewer": "कम दिखाएँ",
+      "roles": {
+        "religious": "धर्म",
+        "scholars": "विद्या",
+        "artists": "कला",
+        "military": "सेना",
+        "explorers": "अन्वेषण"
+      }
+    },
+    "views": {
+      "label": "{{name}} के दृश्य",
+      "story": "कहानी",
+      "article": "लेख"
+    },
+    "pictures": {
+      "title": "इस समय के चित्र",
+      "all": "सभी {{number}}",
+      "empty": "दिखाने के लिए कोई चित्र नहीं।",
+      "gallery": "चित्र",
+      "back": "वापस",
+      "filter": "चित्र का प्रकार",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "और दिखाएँ ({{number}} शेष)",
+      "video": "वीडियो",
+      "close": "चित्र बंद करें",
+      "showOnMap": "मानचित्र पर दिखाएँ",
+      "article": "लेख",
+      "youtube": "YouTube पर देखें",
+      "kinds": {
+        "all": "सभी",
+        "people": "व्यक्ति",
+        "battles": "युद्ध",
+        "artefacts": "कलाकृतियाँ",
+        "cities": "शहर",
+        "sources": "स्रोत",
+        "videos": "वीडियो",
+        "misc": "अन्य"
+      }
+    }
   }
 }

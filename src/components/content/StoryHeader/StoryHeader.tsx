@@ -1,0 +1,385 @@
+/**
+ * StoryHeader (issue #17)
+ *
+ * The top of an entity's story: flag, name and lifetime on the entity's map
+ * colour, its provinces over time as a chart, and the selected year with the
+ * provinces it had then. The chart is a slider of the app's year: dragging it
+ * or its arrow keys (5 years, 50 with Shift; Home and End) set the year
+ * through the timeline store and stop a running autoplay.
+ *
+ * The header is drawn in the entity's colour over white, the same in every
+ * theme, with text that reaches 4.5:1 on it (`textInkFor`); secondary text is
+ * faded only as far as it still does (`legibleAlpha`).
+ *
+ * Without provinces per year (none loaded, or none the chart can draw) the
+ * header shows the flag, the name and the year only. Outside the entity's
+ * lifetime (before its first or after its last point) the caption says
+ * "Before its time" or "After its fall" instead of the provinces (or that the
+ * recorded years begin or end there, where the data does not show the founding
+ * or the fall: phaseTextKeys).
+ *
+ * On phones (`useIsMobile`) the header is compact (`data-compact`): a smaller
+ * flag, name and year and a lower chart, so the province title, the tabs and
+ * the whole header fit in the half-open bottom sheet. The chart takes touch
+ * drags itself (`touch-action: none` and pointer capture), so a drag on it
+ * moves the year and neither scrolls nor swipes the sheet.
+ *
+ * A year the visitor picks on the chart (pointer or keyboard) is reported as
+ * `story_chart_drag`, bundled: one event per burst, with the year it started
+ * from and the year it ended on, and none for a burst that ends where it
+ * started.
+ */
+
+import type React from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { cancelBundledEvent, hasBundledEvent, trackEventBundled } from '@/analytics/trackEvent';
+import type { InfluencePoint, MetadataEntry, StoryDimension } from '@/api/types';
+import { useIsMobile } from '@/hooks/useIsMobile';
+import { useTimelineStore } from '@/stores/timelineStore';
+import {
+  LIGHT_TEXT,
+  legibleAlpha,
+  rgbTriplet,
+  textInkFor,
+  type TextInk,
+} from '@/utils/colorContrast';
+import { wikimediaSources } from '@/utils/wikimediaImage';
+import { formatYearForDisplay } from '@/utils/yearUtils';
+import styles from './StoryHeader.module.css';
+import {
+  CHART_HEIGHT,
+  CHART_WIDTH,
+  KEY_STEP,
+  KEY_STEP_LARGE,
+  buildChart,
+  clampToChart,
+  lifetimeOf,
+  lifetimePhase,
+  phaseTextKeys,
+  provincesAt,
+  type ChartGeometry,
+} from './StoryHeader.utils';
+
+/** The header colour when the entity's colour is missing or not a safe colour. */
+export const FALLBACK_STORY_COLOR = '#455a64';
+
+/** The opacities of the secondary texts in the mockup, raised where they would be below 4.5:1. */
+const LIFETIME_ALPHA = 0.75;
+const ENDS_ALPHA = 0.65;
+const CAPTION_ALPHA = 0.85;
+
+/** The width the flag is shown at, in CSS pixels (26), at twice the density. */
+const FLAG_WIDTH = 52;
+
+export interface StoryHeaderProps {
+  /** The entity's metadata: name, map colour and flag. */
+  entity: Pick<MetadataEntry, 'name' | 'color' | 'icon'>;
+  /** The entity's dimension and dataset id, for the analytics event of the chart. */
+  dimension: StoryDimension;
+  entityId: string;
+  /** Its provinces per year, sorted by year; null or empty while there are none. */
+  influence: readonly InfluencePoint[] | null;
+}
+
+/** The entity's flag: each address of `wikimediaSources()` in turn, hidden when none loads. */
+function StoryFlag({ icon }: { icon: string | undefined }): React.ReactElement | null {
+  const sources = useMemo(() => wikimediaSources(icon, FLAG_WIDTH), [icon]);
+  const [failed, setFailed] = useState(0);
+  const source = sources[failed];
+  if (source === undefined) return null;
+  return (
+    <img
+      className={styles['flag']}
+      src={source}
+      alt=""
+      referrerPolicy="no-referrer"
+      decoding="async"
+      onError={() => {
+        setFailed((count) => count + 1);
+      }}
+      data-testid="story-flag"
+    />
+  );
+}
+
+/** The provinces of a year as text. */
+function useProvincesText(): (provinces: number) => string {
+  const { t } = useTranslation();
+  return useCallback(
+    (provinces: number) => {
+      if (provinces <= 0) return t('story.noTerritory');
+      if (provinces === 1) return t('story.oneProvince');
+      return t('story.provinceCount', { number: provinces });
+    },
+    [t]
+  );
+}
+
+interface StoryChartProps {
+  chart: ChartGeometry;
+  points: readonly InfluencePoint[];
+  name: string;
+  year: number;
+  dimension: StoryDimension;
+  entityId: string;
+}
+
+/**
+ * The key prefix of the bundled `story_chart_drag`. Each mounted chart adds its
+ * own id, so a burst on one chart neither cancels nor replaces the pending
+ * event of another (the story of the previous ruler, which is still sent).
+ */
+export const CHART_DRAG_EVENT_KEY = 'story_chart_drag';
+
+/** The provinces chart, a slider of the app's year. */
+function StoryChart({
+  chart,
+  points,
+  name,
+  year,
+  dimension,
+  entityId,
+}: StoryChartProps): React.ReactElement {
+  const { t } = useTranslation();
+  const setYear = useTimelineStore((s) => s.setYear);
+  const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
+  const provincesText = useProvincesText();
+  const dragging = useRef(false);
+  /** The year a burst of chart moves started from (see trackEventBundled). */
+  const burstStart = useRef(year);
+  const eventKey = `${CHART_DRAG_EVENT_KEY}:${useId()}`;
+
+  const shownYear = clampToChart(chart, year);
+
+  /** Sets a year the visitor picked on the chart and reports it, bundled. */
+  const moveTo = (next: number): void => {
+    if (!hasBundledEvent(eventKey)) burstStart.current = year;
+    setYear(next);
+    if (next === burstStart.current) {
+      // Back where the burst started: the year did not move
+      cancelBundledEvent(eventKey);
+      return;
+    }
+    trackEventBundled(
+      'story_chart_drag',
+      {
+        entity_type: dimension,
+        entity_id: entityId,
+        from_year: burstStart.current,
+        to_year: next,
+      },
+      eventKey
+    );
+  };
+  const markerX = chart.x(shownYear);
+  const markerY = chart.y(provincesAt(points, shownYear));
+
+  const pick = (event: React.PointerEvent<SVGSVGElement>): void => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width <= 0) return;
+    const share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    moveTo(clampToChart(chart, chart.start + share * (chart.end - chart.start)));
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
+    if (event.button !== 0) return;
+    // A year the visitor picks ends autoplay, which would otherwise move on from it
+    stopAutoplay();
+    dragging.current = true;
+    // jsdom has no pointer capture
+    if ('setPointerCapture' in event.currentTarget) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    pick(event);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>): void => {
+    if (dragging.current) pick(event);
+  };
+
+  const stopDragging = (): void => {
+    dragging.current = false;
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<SVGSVGElement>): void => {
+    const step = event.shiftKey ? KEY_STEP_LARGE : KEY_STEP;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowUp':
+        next = shownYear + step;
+        break;
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        next = shownYear - step;
+        break;
+      case 'Home':
+        next = chart.start;
+        break;
+      case 'End':
+        next = chart.end;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    stopAutoplay();
+    moveTo(clampToChart(chart, next));
+  };
+
+  return (
+    <div className={styles['chartBox']}>
+      {/* The knob is placed in percent of this box, so the chart can have any height */}
+      <div className={styles['plot']}>
+        <svg
+          className={styles['chart']}
+          viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
+          preserveAspectRatio="none"
+          tabIndex={0}
+          role="slider"
+          aria-label={t('story.chartLabel', { name })}
+          aria-valuemin={chart.start}
+          aria-valuemax={chart.end}
+          aria-valuenow={shownYear}
+          aria-valuetext={t('story.chartValue', {
+            year: formatYearForDisplay(shownYear),
+            provinces: provincesText(provincesAt(points, shownYear)),
+          })}
+          aria-orientation="horizontal"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={stopDragging}
+          onPointerCancel={stopDragging}
+          onLostPointerCapture={stopDragging}
+          onKeyDown={handleKeyDown}
+          data-testid="story-chart"
+        >
+          <path className={styles['area']} d={chart.areaPath} />
+          <path className={styles['line']} d={chart.linePath} />
+          <line className={styles['cursor']} x1={markerX} x2={markerX} y1={0} y2={CHART_HEIGHT} />
+        </svg>
+        <span
+          className={styles['knob']}
+          style={{
+            left: `${String((markerX / CHART_WIDTH) * 100)}%`,
+            top: `${String((markerY / CHART_HEIGHT) * 100)}%`,
+          }}
+          aria-hidden="true"
+          data-testid="story-chart-knob"
+        />
+      </div>
+      <div className={styles['ends']} aria-hidden="true">
+        <span>{formatYearForDisplay(chart.start)}</span>
+        <span>{formatYearForDisplay(chart.end)}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The story header of an entity.
+ */
+/** The colours of FALLBACK_STORY_COLOR (#455a64): white text. */
+const FALLBACK_INK: TextInk = {
+  tone: 'light',
+  ink: LIGHT_TEXT,
+  surface: { r: 0x45, g: 0x5a, b: 0x64, a: 1 },
+};
+
+/** The colours of the header: the entity's colour, or the fallback colour for an unsafe one. */
+function headerInk(color: string): TextInk {
+  return textInkFor(color) ?? FALLBACK_INK;
+}
+
+export function StoryHeader({
+  entity,
+  dimension,
+  entityId,
+  influence,
+}: StoryHeaderProps): React.ReactElement {
+  const { t } = useTranslation();
+  const year = useTimelineStore((s) => s.selectedYear);
+  const provincesText = useProvincesText();
+  const compact = useIsMobile();
+
+  const points = useMemo(() => influence ?? [], [influence]);
+  const chart = useMemo(() => buildChart(points), [points]);
+  const lifetime = useMemo(() => lifetimeOf(points), [points]);
+  const phase = lifetimePhase(lifetime, year);
+
+  const colors = useMemo(() => {
+    const { tone, ink, surface } = headerInk(entity.color);
+    const alpha = (wanted: number): string => String(legibleAlpha(ink, surface, wanted));
+    return {
+      tone,
+      style: {
+        '--story-surface': rgbTriplet(surface),
+        '--story-ink': rgbTriplet(ink),
+        '--story-lifetime-alpha': alpha(LIFETIME_ALPHA),
+        '--story-ends-alpha': alpha(ENDS_ALPHA),
+        '--story-caption-alpha': alpha(CAPTION_ALPHA),
+      } as React.CSSProperties,
+    };
+  }, [entity.color]);
+
+  return (
+    <header
+      className={styles['header']}
+      style={colors.style}
+      data-tone={colors.tone}
+      data-phase={phase}
+      data-compact={compact ? 'true' : undefined}
+      data-testid="story-header"
+    >
+      <div className={styles['who']}>
+        <StoryFlag key={entity.icon ?? ''} icon={entity.icon} />
+        <h2 className={styles['name']}>{entity.name}</h2>
+        {lifetime && (
+          <span className={styles['lifetime']} data-testid="story-lifetime">
+            <Trans
+              t={t}
+              i18nKey="story.lifetime"
+              values={{
+                first: formatYearForDisplay(lifetime.first),
+                last: formatYearForDisplay(lifetime.last),
+              }}
+              components={{ year: <span className={styles['digits']} /> }}
+            />
+          </span>
+        )}
+      </div>
+
+      {chart && (
+        // A chart per entity: its bursts (and their bundle key) are its own
+        <StoryChart
+          key={`${dimension}:${entityId}`}
+          chart={chart}
+          points={points}
+          name={entity.name}
+          year={year}
+          dimension={dimension}
+          entityId={entityId}
+        />
+      )}
+
+      <p className={styles['caption']} data-testid="story-caption">
+        <b className={styles['year']}>{formatYearForDisplay(year)}</b>
+        {chart && (
+          <>
+            <span className={styles['separator']} aria-hidden="true">
+              ·
+            </span>
+            <span className={styles['provinces']} data-testid="story-provinces">
+              {phase === 'during' || !lifetime
+                ? provincesText(provincesAt(points, year))
+                : t(phaseTextKeys(lifetime, phase).caption)}
+            </span>
+          </>
+        )}
+      </p>
+    </header>
+  );
+}
+
+export default StoryHeader;

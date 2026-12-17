@@ -311,6 +311,7 @@
     "refreshPage": "ページを更新"
   },
   "banner": {
+    "story": "<badge>新機能</badge> 帝国の物語：<try>試してみる</try>",
     "message": "<optional>Chronasへようこそ！</optional>バグを見つけましたか<optional>？アイデアがありますか</optional>？",
     "link": "GitHubでお知らせください",
     "dismiss": "お知らせを閉じる"
@@ -346,5 +347,69 @@
     "emailDeveloper": "{{name}}にメールを送る",
     "translations": "翻訳: <profile>Ilya Vorontsov</profile>（ロシア語）、Michel Gansmann（フランス語）、Yáser I. Mejías（スペイン語）、Dietmar Aumann（ドイツ語）、Peiqi Shen（中国語）",
     "emailHint": "メールで直接ご連絡ください。各開発者の横にあるメールアイコンにカーソルを合わせると、メールアドレスが表示されます。"
+  },
+  "story": {
+    "chartLabel": "{{name}}の歴史の年",
+    "chartValue": "{{year}}年、{{provinces}}",
+    "lifetime": "<year>{{first}}</year>年～<year>{{last}}</year>年",
+    "oneProvince": "1州",
+    "provinceCount": "{{number}}州",
+    "noTerritory": "領土なし",
+    "loading": "ストーリーを読み込み中…",
+    "unavailable": "ストーリーを読み込めませんでした。",
+    "nothingLinked": "{{name}}に関連する項目はまだありません。",
+    "phase": {
+      "before": "成立前",
+      "after": "滅亡後",
+      "beforeLine": "{{name}}はまだ成立していません。その歴史は{{year}}年に始まります。",
+      "afterLine": "{{name}}はすでに滅亡しています。その歴史は{{year}}年に終わります。",
+      "beforeRecord": "記録期間前",
+      "afterRecord": "記録期間後",
+      "beforeRecordLine": "{{name}}の記録期間より前です。記録は{{year}}年に始まります。",
+      "afterRecordLine": "{{name}}の記録期間より後です。記録は{{year}}年に終わります。"
+    },
+    "now": {
+      "title": "この時代",
+      "empty": "この年代に関連する項目はありません。",
+      "showMore": "さらに{{number}}件表示",
+      "showFewer": "表示を減らす",
+      "roles": {
+        "religious": "宗教",
+        "scholars": "学問",
+        "artists": "芸術",
+        "military": "軍事",
+        "explorers": "探検"
+      }
+    },
+    "views": {
+      "label": "{{name}}の表示",
+      "story": "ストーリー",
+      "article": "記事"
+    },
+    "pictures": {
+      "title": "この時代の画像",
+      "all": "すべて（{{number}}）",
+      "empty": "表示できる画像はありません。",
+      "gallery": "画像",
+      "back": "戻る",
+      "filter": "画像の種類",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "さらに表示（残り{{number}}件）",
+      "video": "動画",
+      "close": "画像を閉じる",
+      "showOnMap": "地図で表示",
+      "article": "記事",
+      "youtube": "YouTubeで見る",
+      "kinds": {
+        "all": "すべて",
+        "people": "人物",
+        "battles": "戦い",
+        "artefacts": "工芸品",
+        "cities": "都市",
+        "sources": "史料",
+        "videos": "動画",
+        "misc": "その他"
+      }
+    }
   }
 }

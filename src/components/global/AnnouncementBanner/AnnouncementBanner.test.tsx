@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '@/i18n/i18n';
+import { useMapStore } from '@/stores/mapStore';
 import { useUIStore } from '@/stores/uiStore';
-import { AnnouncementBanner } from './AnnouncementBanner';
+import { AnnouncementBanner, STORY_DEMO_HREF } from './AnnouncementBanner';
 
 /**
  * The banner's texts come from the language files. Its sentence has two parts
@@ -20,15 +21,14 @@ describe('AnnouncementBanner', () => {
 
   /** The texts of the spans inside the message, in order */
   function optionalParts(): (string | null)[] {
-    const message = screen.getByRole('banner').querySelector('span');
-    return [...(message?.querySelectorAll('span') ?? [])].map((part) => part.textContent);
+    const message = screen.getByTestId('banner-message');
+    return [...message.querySelectorAll('span')].map((part) => part.textContent);
   }
 
   it('shows the English texts exactly as they were written in the component', () => {
     render(<AnnouncementBanner />);
 
-    const banner = screen.getByRole('banner');
-    expect(banner.querySelector('span')?.textContent).toBe(
+    expect(screen.getByTestId('banner-message').textContent).toBe(
       'Welcome to Chronas! Found a bug or have an idea?'
     );
     // The two parts a narrow screen leaves out, with their spaces
@@ -44,8 +44,7 @@ describe('AnnouncementBanner', () => {
     await act(() => i18n.changeLanguage('de'));
     render(<AnnouncementBanner />);
 
-    const banner = screen.getByRole('banner');
-    expect(banner.querySelector('span')?.textContent).toBe(
+    expect(screen.getByTestId('banner-message').textContent).toBe(
       'Willkommen bei Chronas! Fehler gefunden oder eine Idee?'
     );
     expect(optionalParts()).toEqual(['Willkommen bei Chronas! ', ' oder eine Idee']);
@@ -60,10 +59,60 @@ describe('AnnouncementBanner', () => {
 
     await act(() => i18n.changeLanguage('fr'));
 
-    expect(screen.getByRole('banner').querySelector('span')?.textContent).toBe(
+    expect(screen.getByTestId('banner-message').textContent).toBe(
       'Bienvenue sur Chronas ! Un bug ou une idée ?'
     );
     expect(screen.getByRole('button', { name: 'Fermer le bandeau' })).toBeInTheDocument();
+  });
+
+  it('links the new empire story to Thrace in 1025 and reports the click', () => {
+    const gtag = vi.fn();
+    window.gtag = gtag;
+    try {
+      render(<AnnouncementBanner />);
+      const link = screen.getByRole('link', { name: 'New Empire stories: try it' });
+      expect(link).toHaveAttribute('href', STORY_DEMO_HREF);
+      expect(STORY_DEMO_HREF).toBe('#/?year=1025&type=area&value=Thrace&pos=41,28,5');
+      expect(link).not.toHaveAttribute('target');
+
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+      });
+      fireEvent.click(link);
+      expect(gtag).toHaveBeenCalledWith('event', 'story_banner_click', {});
+      expect(useMapStore.getState().flyToTarget).toMatchObject({
+        latitude: 41,
+        longitude: 28,
+        zoom: 5,
+      });
+    } finally {
+      delete (window as { gtag?: unknown }).gtag;
+    }
+  });
+
+  it('shows the new feature in the language of the page', async () => {
+    await act(() => i18n.changeLanguage('de'));
+    render(<AnnouncementBanner />);
+    expect(
+      screen.getByRole('link', { name: 'Neu Geschichten der Reiche: ausprobieren' })
+    ).toBeInTheDocument();
+  });
+
+  it('gives only the new-feature link the direction of its text', async () => {
+    render(<AnnouncementBanner />);
+    expect(screen.getByRole('link', { name: 'New Empire stories: try it' })).toHaveAttribute(
+      'dir',
+      'ltr'
+    );
+
+    // Arabic reads right to left; the layout of the app stays left-to-right
+    await act(() => i18n.changeLanguage('ar'));
+    expect(screen.getByRole('link', { name: 'جديد قصص الإمبراطوريات: جرّبها' })).toHaveAttribute(
+      'dir',
+      'rtl'
+    );
+    expect(screen.getByRole('banner')).not.toHaveAttribute('dir');
+    expect(screen.getByTestId('banner-message')).not.toHaveAttribute('dir');
   });
 
   it('shows nothing once the banner was dismissed', () => {

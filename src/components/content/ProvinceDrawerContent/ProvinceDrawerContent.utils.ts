@@ -5,7 +5,8 @@
  * Extracted from ProvinceDrawerContent.tsx to satisfy react-refresh/only-export-components.
  */
 
-import type { EntityMetadata, MetadataEntry } from '@/api/types';
+import type { EntityMetadata, LinkedStoryItems, MetadataEntry } from '@/api/types';
+import type { StoryPartStatus } from '@/stores/storyStore';
 import { getOwn } from '@/utils/ownProperty';
 
 /**
@@ -48,7 +49,27 @@ export function getEntityMetadata(
     name: entry.name || FALLBACK_NAME,
     color: entry.color || FALLBACK_COLOR,
     ...(entry.wiki ? { wiki: entry.wiki } : {}),
+    ...(entry.icon ? { icon: entry.icon } : {}),
   };
+}
+
+/** The two views of a ruler's area panel (issue #17). */
+export type StoryView = 'story' | 'article';
+
+/** Whether an entity has linked records the Story view shows: items, pictures or videos. */
+export function hasLinkedStory(linked: LinkedStoryItems | null): boolean {
+  if (!linked) return false;
+  return linked.items.length > 0 || linked.pictures.length > 0 || linked.videos.length > 0;
+}
+
+/**
+ * The view the panel opens with: Story while the linked records load and
+ * when the entity has some, Article when it has none or they failed to load.
+ */
+export function initialStoryView(status: StoryPartStatus, linked: LinkedStoryItems | null): StoryView {
+  if (status === 'error') return 'article';
+  if (status === 'ready') return hasLinkedStory(linked) ? 'story' : 'article';
+  return 'story';
 }
 
 /**

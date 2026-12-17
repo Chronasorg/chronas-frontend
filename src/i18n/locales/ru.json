@@ -311,6 +311,7 @@
     "refreshPage": "Обновить страницу"
   },
   "banner": {
+    "story": "<badge>Новое</badge> Истории империй: <try>попробуйте</try>",
     "message": "<optional>Добро пожаловать в Chronas! </optional>Нашли ошибку<optional> или есть идея</optional>?",
     "link": "Напишите нам на GitHub",
     "dismiss": "Закрыть уведомление"
@@ -346,5 +347,69 @@
     "emailDeveloper": "Написать письмо: {{name}}",
     "translations": "Переводы: <profile>Ilya Vorontsov</profile> (русский), Michel Gansmann (французский), Yáser I. Mejías (испанский), Dietmar Aumann (немецкий) и Peiqi Shen (китайский)",
     "emailHint": "Напишите нам по электронной почте: наведите курсор на значок почты рядом с разработчиком, чтобы увидеть адрес."
+  },
+  "story": {
+    "chartLabel": "Год в истории: {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year>–<year>{{last}}</year>",
+    "oneProvince": "1 провинция",
+    "provinceCount": "Провинций: {{number}}",
+    "noTerritory": "нет территории",
+    "loading": "Загрузка истории…",
+    "unavailable": "Не удалось загрузить историю.",
+    "nothingLinked": "С «{{name}}» пока ничего не связано.",
+    "phase": {
+      "before": "До своего времени",
+      "after": "После падения",
+      "beforeLine": "{{name}} ещё не существует: история начинается в {{year}} году.",
+      "afterLine": "{{name}} уже не существует: история заканчивается в {{year}} году.",
+      "beforeRecord": "До учтённых лет",
+      "afterRecord": "После учтённых лет",
+      "beforeRecordLine": "{{name}}: до учтённых лет; данные начинаются в {{year}} году.",
+      "afterRecordLine": "{{name}}: после учтённых лет; данные заканчиваются в {{year}} году."
+    },
+    "now": {
+      "title": "В это время",
+      "empty": "С этими годами ничего не связано.",
+      "showMore": "Показать ещё {{number}}",
+      "showFewer": "Показать меньше",
+      "roles": {
+        "religious": "религия",
+        "scholars": "наука",
+        "artists": "искусство",
+        "military": "военное дело",
+        "explorers": "исследования"
+      }
+    },
+    "views": {
+      "label": "Разделы: {{name}}",
+      "story": "История",
+      "article": "Статья"
+    },
+    "pictures": {
+      "title": "Изображения этого времени",
+      "all": "Все ({{number}})",
+      "empty": "Нет изображений для показа.",
+      "gallery": "Изображения",
+      "back": "Назад",
+      "filter": "Вид изображения",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Показать ещё (осталось: {{number}})",
+      "video": "Видео",
+      "close": "Закрыть изображение",
+      "showOnMap": "Показать на карте",
+      "article": "Статья",
+      "youtube": "Смотреть на YouTube",
+      "kinds": {
+        "all": "Все",
+        "people": "Люди",
+        "battles": "Сражения",
+        "artefacts": "Артефакты",
+        "cities": "Города",
+        "sources": "Источники",
+        "videos": "Видео",
+        "misc": "Другое"
+      }
+    }
   }
 }

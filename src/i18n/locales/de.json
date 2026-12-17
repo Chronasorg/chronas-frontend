@@ -311,6 +311,7 @@
     "refreshPage": "Seite neu laden"
   },
   "banner": {
+    "story": "<badge>Neu</badge> Geschichten der Reiche: <try>ausprobieren</try>",
     "message": "<optional>Willkommen bei Chronas! </optional>Fehler gefunden<optional> oder eine Idee</optional>?",
     "link": "Schreiben Sie uns auf GitHub",
     "dismiss": "Banner schließen"
@@ -346,5 +347,69 @@
     "emailDeveloper": "E-Mail an {{name}}",
     "translations": "Übersetzungen von <profile>Ilya Vorontsov</profile> (Russisch), Michel Gansmann (Französisch), Yáser I. Mejías (Spanisch), Dietmar Aumann (Deutsch) und Peiqi Shen (Chinesisch)",
     "emailHint": "Schreiben Sie uns direkt eine E-Mail – fahren Sie mit der Maus über das E-Mail-Symbol neben einem Entwickler, um die Adresse zu sehen."
+  },
+  "story": {
+    "chartLabel": "Jahr in der Geschichte von {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> bis <year>{{last}}</year>",
+    "oneProvince": "1 Provinz",
+    "provinceCount": "{{number}} Provinzen",
+    "noTerritory": "kein Gebiet",
+    "loading": "Die Geschichte wird geladen…",
+    "unavailable": "Die Geschichte konnte nicht geladen werden.",
+    "nothingLinked": "Mit {{name}} ist noch nichts verknüpft.",
+    "phase": {
+      "before": "Vor seiner Zeit",
+      "after": "Nach seinem Untergang",
+      "beforeLine": "{{name}}: Die Geschichte beginnt {{year}}.",
+      "afterLine": "{{name}}: Die Geschichte endet {{year}}.",
+      "beforeRecord": "Vor den erfassten Jahren",
+      "afterRecord": "Nach den erfassten Jahren",
+      "beforeRecordLine": "{{name}}: Die Daten beginnen {{year}}.",
+      "afterRecordLine": "{{name}}: Die Daten enden {{year}}."
+    },
+    "now": {
+      "title": "Zu dieser Zeit",
+      "empty": "Mit diesen Jahren ist nichts verknüpft.",
+      "showMore": "{{number}} weitere zeigen",
+      "showFewer": "Weniger zeigen",
+      "roles": {
+        "religious": "Religion",
+        "scholars": "Wissenschaft",
+        "artists": "Kunst",
+        "military": "Militär",
+        "explorers": "Erkundung"
+      }
+    },
+    "views": {
+      "label": "Ansichten zu {{name}}",
+      "story": "Geschichte",
+      "article": "Artikel"
+    },
+    "pictures": {
+      "title": "Bilder dieser Zeit",
+      "all": "Alle {{number}}",
+      "empty": "Keine Bilder vorhanden.",
+      "gallery": "Bilder",
+      "back": "Zurück",
+      "filter": "Art des Bildes",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Mehr zeigen (noch {{number}})",
+      "video": "Video",
+      "close": "Bild schließen",
+      "showOnMap": "Auf der Karte zeigen",
+      "article": "Artikel",
+      "youtube": "Auf YouTube ansehen",
+      "kinds": {
+        "all": "Alle",
+        "people": "Personen",
+        "battles": "Schlachten",
+        "artefacts": "Artefakte",
+        "cities": "Städte",
+        "sources": "Quellen",
+        "videos": "Videos",
+        "misc": "Sonstiges"
+      }
+    }
   }
 }

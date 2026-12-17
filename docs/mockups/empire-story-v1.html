@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: empire story (issue #17)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --empire: rgb(146, 19, 66);
+    --empire-deep: #5e0c2b;
+    --ink: #212121;
+    --ink-2: #6b6b6b;
+    --line: #e4dfd6;
+    --paper: #fbf9f5;
+    --cream: #f6e9c9;
+    --gold: #d9b45a;
+    --tl: 0px;
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--sans); color: var(--ink); }
+  #app { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .drawer {
+    position: absolute; top: 0; right: 0; bottom: var(--tl);
+    width: 36%; min-width: 430px; max-width: 560px;
+    background: var(--paper); display: flex; flex-direction: column;
+    box-shadow: -10px 0 30px rgba(40, 10, 20, 0.28);
+  }
+  .scroll { overflow-y: auto; flex: 1; scrollbar-width: thin; }
+
+  .tag {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%;
+    font: 600 11px/1 var(--sans); background: #ffd84d; color: #3a2c00;
+    margin-right: 8px; flex: none; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.15);
+  }
+  body.nolabels .tag { display: none; }
+
+  .hero { background: var(--empire); color: #fff; padding: 18px 22px 0; position: relative; }
+  .hero::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 55%),
+      linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.28));
+  }
+  .hero > * { position: relative; z-index: 1; }
+  .who { display: flex; gap: 14px; align-items: center; }
+  .flag { width: 46px; height: 46px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); background: #fff; }
+  .who h1 { font: 600 27px/1.1 var(--serif); margin: 0; letter-spacing: -0.01em; }
+  .who p { margin: 3px 0 0; font-size: 12.5px; opacity: 0.85; }
+  .close { margin-left: auto; align-self: flex-start; background: none; border: 0; color: #fff; font-size: 22px; opacity: 0.8; cursor: pointer; }
+
+  .now { display: flex; align-items: flex-end; gap: 16px; margin-top: 16px; }
+  .year { font: 400 64px/0.85 var(--serif); letter-spacing: -0.03em; font-variant-numeric: lining-nums tabular-nums; }
+  .year small { font-size: 15px; letter-spacing: 0.08em; opacity: 0.75; margin-left: 4px; }
+  .fact { font-size: 12.5px; line-height: 1.35; opacity: 0.92; padding-bottom: 4px; }
+  .fact b { display: block; font: 600 19px/1.1 var(--serif); }
+  .play {
+    margin-left: auto; margin-bottom: 4px; display: inline-flex; align-items: center; gap: 8px;
+    background: var(--cream); color: var(--empire-deep); border: 0; border-radius: 999px;
+    padding: 10px 16px 10px 13px; font: 600 13px var(--sans); cursor: pointer; white-space: nowrap;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .play:hover { transform: translateY(-1px); background: #fff; }
+  .play svg { width: 14px; height: 14px; fill: currentColor; }
+
+  .chart { display: block; width: calc(100% + 44px); margin: 10px -22px 0; height: 150px; cursor: ew-resize; touch-action: none; }
+  .chart .area { fill: rgba(246, 233, 201, 0.2); }
+  .chart .line { fill: none; stroke: var(--cream); stroke-width: 2; stroke-linejoin: round; }
+  .chart .war { stroke: var(--gold); stroke-width: 2; opacity: 0.75; }
+  .chart .cur { stroke: #fff; stroke-width: 1.5; }
+  .chart .dot { fill: #fff; stroke: var(--empire); stroke-width: 2.5; }
+  .chart text { fill: rgba(255, 255, 255, 0.78); font: 11px var(--sans); }
+  .chart .peak { fill: var(--cream); font-weight: 600; }
+
+  section { padding: 18px 22px 4px; }
+  h2 { font: 600 12px var(--sans); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 10px; display: flex; align-items: center; }
+  h2 span.n { margin-left: auto; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+  .rows { display: grid; gap: 2px; }
+  .row { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: baseline; padding: 7px 8px; border-radius: 8px; cursor: pointer; background: none; border: 0; text-align: left; font: inherit; color: inherit; }
+  .row:hover { background: #f1ebe0; }
+  .row .y { font: 600 15px var(--serif); color: var(--empire); font-variant-numeric: tabular-nums; }
+  .row .t { font-size: 14px; }
+  .row .k { font-size: 11.5px; color: var(--ink-2); }
+  .empty { font-size: 13px; color: var(--ink-2); padding: 6px 8px; }
+
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: 500 12.5px var(--sans); cursor: pointer; color: var(--ink); }
+  .tab i { font-style: normal; color: var(--ink-2); margin-left: 5px; }
+  .tab.on { background: var(--empire); border-color: var(--empire); color: #fff; }
+  .tab.on i { color: rgba(255, 255, 255, 0.75); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile { border: 0; padding: 0; background: #fff; border-radius: 10px; overflow: hidden; cursor: pointer; text-align: left; font: inherit; box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); transition: transform 0.15s, box-shadow 0.15s; }
+  .tile:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(60, 20, 30, 0.18), 0 0 0 1px var(--line); }
+  .ph { aspect-ratio: 4 / 3; background: #eadfd0; display: grid; place-items: center; font: 600 28px var(--serif); color: #b9a892; overflow: hidden; position: relative; }
+  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  .ph .vid { position: absolute; inset: auto 6px 6px auto; background: rgba(0, 0, 0, 0.7); color: #fff; font: 600 10px var(--sans); padding: 3px 6px; border-radius: 4px; }
+  .cap { padding: 7px 9px 9px; }
+  .cap b { display: block; font: 600 12.5px/1.25 var(--sans); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cap em { font: 500 11.5px var(--serif); font-style: normal; color: var(--empire); }
+  .more { margin: 12px 0 0; width: 100%; border: 1px dashed #cbbfae; background: none; border-radius: 10px; padding: 9px; font: 500 12.5px var(--sans); color: var(--ink-2); cursor: pointer; }
+
+  .bar { display: flex; gap: 8px; padding: 14px 22px 20px; }
+  .btn { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 11px 12px; font: 500 13px var(--sans); cursor: pointer; display: flex; align-items: center; color: var(--ink); text-decoration: none; }
+  .btn:hover { border-color: var(--empire); }
+
+  .box { position: absolute; inset: 0; background: rgba(28, 8, 14, 0.94); color: #fff; display: none; flex-direction: column; padding: 18px 22px; z-index: 5; }
+  .box.open { display: flex; }
+  .box img { flex: 1; min-height: 0; object-fit: contain; border-radius: 8px; }
+  .box h3 { font: 600 20px/1.2 var(--serif); margin: 14px 0 2px; }
+  .box p { margin: 0 0 12px; font-size: 13px; opacity: 0.8; }
+  .box .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .box .acts button, .box .acts a { border: 1px solid rgba(255, 255, 255, 0.4); background: none; color: #fff; border-radius: 999px; padding: 8px 14px; font: 500 12.5px var(--sans); cursor: pointer; text-decoration: none; }
+  .box .acts .pri { background: var(--cream); color: var(--empire-deep); border-color: var(--cream); }
+  .box .x { position: absolute; top: 10px; right: 14px; background: none; border: 0; color: #fff; font-size: 24px; cursor: pointer; }
+
+  #pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .pin { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; border: 0; padding: 0; pointer-events: auto; cursor: pointer; background: #eadfd0 center / cover; box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--empire), 0 6px 14px rgba(0, 0, 0, 0.4); transition: transform 0.15s; }
+  .pin:hover { transform: scale(1.25); z-index: 2; }
+  .pin span { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); white-space: nowrap; background: rgba(20, 8, 12, 0.85); color: #fff; font: 500 11px var(--sans); padding: 3px 7px; border-radius: 5px; opacity: 0; pointer-events: none; }
+  .pin:hover span { opacity: 1; }
+  body.nopins #pins { display: none; }
+
+  .legend { position: absolute; left: 76px; top: 64px; width: 250px; background: rgba(255, 255, 255, 0.96); border-radius: 12px; padding: 12px 14px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+  .legend h4 { margin: 0 0 8px; font: 600 12px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--empire); }
+  .legend div { display: flex; align-items: center; padding: 2.5px 0; }
+  .legend label { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee; color: var(--ink-2); cursor: pointer; }
+  .legend .tag { display: inline-flex !important; }
+  .toast { position: absolute; left: 50%; bottom: calc(var(--tl) + 18px); transform: translateX(-50%); background: #1c080e; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<iframe id="app" src="/#/?year=1025&pos=38,43,4.4" title="Chronas"></iframe>
+<div id="pins"></div>
+
+<div class="legend">
+  <h4>Mockup · issue #17</h4>
+  <div><span class="tag">A</span>Rise-and-fall chart, tap = jump</div>
+  <div><span class="tag">B</span>Play its history</div>
+  <div><span class="tag">C</span>At this time</div>
+  <div><span class="tag">D</span>Pictures that follow the year</div>
+  <div><span class="tag">E</span>Pictures on the map</div>
+  <div><span class="tag">F</span>Share this story</div>
+  <div><span class="tag">G</span>Wikipedia article moves down</div>
+  <label><input type="checkbox" id="lab" checked> Show the letters</label>
+  <label style="margin-top:2px;padding-top:2px;border:0"><input type="checkbox" id="pinsOn" checked> Pictures on the map (E)</label>
+</div>
+
+<aside class="drawer">
+  <div class="scroll">
+    <div class="hero">
+      <div class="who">
+        <img class="flag" id="flag" alt="">
+        <div><h1 id="name"></h1><p id="life"></p></div>
+        <button class="close" aria-label="Close">×</button>
+      </div>
+      <div class="now">
+        <div class="year"><span id="yr"></span><small>AD</small></div>
+        <div class="fact"><b id="prov"></b>provinces<br><span id="trend"></span></div>
+        <button class="play" id="play"><span class="tag">B</span><svg viewBox="0 0 16 16" id="playIco"><path d="M3 1.5v13l11-6.5z"/></svg><span id="playTxt">Play its history</span></button>
+      </div>
+      <span class="tag" style="position:absolute;left:22px;margin-top:14px;z-index:2">A</span>
+      <svg class="chart" id="chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Provinces held over time"></svg>
+    </div>
+
+    <section>
+      <h2><span class="tag">C</span>At this time <span class="n" id="cN"></span></h2>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <section>
+      <h2><span class="tag">D</span>Pictures and media <span class="n">closest to <span id="dY"></span> first</span></h2>
+      <div class="tabs" id="tabs"></div>
+      <div class="grid" id="grid"></div>
+      <button class="more" id="more"></button>
+    </section>
+
+    <div class="bar">
+      <button class="btn" id="share"><span class="tag">F</span>Copy link to this story</button>
+      <a class="btn" id="wiki" target="_blank" rel="noopener"><span class="tag">G</span>Read the Wikipedia article</a>
+    </div>
+  </div>
+
+  <div class="box" id="box">
+    <button class="x" id="boxX" aria-label="Close">×</button>
+    <img id="boxImg" alt="">
+    <h3 id="boxT"></h3>
+    <p id="boxS"></p>
+    <div class="acts" id="boxA"></div>
+  </div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script src="./empire-story-data.js"></script>
+<script>
+const E = window.EMPIRE, $ = (id) => document.getElementById(id);
+const frame = $('app');
+const inf = E.influence, Y0 = inf[0][0], Y1 = inf[inf.length - 1][0];
+const KIND = { p: 'ruler or statesman', r: 'religious figure', s: 'scholar', a: 'artist', m: 'military leader', e: 'explorer', b: 'battle', si: 'siege', ew: 'war', ei: 'event', ps: 'source' };
+const TABS = [['people', 'People'], ['battles', 'Battles'], ['artefacts', 'Artefacts'], ['cities', 'Cities'], ['v', 'Videos'], ['misc', 'Other']];
+let year = 1025, tab = 'people', shown = 9, timer = null, map = null;
+window.__imgStats = { ok: 0, failed: 0 };
+
+function thumb(url, w) {
+  // Wikimedia serves only its standard thumbnail widths (120, 250, 330, 500, 960, ...);
+  // the ready-made thumbnails in the data (400px, 800px, 1024px) no longer load.
+  const m = url && url.match(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?(\w\/\w\w)\/([^/]+)(?:\/\d+px-[^/]+)?$/);
+  if (!m) return url;
+  const ext = /\.svg$/i.test(m[2]) ? '.png' : '';
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${m[1]}/${m[2]}/${w}px-${m[2]}${ext}`;
+}
+const imgOf = (m, w) => (m.yt ? `https://i.ytimg.com/vi/${m.yt}/mqdefault.jpg` : thumb(m.img, w));
+const kindOf = (m) => (m.t === 'battle' ? 'battles' : m.t);
+const provincesAt = (y) => { let v = 0; for (const p of inf) { if (p[0] <= y) v = p[1]; else break; } return v; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+$('flag').src = thumb(E.flag, 120);
+$('name').textContent = E.name;
+$('life').textContent = `${Y0} to ${Y1} · ${Y1 - Y0} years · ${E.map.length + E.media.length} linked people, battles and pictures`;
+$('wiki').href = 'https://en.wikipedia.org/wiki/' + E.wiki;
+
+const X = (y) => ((y - Y0) / (Y1 - Y0)) * 600, MAXP = Math.max(...inf.map((p) => p[1])), H = 118;
+const Yv = (v) => H - (v / MAXP) * 96;
+function drawChart() {
+  const svg = $('chart'), ns = 'http://www.w3.org/2000/svg';
+  const mk = (n, a) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  let d = `M0 ${H}`;
+  inf.forEach((p, i) => { if (i) d += ` L${X(p[0]).toFixed(1)} ${Yv(inf[i - 1][1]).toFixed(1)}`; d += ` L${X(p[0]).toFixed(1)} ${Yv(p[1]).toFixed(1)}`; });
+  mk('path', { class: 'area', d: d + ` L600 ${H} Z` });
+  mk('path', { class: 'line', d: d.replace(`M0 ${H} L`, 'M') });
+  E.map.filter((m) => m.t === 'ew').forEach((w) => { mk('line', { class: 'war', x1: X(w.y), x2: X(w.y), y1: H + 5, y2: H + 13 }).appendChild(Object.assign(document.createElementNS(ns, 'title'), { textContent: `${w.y} ${w.n}` })); });
+  const peak = inf.reduce((a, p) => (p[1] > a[1] ? p : a));
+  mk('text', { class: 'peak', x: X(peak[0]) + 10, y: Yv(peak[1]) + 3 }).textContent = `Peak ${peak[0]}: ${peak[1]} provinces`;
+  [500, 700, 900, 1100, 1300].forEach((y) => { mk('text', { x: X(y), y: 146, 'text-anchor': 'middle' }).textContent = y; });
+  mk('text', { x: 596, y: H + 13, 'text-anchor': 'end' }).textContent = 'wars';
+  mk('line', { class: 'cur', id: 'cur', y1: 8, y2: H });
+  mk('circle', { class: 'dot', id: 'dot', r: 5.5 });
+  const pick = (ev) => { const r = svg.getBoundingClientRect(); setYear(Math.round(Y0 + Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * (Y1 - Y0))); };
+  svg.addEventListener('pointerdown', (ev) => { stop(); svg.setPointerCapture(ev.pointerId); pick(ev); svg.onpointermove = pick; });
+  svg.addEventListener('pointerup', () => { svg.onpointermove = null; });
+}
+
+let pushT = null;
+function pushYearToApp() {
+  clearTimeout(pushT);
+  pushT = setTimeout(() => {
+    const w = frame.contentWindow, h = w.location.hash;
+    const next = /[?&]year=/.test(h) ? h.replace(/([?&]year=)-?\d+/, '$1' + year) : h + (h.includes('?') ? '&' : '?') + 'year=' + year;
+    if (next === h) return;
+    w.history.replaceState(null, '', next);
+    w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+  }, 180);
+}
+
+function setYear(y) {
+  year = Math.min(Y1, Math.max(Y0, y));
+  $('yr').textContent = year; $('dY').textContent = year;
+  const p = provincesAt(year), before = provincesAt(year - 50);
+  $('prov').textContent = p;
+  $('trend').textContent = p === 0 ? 'no territory' : p > before ? `up from ${before} fifty years earlier` : p < before ? `down from ${before} fifty years earlier` : 'steady for fifty years';
+  $('cur').setAttribute('x1', X(year)); $('cur').setAttribute('x2', X(year));
+  $('dot').setAttribute('cx', X(year)); $('dot').setAttribute('cy', Yv(p));
+  renderRows(); renderGrid(); renderPins(); pushYearToApp();
+}
+
+function renderRows() {
+  const box = $('rows'); box.textContent = '';
+  const fights = E.map.filter((m) => ['b', 'si', 'ew', 'ei'].includes(m.t) && Math.abs(m.y - year) <= 12);
+  const people = E.map.filter((m) => ['p', 'r', 's', 'a', 'm'].includes(m.t) && year - m.y >= 18 && year - m.y <= 55)
+    .sort((a, b) => Math.abs(year - a.y - 35) - Math.abs(year - b.y - 35)).slice(0, 4);
+  const list = fights.sort((a, b) => Math.abs(a.y - year) - Math.abs(b.y - year)).slice(0, 4).concat(people);
+  $('cN').textContent = list.length ? `${list.length} of ${E.map.length}` : '';
+  if (!list.length) box.appendChild(el('div', 'empty', 'Nothing is linked to these years yet.'));
+  list.forEach((m) => {
+    const r = el('button', 'row');
+    r.append(el('span', 'y', m.y), el('span', 't', m.n), el('span', 'k', ['p', 'r', 's', 'a', 'm'].includes(m.t) ? `${KIND[m.t]}, about ${year - m.y}` : KIND[m.t]));
+    r.onclick = () => { stop(); if (['b', 'si'].includes(m.t)) setYear(m.y); fly(m.c); };
+    box.appendChild(r);
+  });
+}
+
+function renderTabs() {
+  const box = $('tabs'); box.textContent = '';
+  TABS.forEach(([k, label]) => {
+    const n = E.media.filter((m) => kindOf(m) === k).length; if (!n) return;
+    const b = el('button', 'tab' + (k === tab ? ' on' : ''), label); b.appendChild(el('i', '', n));
+    b.onclick = () => { tab = k; shown = 9; renderTabs(); renderGrid(); };
+    box.appendChild(b);
+  });
+}
+function renderGrid() {
+  const all = E.media.filter((m) => kindOf(m) === tab).sort((a, b) => Math.abs((a.y ?? 1e5) - year) - Math.abs((b.y ?? 1e5) - year));
+  const box = $('grid'); box.textContent = '';
+  all.slice(0, shown).forEach((m) => {
+    const t = el('button', 'tile'), ph = el('div', 'ph', (m.n || '?')[0]);
+    const im = new Image(); im.loading = 'lazy'; im.alt = ''; im.referrerPolicy = 'no-referrer';
+    im.onload = () => { window.__imgStats.ok++; }; im.onerror = () => { window.__imgStats.failed++; im.remove(); };
+    im.src = imgOf(m, 250); ph.appendChild(im);
+    if (m.yt) ph.appendChild(el('span', 'vid', 'VIDEO'));
+    const cap = el('div', 'cap'); cap.append(el('b', '', m.n), el('em', '', m.y ?? ''));
+    t.append(ph, cap); t.onclick = () => openBox(m); box.appendChild(t);
+  });
+  const rest = all.length - shown; $('more').style.display = rest > 0 ? '' : 'none';
+  $('more').textContent = `Show ${Math.min(rest, 12)} more of ${all.length}`;
+}
+$('more').onclick = () => { shown += 12; renderGrid(); };
+
+function openBox(m) {
+  stop();
+  $('boxImg').src = imgOf(m, 960); $('boxT').textContent = m.n;
+  $('boxS').textContent = [m.y, TABS.find((t) => t[0] === kindOf(m))?.[1]].filter(Boolean).join(' · ');
+  const a = $('boxA'); a.textContent = '';
+  if (m.c) { const b = el('button', 'pri', 'Show on the map'); b.onclick = () => { if (m.y) setYear(m.y); fly(m.c); $('box').classList.remove('open'); }; a.appendChild(b); }
+  if (m.w && !/^https?:/.test(m.w)) { const l = el('a', '', 'Read the article'); l.href = 'https://en.wikipedia.org/wiki/' + m.w; l.target = '_blank'; a.appendChild(l); }
+  if (m.yt) { const l = el('a', 'pri', 'Watch the video'); l.href = 'https://www.youtube.com/watch?v=' + m.yt; l.target = '_blank'; a.appendChild(l); }
+  if (m.src) { const l = el('a', '', 'Source'); l.href = m.src; l.target = '_blank'; a.appendChild(l); }
+  $('box').classList.add('open');
+}
+$('boxX').onclick = () => $('box').classList.remove('open');
+
+const drawerW = () => document.querySelector('.drawer').getBoundingClientRect().width;
+function fly(c) { if (map && c) map.easeTo({ center: c, zoom: Math.max(map.getZoom(), 5), padding: { right: drawerW() }, duration: 900 }); }
+
+let pinItems = [];
+function renderPins() {
+  const seen = new Set();
+  pinItems = E.media.filter((m) => m.c && (m.img || m.yt) && m.y != null && Math.abs(m.y - year) <= 30)
+    .sort((a, b) => Math.abs(a.y - year) - Math.abs(b.y - year))
+    .filter((m) => { const k = m.c.map((v) => Math.round(v / 1.5)).join(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+  const box = $('pins'); box.textContent = '';
+  pinItems.forEach((m) => {
+    const p = el('button', 'pin'); p.style.backgroundPosition = '50% 22%'; p.style.visibility = 'hidden';
+    const pre = new Image(); pre.referrerPolicy = 'no-referrer';
+    pre.onload = () => { p.style.backgroundImage = `url("${pre.src}")`; p.style.visibility = ''; }; pre.onerror = () => p.remove(); pre.src = imgOf(m, 120);
+    p.appendChild(el('span', '', `${m.y} · ${m.n}`)); p.onclick = () => openBox(m); m._el = p; box.appendChild(p);
+  });
+  placePins();
+}
+function placePins() {
+  if (!map) return;
+  const r = map.getCanvas().getBoundingClientRect(), limit = innerWidth - drawerW() - 30;
+  pinItems.forEach((m) => { const pt = map.project(m.c), x = r.left + pt.x, y = r.top + pt.y; m._el.style.left = x + 'px'; m._el.style.top = y + 'px'; m._el.style.display = x < limit && x > 70 && y > 60 && y < innerHeight - 120 ? '' : 'none'; });
+}
+
+function stop() { clearInterval(timer); timer = null; $('playTxt').textContent = 'Play its history'; $('playIco').innerHTML = '<path d="M3 1.5v13l11-6.5z"/>'; }
+$('play').onclick = () => {
+  if (timer) return stop();
+  if (year >= Y1 - 5) setYear(Y0);
+  $('playTxt').textContent = 'Pause'; $('playIco').innerHTML = '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>';
+  timer = setInterval(() => { if (year >= Y1) return stop(); setYear(year + 12); }, 700);
+};
+$('share').onclick = () => { const t = $('toast'); t.textContent = `Link copied: chronas.org/#/?year=${year}&type=area&value=${E.id}&story=1`; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2600); };
+$('lab').onchange = (e) => document.body.classList.toggle('nolabels', !e.target.checked);
+$('pinsOn').onchange = (e) => document.body.classList.toggle('nopins', !e.target.checked);
+
+function hookApp() {
+  const w = frame.contentWindow;
+  const tl = w.getComputedStyle(w.document.documentElement).getPropertyValue('--timeline-height').trim();
+  if (tl) document.documentElement.style.setProperty('--tl', tl);
+  if (w.__chronasMap) { map = w.__chronasMap; map.on('move', placePins); placePins(); return; }
+  setTimeout(hookApp, 400);
+}
+frame.addEventListener('load', hookApp);
+
+drawChart(); renderTabs(); setYear(year);
+</script>
+</body>
+</html>

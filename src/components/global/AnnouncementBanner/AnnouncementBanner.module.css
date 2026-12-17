@@ -20,6 +20,54 @@
   line-height: 1.4;
 }
 
+.story {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ecdfb8;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* A small stamp in the banner's own ink, inverted */
+.badge {
+  padding: 1px 6px 0;
+  border-radius: 2px;
+  background: #c8b990;
+  color: #2b2520;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  line-height: 1.5;
+}
+
+.try {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 700;
+}
+
+.try::after {
+  content: ' \2192';
+}
+
+/* Right-to-left text (Arabic): the arrow points the way it reads */
+.story[dir='rtl'] .try::after {
+  content: ' \2190';
+}
+
+.story:hover .try {
+  opacity: 0.85;
+}
+
+/* A thin rule between the new feature and the welcome line */
+.divider {
+  width: 1px;
+  height: 12px;
+  margin: 0 6px;
+  background: rgb(200 185 144 / 40%);
+}
+
 .link {
   color: #c8b990;
   text-decoration: underline;
@@ -52,6 +100,7 @@
 }
 
 .closeButton:focus-visible,
+.story:focus-visible,
 .link:focus-visible {
   outline: 2px solid #c8b990;
   outline-offset: 2px;
@@ -71,6 +120,15 @@
 
   .optional {
     display: none;
+  }
+
+  /* The new feature takes its own line; the bug line follows below it */
+  .divider {
+    flex-basis: 100%;
+    width: auto;
+    height: 0;
+    margin: 0;
+    background: none;
   }
 
   .closeButton {

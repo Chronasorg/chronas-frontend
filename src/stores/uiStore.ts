@@ -42,6 +42,19 @@ function applyThemeToDocument(theme: Theme): void {
 const UI_STORAGE_KEY = 'chs_ui_preferences';
 
 /**
+ * The announcement the banner shows. A dismissal is stored with this id and
+ * holds for this announcement only: a new announcement gets a new id and shows
+ * again to everyone, also to visitors who dismissed the one before.
+ */
+export const ANNOUNCEMENT_ID = 'empire-stories-2026-12';
+
+/** What localStorage holds: the persisted preferences and the announcement id. */
+interface PersistedUIState extends Partial<UIState> {
+  /** The announcement the stored `bannerVisible` refers to */
+  bannerAnnouncement?: unknown;
+}
+
+/**
  * Available theme options
  */
 export type Theme = 'light' | 'dark' | 'luther';
@@ -70,6 +83,17 @@ export interface UIState {
   rightDrawerOpen: boolean;
   /** Content displayed in the right drawer - Requirement 4.8 */
   rightDrawerContent: DrawerContent | null;
+  /**
+   * Counts the calls of openRightDrawer: each one is a new selection (a click
+   * on the map, a deep link, back/forward), also with the same content. The
+   * ruler tab takes the ruler of that moment on a new one (issue #17).
+   */
+  rightDrawerSelection: number;
+  /**
+   * Counts the calls of collapseSheet: on phones each one shrinks an expanded
+   * bottom sheet to its half height (RightDrawer keeps whether it is expanded).
+   */
+  sheetCollapseRequest: number;
   /** Whether the announcement banner is visible */
   bannerVisible: boolean;
   /** Whether the info dialog (Welcome/How To/Contact) is open */
@@ -96,6 +120,11 @@ export interface UIActions {
   openRightDrawer: (content: DrawerContent) => void;
   /** Closes the right drawer - Requirement 2.7 */
   closeRightDrawer: () => void;
+  /**
+   * Shrinks the phone bottom sheet to its half height, so a map action of the
+   * drawer shows the map above it (issue #17).
+   */
+  collapseSheet: () => void;
   /** Toggles the announcement banner */
   toggleBanner: () => void;
   /** Opens the info dialog (Welcome/How To/Contact) */
@@ -126,6 +155,8 @@ const defaultState: UIState = {
   isFullscreen: false,
   rightDrawerOpen: false,
   rightDrawerContent: null,
+  rightDrawerSelection: 0,
+  sheetCollapseRequest: 0,
   bannerVisible: true,
   infoDialogOpen: false,
   infoDialogTab: 'welcome',
@@ -244,10 +275,11 @@ export const useUIStore = create<UIStore>()(
        * @param content - The content to display in the drawer
        */
       openRightDrawer: (content: DrawerContent) => {
-        set({
+        set((state) => ({
           rightDrawerOpen: true,
           rightDrawerContent: content,
-        });
+          rightDrawerSelection: state.rightDrawerSelection + 1,
+        }));
       },
 
       /**
@@ -259,6 +291,10 @@ export const useUIStore = create<UIStore>()(
           rightDrawerOpen: false,
           rightDrawerContent: null,
         });
+      },
+
+      collapseSheet: () => {
+        set((state) => ({ sheetCollapseRequest: state.sheetCollapseRequest + 1 }));
       },
 
       toggleBanner: () => {
@@ -301,30 +337,42 @@ export const useUIStore = create<UIStore>()(
         sidebarOpen: state.sidebarOpen,
         isFullscreen: state.isFullscreen,
         detailLevel: state.detailLevel,
-        // Remember a dismissed announcement banner across visits
+        // A dismissed banner, for the announcement shown (ANNOUNCEMENT_ID)
         bannerVisible: state.bannerVisible,
+        bannerAnnouncement: ANNOUNCEMENT_ID,
       }),
       // A stored `locale` is the visitor's choice. Before 2026-12 every visit
       // stored one, mostly the default 'en'; those cannot be told apart from a
       // choice any more and are kept.
       // A stored code the app does not have is no choice: the language the
       // app started with stays.
+      // A stored dismissal of another announcement is not one of this one:
+      // the banner shows again.
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState ?? {}) as Partial<UIState>;
+        const { bannerAnnouncement, ...persisted } = (persistedState ?? {}) as PersistedUIState;
         const chosen = isValidLocale(persisted.locale) ? persisted.locale : undefined;
         return {
           ...currentState,
           ...persisted,
           locale: chosen ?? currentState.locale,
           localeChosen: chosen !== undefined,
+          bannerVisible:
+            bannerAnnouncement === ANNOUNCEMENT_ID ? persisted.bannerVisible !== false : true,
         };
       },
-      version: 2,
+      version: 3,
       migrate: (persistedState: unknown, version: number) => {
-        if (version < 2 && persistedState && typeof persistedState === 'object') {
-          return { ...persistedState, detailLevel: null };
+        if (!persistedState || typeof persistedState !== 'object') return persistedState;
+        let state = persistedState as PersistedUIState;
+        if (version < 2) {
+          state = { ...state, detailLevel: null };
         }
-        return persistedState;
+        if (version < 3) {
+          // Up to version 2 a dismissal had no announcement id and held for
+          // ever. It was one of the welcome banner before ANNOUNCEMENT_ID.
+          state = { ...state, bannerVisible: true };
+        }
+        return state;
       },
       // Handle storage errors gracefully
       onRehydrateStorage: () => (state, error) => {

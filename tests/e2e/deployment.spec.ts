@@ -3,8 +3,11 @@ import { join } from 'node:path';
 import { checkMapHealth } from '../monitoring/mapHealth';
 import {
   cacheControlProblem,
+  assetsInHtml,
   checkAssets,
   deployFiles,
+  fontFaceProblems,
+  fontFaceUrls,
   listFiles,
 } from '../monitoring/deployContract';
 
@@ -70,6 +73,28 @@ test.describe('Asset contract', () => {
     test.info().annotations.push({ type: 'asset-contract', description: summary });
     expect(problems, `asset contract:\n  - ${problems.slice(0, 50).join('\n  - ')}`).toEqual([]);
   });
+
+  // The story digits (issue #17): the built CSS loads the self-hosted face
+  // from /assets/, never as a data: URL the CSP's font-src would block.
+  test('the built CSS loads the story digits font from /assets/ as font/woff2', async ({
+    request,
+  }) => {
+    const html = await (await request.get(`${BASE_URL}/index.html`)).text();
+    const stylesheets = assetsInHtml(html).filter((path) => path.endsWith('.css'));
+    expect(stylesheets.length, 'stylesheets in index.html').toBeGreaterThan(0);
+    const css = (
+      await Promise.all(
+        stylesheets.map(async (path) => (await request.get(BASE_URL + path)).text())
+      )
+    ).join('\n');
+    expect(fontFaceProblems(css)).toEqual([]);
+
+    for (const url of fontFaceUrls(css)) {
+      const font = await request.head(BASE_URL + url);
+      expect(font.status(), url).toBe(200);
+      expect(font.headers()['content-type'], url).toMatch(/^font\/woff2\b/);
+    }
+  });
 });
 
 test.describe('Map Integration Checks', () => {
@@ -92,7 +117,9 @@ test.describe('Map Integration Checks', () => {
     for (const warning of report.providerWarnings) {
       test.info().annotations.push({ type: 'provider-congestion', description: warning });
     }
-    expect(report.hardFailures, `map health:\n  - ${report.hardFailures.join('\n  - ')}`).toEqual([]);
+    expect(report.hardFailures, `map health:\n  - ${report.hardFailures.join('\n  - ')}`).toEqual(
+      []
+    );
     expect(report.outcome).toBe('ready');
   });
 
@@ -135,6 +162,59 @@ test.describe('Map Integration Checks', () => {
     await expect(page.getByTestId('feature-placeholder')).toHaveCount(0);
   });
 
+  // Issue #17. The empire story in the Ruler tab, with the production data.
+  // It checks presence, not counts, so it holds before and after the Wikidata
+  // import adds records. URL and DOM only (no window.__chronasMap).
+  test('ruler story: Thrace in 1025 shows the Byzantine Empire and "At this time"', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const linked = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        response.request().method() === 'GET' &&
+        url.pathname.endsWith('/metadata/links/getLinked') &&
+        url.searchParams.get('source') === '1:ae|ruler|BYZ'
+      );
+    });
+    const influence = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname.endsWith('/metadata/a_ruler_BYZ')
+    );
+    await page.goto(`${BASE_URL}/#/?year=1025&type=area&value=Thrace`);
+
+    // The two reads of the story answer JSON.
+    for (const response of await Promise.all([linked, influence])) {
+      expect(response.status(), response.url()).toBe(200);
+      expect(response.headers()['content-type'] ?? '', response.url()).toContain(
+        'application/json'
+      );
+    }
+
+    // The drawer opens on the Ruler tab, with the story header of the empire.
+    const drawer = page.getByTestId('right-drawer');
+    await expect(drawer).toHaveAttribute('aria-hidden', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('right-drawer-title')).toContainText('Thrace');
+    await expect(page.getByTestId('province-tab-ruler')).toHaveAttribute('aria-selected', 'true');
+    const header = page.getByTestId('story-header');
+    await expect(header.getByRole('heading', { name: 'Byzantine Empire' })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByTestId('story-provinces')).toHaveText(/^(\d+ provinces|1 province)$/);
+    const slider = header.getByRole('slider', { name: 'Year in the history of Byzantine Empire' });
+    await expect(slider).toHaveAttribute('aria-valuenow', '1025');
+
+    // The Story view lists what happened around 1025.
+    await expect(drawer.getByRole('tab', { name: 'Story' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    const now = drawer.getByRole('region', { name: 'At this time' });
+    await expect(now.getByTestId('at-this-time-row').first()).toBeVisible();
+    await expect(page.getByTestId('story-message')).toHaveCount(0);
+  });
+
   test('should load the map without token error', async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
 
@@ -142,7 +222,7 @@ test.describe('Map Integration Checks', () => {
     await page.waitForSelector('[data-testid="app-shell"]', { timeout: 15000 });
 
     // Verify the removed "Mapbox Token Missing" gate is NOT displayed (issue #46)
-    const tokenError = page.locator("text=Token Missing");
+    const tokenError = page.locator('text=Token Missing');
     await expect(tokenError).not.toBeVisible();
 
     // Verify the "WebGL Not Supported" error is NOT displayed
@@ -152,7 +232,7 @@ test.describe('Map Integration Checks', () => {
     console.log('   ✅ Map loaded without configuration errors');
   });
 
-  test("should render the MapLibre map canvas", async ({ page }) => {
+  test('should render the MapLibre map canvas', async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
 
     // Wait for React to hydrate
@@ -174,7 +254,9 @@ test.describe('Map Integration Checks', () => {
     const anyCanvasCount = await anyCanvas.count();
 
     // Log what we found for debugging
-    console.log(`   Map elements found: canvas=${String(canvasCount)}, maplibregl-map=${String(maplibreMapCount)}, any canvas=${String(anyCanvasCount)}`);
+    console.log(
+      `   Map elements found: canvas=${String(canvasCount)}, maplibregl-map=${String(maplibreMapCount)}, any canvas=${String(anyCanvasCount)}`
+    );
 
     if (canvasCount > 0) {
       console.log('   ✅ MapLibre canvas rendered successfully');
@@ -204,18 +286,22 @@ test.describe('Map Integration Checks', () => {
         console.log('   ⏳ Map is still loading...');
         // Wait longer for the map to load
         try {
-          await page.waitForSelector('.maplibregl-canvas, .maplibregl-map, canvas', { timeout: 15000 });
+          await page.waitForSelector('.maplibregl-canvas, .maplibregl-map, canvas', {
+            timeout: 15000,
+          });
           console.log('   ✅ Map element appeared after extended wait');
         } catch {
-          console.log('   ⚠️ Map still loading after extended wait - this may be expected for slow connections');
+          console.log(
+            '   ⚠️ Map still loading after extended wait - this may be expected for slow connections'
+          );
         }
       } else {
         // Check if there's an error message displayed
         const errorMessage = page.locator('[class*="error"], [class*="Error"]');
-        const hasError = await errorMessage.count() > 0;
+        const hasError = (await errorMessage.count()) > 0;
 
         if (hasError) {
-          console.log('   ⚠️ Map error state detected - checking if it\'s a known issue');
+          console.log("   ⚠️ Map error state detected - checking if it's a known issue");
           // This is acceptable - the map might have a configuration issue in the test environment
         } else {
           // No canvas, no loading, no error - something might be wrong

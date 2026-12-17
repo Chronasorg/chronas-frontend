@@ -9,13 +9,39 @@
  * change nothing. Until 2026-12-16 they changed one thing: a marker name the
  * API stored URL-encoded was decoded (see decodeMarkerName).
  *
+ * The story of an entity (issue #17) has its own checks at the end: the
+ * provinces per year (sanitizeInfluence) and the linked people, events,
+ * pictures and videos (sanitizeLinkedItems).
+ *
  * Dictionaries keyed by API values are built without a prototype (see
  * createDictionary), so `__proto__` or `constructor` are ordinary keys.
  */
 
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson';
-import type { MapAreaData, Marker, MetadataEntry, ProvinceData } from './types';
-import { createDictionary, hasOwnKey } from '../utils/ownProperty';
+import type {
+  InfluencePoint,
+  LinkedItem,
+  LinkedItemKind,
+  LinkedPicture,
+  LinkedPictureKind,
+  LinkedRecordBase,
+  LinkedStoryItems,
+  LinkedVideo,
+  LocalizedNames,
+  MapAreaData,
+  Marker,
+  MetadataEntry,
+  ProvinceData,
+} from './types';
+import { createDictionary, getOwn, hasOwnKey } from '../utils/ownProperty';
+import { SUPPORTED_LANGUAGES } from '../i18n/languages';
+import { MAX_YEAR, MIN_YEAR } from '../config/yearRange';
+import {
+  WIKIMEDIA_THUMBNAIL_WIDTHS,
+  isWikimediaImage,
+  wikimediaOriginal,
+  wikimediaThumbnail,
+} from '../utils/wikimediaImage';
 
 /** A non-null object that is not an array, such as a parsed JSON object. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -138,12 +164,28 @@ export interface MetadataDimensionOptions {
   fallbackColor: string;
 }
 
+/** The folders and the file of a picture on Wikimedia Commons, as the metadata writes it. */
+const COMMONS_PATH = /^[0-9a-f]\/[0-9a-f]{2}\/[^/?#\s]{1,400}$/;
+
+/**
+ * The icon of a metadata entry (a ruler's flag, a picture of a culture or a
+ * religion): the API writes the path of a file on Wikimedia Commons
+ * (`5/58/Byzantine_imperial_flag%2C_14th_century%2C_square.svg`). It becomes
+ * the HTTPS address of the original file when wikimediaOriginal accepts it.
+ */
+function metadataIcon(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !COMMONS_PATH.test(value)) return undefined;
+  return wikimediaOriginal(`https://upload.wikimedia.org/wikipedia/commons/${value}`) ?? undefined;
+}
+
 /**
  * One dimension of the metadata (ruler, culture, religion, religionGeneral):
- * `{ id: [name, color, wiki?, parent|icon?, icon?] }` becomes `{ id: { name, color, wiki?, parent? } }`.
+ * `{ id: [name, color, wiki?, parent|icon?, icon?] }` becomes
+ * `{ id: { name, color, wiki?, parent?, icon? } }`.
  * Entries that are not arrays of at least two values are left out. A name that
  * is not a string falls back to the id, a color that is not safe to draw to
- * `fallbackColor`, a wiki or parent that is not a non-empty string is dropped.
+ * `fallbackColor`, a wiki or parent that is not a non-empty string is dropped,
+ * and so is an icon that is no picture on Wikimedia Commons (see metadataIcon).
  * A localized name replaces the API's name, which is then kept as `baseName`.
  */
 export function sanitizeMetadataDimension(
@@ -161,12 +203,14 @@ export function sanitizeMetadataDimension(
     const apiName = nonEmptyString(fields[0]);
     const wiki = nonEmptyString(fields[2]);
     const parent = hasParent ? nonEmptyString(fields[3]) : undefined;
+    const icon = metadataIcon(fields[hasParent ? 4 : 3]);
     result[key] = {
       name: localName ?? apiName ?? key,
       ...(localName && apiName && apiName !== localName ? { baseName: apiName } : {}),
       color: isSafeColor(fields[1]) ? fields[1] : fallbackColor,
       ...(wiki ? { wiki } : {}),
       ...(parent ? { parent } : {}),
+      ...(icon ? { icon } : {}),
     };
   }
   return result;
@@ -339,4 +383,410 @@ export function sanitizeMarkers(data: unknown): Marker[] | null {
     markers.push(marker);
   }
   return markers;
+}
+
+// ---------------------------------------------------------------------------
+// Story of an entity: /v1/metadata/a_<dimension>_<id> and getLinked (#17)
+// ---------------------------------------------------------------------------
+
+/**
+ * A finite number as a whole year, or undefined when it lies outside the
+ * years the timeline can show (MIN_YEAR to MAX_YEAR, `config/yearRange.ts`):
+ * the chart's slider and the items set the app's year, and `setYear` would
+ * clamp such a year without a word. Such a year is not clamped here either: a
+ * point at the limit would stretch the chart and the lifetime of the empire.
+ */
+function storyYear(value: unknown): number | undefined {
+  if (!isFiniteNumber(value)) return undefined;
+  const year = Math.round(value);
+  return year < MIN_YEAR || year > MAX_YEAR ? undefined : year;
+}
+
+/**
+ * The most provinces an entity can have in a year. The map has about 2,400
+ * provinces (2,429 in the year 1000); a larger count is no count the chart can
+ * show, and one such value would flatten every other point of it.
+ */
+export const STORY_PROVINCE_LIMIT = 10000;
+
+/** An integer year as the API writes it in a key ("-771", "1453"). */
+const YEAR_KEY = /^-?\d{1,6}$/;
+
+/**
+ * The provinces per year of an entity, sorted by year, from the response of
+ * `/metadata/a_<dimension>_<id>`, or null if it has no `data.influence` list.
+ * Each entry is `{ "<year>": [provinces, population, share] }`; only the
+ * provinces are kept (the population numbers are not trustworthy). An entry
+ * whose year is not an integer from MIN_YEAR to MAX_YEAR or whose provinces
+ * are not an integer from 0 to STORY_PROVINCE_LIMIT is left out, and so is a
+ * second entry for the same year.
+ */
+export function sanitizeInfluence(data: unknown): InfluencePoint[] | null {
+  const inner = isRecord(data) ? data['data'] : undefined;
+  const influence = isRecord(inner) ? inner['influence'] : undefined;
+  if (!Array.isArray(influence)) return null;
+
+  const seen = new Set<number>();
+  const points: InfluencePoint[] = [];
+  for (const entry of influence as unknown[]) {
+    if (!isRecord(entry)) continue;
+    for (const key of Object.keys(entry)) {
+      if (!YEAR_KEY.test(key)) continue;
+      const year = storyYear(Number(key));
+      const values = entry[key];
+      const provinces: unknown = Array.isArray(values) ? (values as unknown[])[0] : undefined;
+      if (
+        year === undefined ||
+        seen.has(year) ||
+        !isFiniteNumber(provinces) ||
+        !Number.isSafeInteger(provinces) ||
+        provinces < 0 ||
+        provinces > STORY_PROVINCE_LIMIT
+      ) {
+        continue;
+      }
+      seen.add(year);
+      points.push({ year, provinces });
+    }
+  }
+  return points.sort((a, b) => a.year - b.year);
+}
+
+/**
+ * The most records of each list of a getLinked response (people and events,
+ * pictures, videos). Byzantium, the entity with the most links, has 377 people
+ * and events and 301 media records, and the Wikidata import adds at most 60;
+ * the records behind the limit are not read.
+ */
+export const STORY_RECORD_LIMIT = 2000;
+
+/**
+ * The most records of each list of a getLinked response that are looked at,
+ * kept or not: STORY_RECORD_LIMIT bounds what is kept, this the work on a
+ * response full of records of the wrong shape or of a full category.
+ */
+export const STORY_INSPECT_LIMIT = 5 * STORY_RECORD_LIMIT;
+
+/**
+ * An address in `w` instead of a Wikipedia title: the API sends a picture's
+ * address there when it has no article. A Wikipedia title never starts so.
+ */
+const ADDRESS_LIKE = /^(?:https?:)?\/\//i;
+
+/**
+ * The longest name, title or id of a linked record, in UTF-16 code units once
+ * decoded; a longer name drops the record, a longer optional field is left out.
+ */
+export const STORY_TEXT_LIMIT = 300;
+
+/** A letter, digit, punctuation mark or symbol: something a reader sees. */
+const VISIBLE_CHARACTER = /[\p{L}\p{N}\p{P}\p{S}]/u;
+
+/**
+ * A text of a linked record a reader sees or hears as a name: trimmed, at most
+ * STORY_TEXT_LIMIT long, without a control character and with at least one
+ * visible character; otherwise undefined. `decode` decodes a URL-encoded name
+ * first (see decodeMarkerName).
+ */
+function storyText(value: unknown, decode = false): string | undefined {
+  // An encoded character takes up to nine characters (%E2%80%94).
+  if (typeof value !== 'string' || value.length > STORY_TEXT_LIMIT * 9) return undefined;
+  const text = (decode ? decodeMarkerName(value) : value).trim();
+  if (
+    text.length > STORY_TEXT_LIMIT ||
+    CONTROL_CHARACTER.test(text) ||
+    !VISIBLE_CHARACTER.test(text)
+  ) {
+    return undefined;
+  }
+  return text;
+}
+
+/** The API's codes of linked people and events (`t` in `map`). */
+const ITEM_KINDS: Readonly<Record<string, LinkedItemKind>> = {
+  p: 'people',
+  wp: 'people',
+  r: 'religious',
+  s: 'scholars',
+  a: 'artists',
+  m: 'military',
+  e: 'explorers',
+  b: 'battles',
+  wb: 'battles',
+  si: 'sieges',
+  ew: 'wars',
+  ei: 'events',
+  ps: 'sources',
+};
+
+/** The API's kinds of linked pictures (`t` in `media`); `v` is a video. */
+const PICTURE_KINDS: Readonly<Record<string, LinkedPictureKind>> = {
+  people: 'people',
+  battles: 'battles',
+  battle: 'battles',
+  artefacts: 'artefacts',
+  cities: 'cities',
+  misc: 'misc',
+  ps: 'sources',
+};
+
+const VIDEO_KIND = 'v';
+
+/** The language codes of the app (`de`, `zh`): the keys `ln` may have. */
+const STORY_LANGUAGES: ReadonlySet<string> = new Set(SUPPORTED_LANGUAGES.map((l) => l.code));
+
+/** A Wikidata id (`Q12345`). */
+const WIKIDATA_ID = /^Q[1-9]\d{0,11}$/;
+
+/** The only `origin` the app knows: a record of the Wikidata import. */
+const WIKIDATA_ORIGIN = 'wikidata';
+
+/** The picture kind of a marker's picture (`img`) by the kind of the marker. */
+const ITEM_PICTURE_KINDS: Readonly<Partial<Record<LinkedItemKind, LinkedPictureKind>>> = {
+  battles: 'battles',
+  sieges: 'battles',
+  wars: 'battles',
+  events: 'misc',
+  sources: 'sources',
+};
+
+/** An 11-character YouTube video id. */
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com']);
+
+/**
+ * The video id of a YouTube address (`https://www.youtube.com/watch?v=<id>`,
+ * `https://youtu.be/<id>`, `https://www.youtube.com/embed/<id>`), or undefined.
+ */
+export function youtubeVideoId(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value.length > 2048) return undefined;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+  if (url.username !== '' || url.password !== '' || url.port !== '') return undefined;
+  const host = url.hostname.toLowerCase();
+  let id: string | null | undefined;
+  if (host === 'youtu.be') {
+    id = /^\/([^/]+)$/.exec(url.pathname)?.[1];
+  } else if (YOUTUBE_HOSTS.has(host)) {
+    id =
+      url.pathname === '/watch'
+        ? url.searchParams.get('v')
+        : /^\/(?:embed|shorts)\/([^/]+)$/.exec(url.pathname)?.[1];
+  }
+  return id && YOUTUBE_ID.test(id) ? id : undefined;
+}
+
+/**
+ * Names per language (`ln`): own entries with a language code of the app and
+ * a name storyText accepts; a code the app does not have is left out.
+ */
+function sanitizeLocalizedStoryNames(value: unknown): LocalizedNames | undefined {
+  if (!isRecord(value)) return undefined;
+  const names = createDictionary<string>();
+  let count = 0;
+  for (const code of STORY_LANGUAGES) {
+    const name = hasOwnKey(value, code) ? storyText(value[code], true) : undefined;
+    if (name === undefined) continue;
+    names[code] = name;
+    count += 1;
+  }
+  return count > 0 ? names : undefined;
+}
+
+/**
+ * The address of a picture on Wikimedia as the app shows it: the HTTPS address
+ * of the original file, or for a scan a browser does not show the widest
+ * thumbnail; never the stored address, which may be HTTP or a width Wikimedia
+ * refuses. Undefined for an address not on Wikimedia.
+ */
+function storyPicture(address: unknown): { image: string; file: string } | undefined {
+  if (!isWikimediaImage(address)) return undefined;
+  const image = wikimediaOriginal(address) ?? wikimediaThumbnail(address, Infinity);
+  if (image === null) return undefined;
+  // One key for the original and every thumbnail of the same file.
+  const file = wikimediaThumbnail(address, WIKIMEDIA_THUMBNAIL_WIDTHS[0]) ?? address;
+  return { image, file };
+}
+
+/**
+ * What every linked record has: a name (`n`), decoded like a marker name, that
+ * storyText accepts. Optional fields of the wrong shape are left out: the
+ * Wikipedia title (`w`, also checked with storyText; an address there is no
+ * title and is left out too), the place
+ * (`geometry.coordinates`), the names per language (`ln`, kept as
+ * `localizedNames`), the Wikidata id (`wd`, kept as `wikidataId`) and the
+ * origin (`origin`, only `wikidata`).
+ */
+function linkedRecordBase(
+  properties: Record<string, unknown>,
+  geometry: unknown
+): LinkedRecordBase | null {
+  const name = storyText(properties['n'], true);
+  if (name === undefined) return null;
+  const base: LinkedRecordBase = { name };
+  const ln = sanitizeLocalizedStoryNames(properties['ln']);
+  if (ln) base.localizedNames = ln;
+  const wiki = storyText(properties['w']);
+  if (wiki !== undefined && !ADDRESS_LIKE.test(wiki)) base.wiki = wiki;
+  const coordinates = isRecord(geometry) ? toLngLat(geometry['coordinates']) : undefined;
+  if (coordinates) base.coordinates = coordinates;
+  const wd = properties['wd'];
+  if (typeof wd === 'string' && WIKIDATA_ID.test(wd)) base.wikidataId = wd;
+  if (properties['origin'] === WIKIDATA_ORIGIN) base.origin = WIKIDATA_ORIGIN;
+  return base;
+}
+
+/** The properties and geometry of a GeoJSON feature, or null. */
+function featureParts(
+  value: unknown
+): { properties: Record<string, unknown>; geometry: unknown } | null {
+  if (!isRecord(value) || !isRecord(value['properties'])) return null;
+  return { properties: value['properties'], geometry: value['geometry'] };
+}
+
+/**
+ * A linked person or event (`map`), or null without a name, a known kind
+ * (`t`) or a year (`y`). A year of death (`end`) before the year is left out,
+ * and so is a picture (`img`) of a record that is no marker or not on Wikimedia.
+ * `file` is the key of the picture for finding a second one of the same file.
+ */
+function sanitizeLinkedItem(value: unknown): { item: LinkedItem; file?: string } | null {
+  const parts = featureParts(value);
+  if (!parts) return null;
+  const { properties } = parts;
+  const code = properties['t'];
+  const kind = typeof code === 'string' ? getOwn(ITEM_KINDS, code) : undefined;
+  const year = storyYear(properties['y']);
+  const base = linkedRecordBase(properties, parts.geometry);
+  if (!base || kind === undefined || year === undefined) return null;
+
+  const item: LinkedItem = { ...base, kind, year };
+  const end = storyYear(properties['end']);
+  if (end !== undefined && end >= year) item.end = end;
+  const content = properties['ct'];
+  if (content === 'marker' || content === 'metadata') item.content = content;
+  const id = storyText(properties['id']);
+  if (id !== undefined && content === 'metadata') item.id = id;
+  const picture = content === 'marker' ? storyPicture(properties['img']) : undefined;
+  if (!picture) return { item };
+  item.image = picture.image;
+  return { item, file: picture.file };
+}
+
+/**
+ * The linked records of an entity from a getLinked response, or null if it
+ * is not an object or `map` or `media` is not an array (an error payload, a
+ * changed response shape): the API always sends both, and an entity without
+ * links gets `{ map: [], media: [] }`. `map` gives the people and events; `media` gives
+ * the pictures, kept only on Wikimedia (`id` passes isWikimediaImage), and the
+ * videos (`t` `v`), kept only with a YouTube id. A marker of `map` with a
+ * picture on Wikimedia (`img`) also gives a picture, after those of `media`,
+ * of the kind of the marker (battles, misc, sources or people). A record of
+ * the wrong shape is left out, and so is a second picture of the same file (an
+ * original and a thumbnail of it count as one) or a second video of the same
+ * id. Each list keeps at most STORY_RECORD_LIMIT records, the first ones that
+ * pass, and only its first STORY_INSPECT_LIMIT records are looked at. A picture's `image` is
+ * the HTTPS address of its original file, or of the widest thumbnail for a
+ * scan a browser does not show (see LinkedPicture).
+ */
+export function sanitizeLinkedItems(data: unknown): LinkedStoryItems | null {
+  if (!isRecord(data)) return null;
+  const map: unknown = data['map'];
+  const media: unknown = data['media'];
+  if (!Array.isArray(map) || !Array.isArray(media)) return null;
+  const result: LinkedStoryItems = { items: [], pictures: [], videos: [] };
+
+  // The items of `map` with a picture, added to the pictures after `media`.
+  const itemPictures: { item: LinkedItem; file: string }[] = [];
+  for (const value of (map as unknown[]).slice(0, STORY_INSPECT_LIMIT)) {
+    if (result.items.length >= STORY_RECORD_LIMIT) break;
+    const checked = sanitizeLinkedItem(value);
+    if (!checked) continue;
+    result.items.push(checked.item);
+    if (checked.file !== undefined) itemPictures.push({ item: checked.item, file: checked.file });
+  }
+
+  const seenPictures = new Set<string>();
+  addMediaRecords((media as unknown[]).slice(0, STORY_INSPECT_LIMIT), result, seenPictures);
+
+  for (const { item, file } of itemPictures) {
+    if (result.pictures.length >= STORY_RECORD_LIMIT) break;
+    if (item.image === undefined || seenPictures.has(file)) continue;
+    seenPictures.add(file);
+    const { kind, year, image, name, localizedNames, wiki, coordinates, wikidataId, origin } = item;
+    const picture: LinkedPicture = {
+      name,
+      kind: getOwn(ITEM_PICTURE_KINDS, kind) ?? 'people',
+      image,
+      year,
+    };
+    if (localizedNames) picture.localizedNames = localizedNames;
+    if (wiki !== undefined) picture.wiki = wiki;
+    if (coordinates) picture.coordinates = coordinates;
+    if (wikidataId !== undefined) picture.wikidataId = wikidataId;
+    if (origin) picture.origin = origin;
+    result.pictures.push(picture);
+  }
+  return result;
+}
+
+/**
+ * The pictures and videos of `media` (see sanitizeLinkedItems), added to
+ * `result`; `seenPictures` gets the file of each picture kept.
+ */
+function addMediaRecords(
+  media: unknown[],
+  result: LinkedStoryItems,
+  seenPictures: Set<string>
+): void {
+  const seenVideos = new Set<string>();
+  for (const value of media) {
+    if (
+      result.pictures.length >= STORY_RECORD_LIMIT &&
+      result.videos.length >= STORY_RECORD_LIMIT
+    ) {
+      break;
+    }
+    const parts = featureParts(value);
+    if (!parts) continue;
+    const { properties } = parts;
+    const code = properties['t'];
+    if (typeof code !== 'string') continue;
+    // A record of a category that is full is not read any further.
+    const isVideo = code === VIDEO_KIND;
+    const kind = isVideo ? undefined : getOwn(PICTURE_KINDS, code);
+    const full = isVideo
+      ? result.videos.length >= STORY_RECORD_LIMIT
+      : kind === undefined || result.pictures.length >= STORY_RECORD_LIMIT;
+    if (full) continue;
+    const base = linkedRecordBase(properties, parts.geometry);
+    if (!base) continue;
+    const year = storyYear(properties['y']);
+
+    if (isVideo) {
+      const youtubeId = youtubeVideoId(properties['id']) ?? youtubeVideoId(properties['w']);
+      if (youtubeId === undefined || seenVideos.has(youtubeId)) continue;
+      seenVideos.add(youtubeId);
+      // The `w` of a video is its address, not a Wikipedia title.
+      const { wiki: _address, ...rest } = base;
+      const video: LinkedVideo = { ...rest, youtubeId };
+      if (year !== undefined) video.year = year;
+      result.videos.push(video);
+      continue;
+    }
+
+    if (kind === undefined) continue;
+    const checked = storyPicture(properties['id']);
+    if (!checked || seenPictures.has(checked.file)) continue;
+    seenPictures.add(checked.file);
+    const picture: LinkedPicture = { ...base, kind, image: checked.image };
+    if (year !== undefined) picture.year = year;
+    result.pictures.push(picture);
+  }
 }

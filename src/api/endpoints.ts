@@ -7,6 +7,8 @@
  * Requirements: 5.5
  */
 
+import type { StoryDimension } from './types';
+
 // ============================================================================
 // Area Endpoints
 // ============================================================================
@@ -106,7 +108,40 @@ export const EPICS = {
    * Returns map features with coordinates for battles, events, etc.
    * Used to fly the map to show epic-related locations.
    */
-  GET_LINKED: (epicId: string) => `/metadata/links/getLinked?source=1:${encodeURIComponent(epicId)}`,
+  GET_LINKED: (epicId: string) =>
+    `/metadata/links/getLinked?source=1:${encodeURIComponent(epicId)}`,
+} as const;
+
+// ============================================================================
+// Story of an entity (issue #17)
+// ============================================================================
+
+/** A UTF-16 surrogate that is not part of a pair. */
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
+/**
+ * `encodeURIComponent` of a text that may hold a lone surrogate. The ids come
+ * from the API's metadata, and `encodeURIComponent` throws a URIError for a
+ * lone surrogate; such a character becomes U+FFFD, as `String.prototype.toWellFormed`
+ * does, so the request is made and fails as for any unknown id.
+ */
+function encodeWellFormed(text: string): string {
+  return encodeURIComponent(text.replace(LONE_SURROGATE, '\uFFFD'));
+}
+
+export const STORY = {
+  /**
+   * The provinces per year of an entity of a dimension:
+   * `/metadata/a_ruler_BYZ` → `{ _id, data: { influence: [{ "<year>": [provinces, …] }] } }`.
+   */
+  GET_INFLUENCE: (dimension: StoryDimension, entityId: string) =>
+    `/metadata/${encodeWellFormed(`a_${dimension}_${entityId}`)}`,
+  /**
+   * The people, events, pictures and videos linked to an entity of a dimension:
+   * `source=1:ae|ruler|BYZ` → `{ map: Feature[], media: Feature[] }`.
+   */
+  GET_LINKED: (dimension: StoryDimension, entityId: string) =>
+    `/metadata/links/getLinked?source=1:${encodeWellFormed(`ae|${dimension}|${entityId}`)}`,
 } as const;
 
 // ============================================================================
@@ -130,6 +165,7 @@ export const ENDPOINTS = {
   MARKERS,
   METADATA,
   EPICS,
+  STORY,
   HEALTH,
   VERSION,
 } as const;

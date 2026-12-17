@@ -311,6 +311,7 @@
     "refreshPage": "Odśwież stronę"
   },
   "banner": {
+    "story": "<badge>Nowość</badge> Historie imperiów: <try>wypróbuj</try>",
     "message": "<optional>Witaj w Chronas! </optional>Znalazłeś błąd<optional> lub masz pomysł</optional>?",
     "link": "Daj nam znać na GitHubie",
     "dismiss": "Zamknij komunikat"
@@ -346,5 +347,69 @@
     "emailDeveloper": "Napisz e-mail do: {{name}}",
     "translations": "Tłumaczenia: <profile>Ilya Vorontsov</profile> (rosyjski), Michel Gansmann (francuski), Yáser I. Mejías (hiszpański), Dietmar Aumann (niemiecki) i Peiqi Shen (chiński)",
     "emailHint": "Napisz do nas e-mail: najedź kursorem na ikonę poczty obok twórcy, aby zobaczyć jego adres."
+  },
+  "story": {
+    "chartLabel": "Rok w historii: {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "od <year>{{first}}</year> do <year>{{last}}</year>",
+    "oneProvince": "1 prowincja",
+    "provinceCount": "Prowincje: {{number}}",
+    "noTerritory": "brak terytorium",
+    "loading": "Wczytywanie historii…",
+    "unavailable": "Nie udało się wczytać historii.",
+    "nothingLinked": "Nic nie jest jeszcze powiązane z: {{name}}.",
+    "phase": {
+      "before": "Przed swoim czasem",
+      "after": "Po upadku",
+      "beforeLine": "{{name}} jeszcze nie istnieje: historia zaczyna się w roku {{year}}.",
+      "afterLine": "{{name}} już nie istnieje: historia kończy się w roku {{year}}.",
+      "beforeRecord": "Przed zapisanymi latami",
+      "afterRecord": "Po zapisanych latach",
+      "beforeRecordLine": "{{name}}: przed zapisanymi latami; dane zaczynają się w roku {{year}}.",
+      "afterRecordLine": "{{name}}: po zapisanych latach; dane kończą się w roku {{year}}."
+    },
+    "now": {
+      "title": "W tym czasie",
+      "empty": "Nic nie jest powiązane z tymi latami.",
+      "showMore": "Pokaż jeszcze {{number}}",
+      "showFewer": "Pokaż mniej",
+      "roles": {
+        "religious": "religia",
+        "scholars": "nauka",
+        "artists": "sztuka",
+        "military": "wojsko",
+        "explorers": "odkrycia"
+      }
+    },
+    "views": {
+      "label": "Widoki: {{name}}",
+      "story": "Historia",
+      "article": "Artykuł"
+    },
+    "pictures": {
+      "title": "Obrazy z tego czasu",
+      "all": "Wszystkie ({{number}})",
+      "empty": "Brak obrazów do pokazania.",
+      "gallery": "Obrazy",
+      "back": "Wstecz",
+      "filter": "Rodzaj obrazu",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Pokaż więcej (pozostało: {{number}})",
+      "video": "Wideo",
+      "close": "Zamknij obraz",
+      "showOnMap": "Pokaż na mapie",
+      "article": "Artykuł",
+      "youtube": "Obejrzyj w YouTube",
+      "kinds": {
+        "all": "Wszystkie",
+        "people": "Osoby",
+        "battles": "Bitwy",
+        "artefacts": "Artefakty",
+        "cities": "Miasta",
+        "sources": "Źródła",
+        "videos": "Filmy",
+        "misc": "Inne"
+      }
+    }
   }
 }

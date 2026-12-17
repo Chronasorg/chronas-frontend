@@ -533,6 +533,82 @@ test.describe('Announcement Banner', () => {
     );
   });
 
+  test('the new-feature link opens the empire story at Thrace (issue #17)', async ({ page }) => {
+    await page.goto('/#/?year=1500');
+    await waitForMap(page);
+
+    await page.getByRole('link', { name: 'New Empire stories: try it' }).click();
+
+    await expect(page).toHaveURL(/year=1025&type=area&value=Thrace/);
+    const drawer = page.getByTestId('right-drawer');
+    await expect(drawer).toContainText('Thrace');
+    await expect(drawer).toContainText('Byzantine Empire');
+    await expect(drawer.getByRole('tab', { name: 'Story' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    // The map flies to Thrace and Constantinople
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const map = (
+              window as unknown as { __chronasMap?: { getCenter(): { lat: number; lng: number } } }
+            ).__chronasMap;
+            const c = map?.getCenter();
+            return c ? Math.round(c.lat) * 1000 + Math.round(c.lng) : null;
+          }),
+        { timeout: 10_000 }
+      )
+      .toBe(41 * 1000 + 28);
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 375, height: 667 } });
+
+    test('the new-feature link opens the story by keyboard; the layers start below the wrapped banner', async ({
+      page,
+    }) => {
+      await page.goto('/#/?year=1500');
+      await waitForMap(page);
+
+      const link = page.getByRole('link', { name: 'New Empire stories: try it' });
+      await link.focus();
+      await expect(link).toBeFocused();
+      await page.keyboard.press('Enter');
+
+      await expect(page).toHaveURL(/year=1025&type=area&value=Thrace/);
+      const drawer = page.getByTestId('right-drawer');
+      await expect(drawer).toContainText('Thrace');
+      await expect(drawer.getByRole('tab', { name: 'Story' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+
+      // The banner wraps to more than one line at 375px; --banner-height is its height
+      const banner = page.getByRole('banner');
+      const measure = () =>
+        banner.evaluate((el) => ({
+          height: (el as HTMLElement).offsetHeight,
+          published: document.documentElement.style.getPropertyValue('--banner-height'),
+        }));
+      await expect
+        .poll(async () => {
+          const { height, published } = await measure();
+          return published === `${String(height)}px`;
+        })
+        .toBe(true);
+      const { height } = await measure();
+      expect(height).toBeGreaterThan(30);
+
+      // The rail and the map start right below the banner
+      const rail = await page.getByTestId('navigation-sidebar').boundingBox();
+      const map = await page.getByTestId('map-container').boundingBox();
+      expect(Math.round(rail?.y ?? -1)).toBe(height);
+      expect(Math.round(map?.y ?? -1)).toBe(height);
+    });
+  });
+
   test('banner has no link to the removed classic version', async ({ page }) => {
     await page.goto('/');
     await waitForMap(page);

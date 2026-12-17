@@ -1,0 +1,101 @@
+{
+  "map": [
+    {
+      "properties": {
+        "n": "Castile",
+        "w": "Crown_of_Castile",
+        "t": "ae|ruler|CAS",
+        "i": "castile.png",
+        "aeId": "ae|ruler|CAS",
+        "ct": "area"
+      },
+      "geometry": {},
+      "type": "Feature"
+    },
+    {
+      "properties": {
+        "n": "Battle of Muret",
+        "w": "Battle_of_Muret",
+        "y": 1213,
+        "t": "b",
+        "f": "g",
+        "c": "c",
+        "src": "s",
+        "s": 12,
+        "ct": "marker"
+      },
+      "geometry": { "coordinates": [1.27, 43.46], "type": "Point" },
+      "type": "Feature"
+    },
+    {
+      "properties": {
+        "n": "Peter II of Aragon",
+        "w": "Peter_II_of_Aragon",
+        "y": 1178,
+        "t": "wp",
+        "s": 3,
+        "ct": "marker",
+        "ln": {
+          "en": "Peter II of Aragon",
+          "de": "Peter II. (Aragón)",
+          "es": "Pedro II de Aragón"
+        },
+        "end": 1213,
+        "wd": "Q318196",
+        "origin": "wikidata",
+        "img": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Peter_II.jpg"
+      },
+      "geometry": { "coordinates": [-0.88, 41.65], "type": "Point" },
+      "type": "Feature"
+    },
+    {
+      "properties": {
+        "n": "Battle of Las Navas de Tolosa",
+        "w": "Battle_of_Las_Navas_de_Tolosa",
+        "y": 1212,
+        "t": "wb",
+        "s": 2,
+        "ct": "marker",
+        "ln": {
+          "en": "Battle of Las Navas de Tolosa",
+          "es": "Batalla de las Navas de Tolosa",
+          "fr": "Bataille de Las Navas de Tolosa"
+        },
+        "wd": "Q223303",
+        "origin": "wikidata",
+        "img": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Navas_de_Tolosa.jpg/640px-Navas_de_Tolosa.jpg"
+      },
+      "geometry": { "coordinates": [-3.58, 38.28], "type": "Point" },
+      "type": "Feature"
+    },
+    {
+      "properties": {
+        "n": "Albigensian Crusade",
+        "id": "e_Albigensian_Crusade",
+        "w": "Albigensian_Crusade",
+        "s": 5,
+        "src": "src",
+        "y": 1209,
+        "t": "ew",
+        "ct": "metadata"
+      },
+      "geometry": { "coordinates": [2, 43], "type": "Point" },
+      "type": "Feature"
+    }
+  ],
+  "media": [
+    {
+      "properties": {
+        "n": "Peter II of Aragon",
+        "id": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Peter_II.jpg/320px-Peter_II.jpg",
+        "w": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Peter_II.jpg/320px-Peter_II.jpg",
+        "s": 1,
+        "y": 1204,
+        "t": "people",
+        "ct": "metadata"
+      },
+      "geometry": { "type": "Point" },
+      "type": "Feature"
+    }
+  ]
+}

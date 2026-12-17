@@ -19,6 +19,8 @@ export default tseslint.config(
       // Local agent state, including whole git worktrees (.claude/worktrees/).
       '.claude',
       '.local',
+      // Design mockups: plain browser scripts, not part of the app (docs/mockups/README.md).
+      'docs/mockups',
       '*.config.js',
       '*.config.mts',
       'playwright.deploy.config.ts',

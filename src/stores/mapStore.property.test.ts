@@ -5565,11 +5565,13 @@ describe('Metadata API Response Processing', () => {
       name: 'Chamic',
       color: 'rgb(26,23,127)',
       wiki: 'List_of_indigenous_peoples',
+      icon: 'https://upload.wikimedia.org/wikipedia/commons/d/d2/ChamicalCOA.jpeg',
     });
     expect(metadata.culture['egyptian']).toEqual({
       name: 'Egyptian',
       color: 'rgb(81,144,126)',
       wiki: 'Egyptians',
+      icon: 'https://upload.wikimedia.org/wikipedia/commons/3/36/Brooklyn_Museum_-_Lady_Tjepu_-_overall.jpg',
     });
   });
 

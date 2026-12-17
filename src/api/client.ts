@@ -8,12 +8,13 @@
  * Requirements: 5.1, 5.2, 5.3, 5.4
  */
 
-import axios from 'axios';
+import axios, { CanceledError } from 'axios';
 import type {
   AxiosError,
   AxiosInstance,
   AxiosRequestConfig,
   AxiosResponse,
+  GenericAbortSignal,
   InternalAxiosRequestConfig,
 } from 'axios';
 import { env } from '../config/env';
@@ -64,6 +65,29 @@ export function retryDelayMs(
   const seconds = typeof header === 'string' && header.trim() !== '' ? Number(header) : NaN;
   if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS);
   return Math.floor(random() * BACKOFF_BASE_MS * 2 ** attempt);
+}
+
+/**
+ * Waits `ms` before a retry, or less when `signal` aborts the request: an
+ * aborted read keeps no timer running (a story read of a ruler no longer
+ * selected).
+ */
+function waitForRetry(ms: number, signal: GenericAbortSignal | undefined): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener?.('abort', onAbort);
+  });
 }
 
 /**
@@ -119,8 +143,17 @@ function createApiClient(): AxiosInstance {
         const config = error.config as RetryableConfig;
         const attempt = config.retryCount ?? 0;
         config.retryCount = attempt + 1;
-        await new Promise((resolve) => setTimeout(resolve, retryDelayMs(error, attempt)));
+        await waitForRetry(retryDelayMs(error, attempt), config.signal);
+        // Aborted while waiting: no new request
+        if (config.signal?.aborted) {
+          return Promise.reject(new CanceledError(undefined, undefined, config));
+        }
         return instance.request(config);
+      }
+
+      // A request the app aborted (a story read of a ruler no longer selected) is no failure
+      if (error.code === 'ERR_CANCELED' || axios.isCancel(error)) {
+        return Promise.reject(error);
       }
 
       // Handle 403 Forbidden errors

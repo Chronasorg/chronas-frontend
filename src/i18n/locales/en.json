@@ -311,6 +311,7 @@
     "refreshPage": "Refresh Page"
   },
   "banner": {
+    "story": "<badge>New</badge> Empire stories: <try>try it</try>",
     "message": "<optional>Welcome to Chronas! </optional>Found a bug<optional> or have an idea</optional>?",
     "link": "Let us know on GitHub",
     "dismiss": "Dismiss banner"
@@ -346,5 +347,69 @@
     "emailDeveloper": "Email {{name}}",
     "translations": "Translations by <profile>Ilya Vorontsov</profile> (Russian), Michel Gansmann (French), Yáser I. Mejías (Spanish), Dietmar Aumann (German) and Peiqi Shen (Chinese)",
     "emailHint": "Send us an email directly — hover over the email icon next to each developer to reveal their email address."
+  },
+  "story": {
+    "chartLabel": "Year in the history of {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> to <year>{{last}}</year>",
+    "oneProvince": "1 province",
+    "provinceCount": "{{number}} provinces",
+    "noTerritory": "no territory",
+    "loading": "Loading the story…",
+    "unavailable": "The story could not be loaded.",
+    "nothingLinked": "Nothing is linked to {{name}} yet.",
+    "phase": {
+      "before": "Before its time",
+      "after": "After its fall",
+      "beforeLine": "{{name}}: its story begins in {{year}}.",
+      "afterLine": "{{name}}: its story ends in {{year}}.",
+      "beforeRecord": "Before the recorded years",
+      "afterRecord": "After the recorded years",
+      "beforeRecordLine": "{{name}}: its record begins in {{year}}.",
+      "afterRecordLine": "{{name}}: its record ends in {{year}}."
+    },
+    "now": {
+      "title": "At this time",
+      "empty": "Nothing is linked to these years.",
+      "showMore": "Show {{number}} more",
+      "showFewer": "Show fewer",
+      "roles": {
+        "religious": "cleric",
+        "scholars": "scholar",
+        "artists": "artist",
+        "military": "general",
+        "explorers": "explorer"
+      }
+    },
+    "views": {
+      "label": "Views of {{name}}",
+      "story": "Story",
+      "article": "Article"
+    },
+    "pictures": {
+      "title": "Pictures of this time",
+      "all": "All {{number}}",
+      "empty": "No pictures to show.",
+      "gallery": "Pictures",
+      "back": "Back",
+      "filter": "Kind of picture",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Show more ({{number}} left)",
+      "video": "Video",
+      "close": "Close the picture",
+      "showOnMap": "Show on the map",
+      "article": "Article",
+      "youtube": "Watch on YouTube",
+      "kinds": {
+        "all": "All",
+        "people": "People",
+        "battles": "Battles",
+        "artefacts": "Artefacts",
+        "cities": "Cities",
+        "sources": "Sources",
+        "videos": "Videos",
+        "misc": "Other"
+      }
+    }
   }
 }

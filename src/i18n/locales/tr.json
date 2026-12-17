@@ -311,6 +311,7 @@
     "refreshPage": "Sayfayı Yenile"
   },
   "banner": {
+    "story": "<badge>Yeni</badge> İmparatorlukların hikâyeleri: <try>deneyin</try>",
     "message": "<optional>Chronas'a hoş geldiniz! </optional>Bir hata mı buldunuz<optional> ya da bir fikriniz mi var</optional>?",
     "link": "GitHub'da bize bildirin",
     "dismiss": "Duyuruyu kapat"
@@ -346,5 +347,69 @@
     "emailDeveloper": "E-posta gönder: {{name}}",
     "translations": "Çeviriler: <profile>Ilya Vorontsov</profile> (Rusça), Michel Gansmann (Fransızca), Yáser I. Mejías (İspanyolca), Dietmar Aumann (Almanca) ve Peiqi Shen (Çince)",
     "emailHint": "Bize doğrudan e-posta gönderin: adresini görmek için geliştiricinin yanındaki e-posta simgesinin üzerine gelin."
+  },
+  "story": {
+    "chartLabel": "{{name}} tarihinde yıl",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> - <year>{{last}}</year>",
+    "oneProvince": "1 eyalet",
+    "provinceCount": "{{number}} eyalet",
+    "noTerritory": "toprak yok",
+    "loading": "Hikâye yükleniyor…",
+    "unavailable": "Hikâye yüklenemedi.",
+    "nothingLinked": "{{name}} ile henüz bağlantılı bir şey yok.",
+    "phase": {
+      "before": "Zamanından önce",
+      "after": "Çöküşünden sonra",
+      "beforeLine": "{{name}} henüz yok: hikâyesi {{year}} yılında başlıyor.",
+      "afterLine": "{{name}} artık yok: hikâyesi {{year}} yılında bitiyor.",
+      "beforeRecord": "Kayıtlı yıllardan önce",
+      "afterRecord": "Kayıtlı yıllardan sonra",
+      "beforeRecordLine": "{{name}}: kayıtlı yıllardan önce; verileri {{year}} yılında başlıyor.",
+      "afterRecordLine": "{{name}}: kayıtlı yıllardan sonra; verileri {{year}} yılında bitiyor."
+    },
+    "now": {
+      "title": "Bu dönemde",
+      "empty": "Bu yıllara bağlı bir şey yok.",
+      "showMore": "{{number}} tane daha göster",
+      "showFewer": "Daha az göster",
+      "roles": {
+        "religious": "din",
+        "scholars": "bilim",
+        "artists": "sanat",
+        "military": "askerî",
+        "explorers": "keşif"
+      }
+    },
+    "views": {
+      "label": "{{name}} görünümleri",
+      "story": "Hikâye",
+      "article": "Makale"
+    },
+    "pictures": {
+      "title": "Bu dönemin görselleri",
+      "all": "Tümü ({{number}})",
+      "empty": "Gösterilecek görsel yok.",
+      "gallery": "Görseller",
+      "back": "Geri",
+      "filter": "Görsel türü",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Daha fazla göster ({{number}} kaldı)",
+      "video": "Video",
+      "close": "Görseli kapat",
+      "showOnMap": "Haritada göster",
+      "article": "Makale",
+      "youtube": "YouTube’da izle",
+      "kinds": {
+        "all": "Tümü",
+        "people": "Kişiler",
+        "battles": "Savaşlar",
+        "artefacts": "Eserler",
+        "cities": "Şehirler",
+        "sources": "Kaynaklar",
+        "videos": "Videolar",
+        "misc": "Diğer"
+      }
+    }
   }
 }

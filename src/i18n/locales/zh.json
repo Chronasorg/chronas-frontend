@@ -311,6 +311,7 @@
     "refreshPage": "刷新页面"
   },
   "banner": {
+    "story": "<badge>新</badge> 帝国故事：<try>试一试</try>",
     "message": "<optional>欢迎使用 Chronas！</optional>发现了问题<optional>或有新想法</optional>？",
     "link": "请在 GitHub 上告诉我们",
     "dismiss": "关闭横幅"
@@ -346,5 +347,69 @@
     "emailDeveloper": "给 {{name}} 发送电子邮件",
     "translations": "翻译：<profile>Ilya Vorontsov</profile>（俄语）、Michel Gansmann（法语）、Yáser I. Mejías（西班牙语）、Dietmar Aumann（德语）和 Peiqi Shen（中文）",
     "emailHint": "欢迎直接给我们发送电子邮件——将鼠标悬停在每位开发者旁边的邮件图标上，即可查看其邮箱地址。"
+  },
+  "story": {
+    "chartLabel": "{{name}}历史中的年份",
+    "chartValue": "{{year}}年，{{provinces}}",
+    "lifetime": "<year>{{first}}</year>年至<year>{{last}}</year>年",
+    "oneProvince": "1个省",
+    "provinceCount": "{{number}}个省",
+    "noTerritory": "无领土",
+    "loading": "正在加载故事…",
+    "unavailable": "无法加载故事。",
+    "nothingLinked": "{{name}} 暂无关联内容。",
+    "phase": {
+      "before": "建立之前",
+      "after": "灭亡之后",
+      "beforeLine": "{{name}}尚未建立：其历史始于{{year}}年。",
+      "afterLine": "{{name}}已经灭亡：其历史止于{{year}}年。",
+      "beforeRecord": "记录年份之前",
+      "afterRecord": "记录年份之后",
+      "beforeRecordLine": "{{name}}：在记录年份之前；其数据始于{{year}}年。",
+      "afterRecordLine": "{{name}}：在记录年份之后；其数据止于{{year}}年。"
+    },
+    "now": {
+      "title": "这一时期",
+      "empty": "这些年份没有关联的内容。",
+      "showMore": "再显示 {{number}} 项",
+      "showFewer": "收起",
+      "roles": {
+        "religious": "宗教",
+        "scholars": "学术",
+        "artists": "艺术",
+        "military": "军事",
+        "explorers": "探险"
+      }
+    },
+    "views": {
+      "label": "{{name}}的视图",
+      "story": "故事",
+      "article": "文章"
+    },
+    "pictures": {
+      "title": "这一时期的图片",
+      "all": "全部（{{number}}）",
+      "empty": "没有可显示的图片。",
+      "gallery": "图片",
+      "back": "返回",
+      "filter": "图片类型",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "显示更多（还有 {{number}} 个）",
+      "video": "视频",
+      "close": "关闭图片",
+      "showOnMap": "在地图上显示",
+      "article": "文章",
+      "youtube": "在 YouTube 上观看",
+      "kinds": {
+        "all": "全部",
+        "people": "人物",
+        "battles": "战役",
+        "artefacts": "文物",
+        "cities": "城市",
+        "sources": "史料",
+        "videos": "视频",
+        "misc": "其他"
+      }
+    }
   }
 }

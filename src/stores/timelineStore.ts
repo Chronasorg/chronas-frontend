@@ -11,6 +11,7 @@ import { create } from 'zustand';
 import { isRecord, toLngLat } from '../api/sanitize';
 import { apiClient } from '../api/client';
 import { EPICS } from '../api/endpoints';
+import { MIN_YEAR, MAX_YEAR } from '../config/yearRange';
 import { updateQueryStringParameter } from '../utils/mapUtils';
 import {
   cancelBundledEvent,
@@ -46,10 +47,9 @@ export interface EpicLinkedFeature {
 }
 
 /**
- * Year range constants
+ * Year range constants (defined in `config/yearRange.ts`, see there)
  */
-export const MIN_YEAR = -2000;
-export const MAX_YEAR = 2000;
+export { MIN_YEAR, MAX_YEAR };
 export const DEFAULT_YEAR = 1000;
 
 /**

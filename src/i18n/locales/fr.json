@@ -311,6 +311,7 @@
     "refreshPage": "Actualiser la page"
   },
   "banner": {
+    "story": "<badge>Nouveau</badge> L'histoire des empires : <try>essayez</try>",
     "message": "<optional>Bienvenue sur Chronas ! </optional>Un bug<optional> ou une idée</optional> ?",
     "link": "Dites-le-nous sur GitHub",
     "dismiss": "Fermer le bandeau"
@@ -346,5 +347,69 @@
     "emailDeveloper": "Envoyer un e-mail à {{name}}",
     "translations": "Traductions par <profile>Ilya Vorontsov</profile> (russe), Michel Gansmann (français), Yáser I. Mejías (espagnol), Dietmar Aumann (allemand) et Peiqi Shen (chinois)",
     "emailHint": "Écrivez-nous directement par e-mail — survolez l'icône d'e-mail à côté de chaque développeur pour afficher son adresse."
+  },
+  "story": {
+    "chartLabel": "Année dans l’histoire de {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "de <year>{{first}}</year> à <year>{{last}}</year>",
+    "oneProvince": "1 province",
+    "provinceCount": "{{number}} provinces",
+    "noTerritory": "aucun territoire",
+    "loading": "Chargement de l'histoire…",
+    "unavailable": "L'histoire n'a pas pu être chargée.",
+    "nothingLinked": "Rien n'est encore lié à {{name}}.",
+    "phase": {
+      "before": "Avant son époque",
+      "after": "Après sa chute",
+      "beforeLine": "{{name}} : son histoire commence en {{year}}.",
+      "afterLine": "{{name}} : son histoire s'achève en {{year}}.",
+      "beforeRecord": "Avant les années répertoriées",
+      "afterRecord": "Après les années répertoriées",
+      "beforeRecordLine": "{{name}} : ses données commencent en {{year}}.",
+      "afterRecordLine": "{{name}} : ses données s'arrêtent en {{year}}."
+    },
+    "now": {
+      "title": "À cette époque",
+      "empty": "Rien n'est lié à ces années.",
+      "showMore": "Afficher {{number}} de plus",
+      "showFewer": "Afficher moins",
+      "roles": {
+        "religious": "religion",
+        "scholars": "savoir",
+        "artists": "art",
+        "military": "armée",
+        "explorers": "exploration"
+      }
+    },
+    "views": {
+      "label": "Vues de {{name}}",
+      "story": "Histoire",
+      "article": "Article"
+    },
+    "pictures": {
+      "title": "Images de cette époque",
+      "all": "Toutes ({{number}})",
+      "empty": "Aucune image à afficher.",
+      "gallery": "Images",
+      "back": "Retour",
+      "filter": "Type d’image",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Afficher plus ({{number}} restantes)",
+      "video": "Vidéo",
+      "close": "Fermer l’image",
+      "showOnMap": "Afficher sur la carte",
+      "article": "Article",
+      "youtube": "Regarder sur YouTube",
+      "kinds": {
+        "all": "Toutes",
+        "people": "Personnes",
+        "battles": "Batailles",
+        "artefacts": "Artefacts",
+        "cities": "Villes",
+        "sources": "Sources",
+        "videos": "Vidéos",
+        "misc": "Autres"
+      }
+    }
   }
 }

@@ -30,7 +30,12 @@ export type AnalyticsEvent =
   | 'support_open'
   | 'patreon_click'
   | 'social_click'
-  | 'exception';
+  | 'exception'
+  | 'story_chart_drag'
+  | 'story_picture_open'
+  | 'story_banner_click'
+  | 'story_view_change'
+  | 'story_show_on_map';
 
 /**
  * Parameter names that do not arrive as the event's own parameter. They apply

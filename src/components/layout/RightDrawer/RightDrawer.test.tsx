@@ -16,10 +16,20 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { RightDrawer } from './RightDrawer';
-import type { DrawerContent } from '@/stores/uiStore';
+import { type DrawerContent, useUIStore } from '@/stores/uiStore';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
+import { useMapStore } from '@/stores/mapStore';
+import { clearStoryCache, initialState as storyInitialState, useStoryStore } from '@/stores/storyStore';
+
+// The story of a ruler reads through the API client; these reads never answer
+const mockGet = vi.hoisted(() =>
+  vi.fn((_url: string): Promise<unknown> => new Promise<never>(() => undefined))
+);
+vi.mock('@/api/client', () => ({
+  apiClient: { get: mockGet },
+}));
 
 // Sample test data
 const sampleAreaContent: DrawerContent = {
@@ -434,6 +444,151 @@ describe('RightDrawer', () => {
     });
   });
 
+  describe('The ruler story of a selection (Issue #17)', () => {
+    const metadata = {
+      ruler: {
+        ROM: { name: 'Roman Empire', color: 'rgba(139, 0, 0, 1)' },
+        PHC: { name: 'Phoenicia', color: 'rgba(128, 0, 128, 1)' },
+      },
+      culture: {},
+      religion: {},
+      religionGeneral: {},
+    };
+    const italia = (ruler: string) => ({
+      italia: [ruler, 'latin', 'roman_paganism', 'Rome', 1000] as [
+        string,
+        string,
+        string,
+        string,
+        number,
+      ],
+    });
+    const select = (): DrawerContent => ({
+      type: 'area',
+      provinceId: 'italia',
+      provinceName: 'Italia',
+    });
+    const initialMap = useMapStore.getState();
+
+    beforeEach(() => {
+      clearStoryCache();
+      useStoryStore.setState(storyInitialState);
+      mockGet.mockClear();
+      useMapStore.setState({ metadata, currentAreaData: italia('ROM') });
+    });
+
+    afterEach(() => {
+      useMapStore.setState({
+        metadata: initialMap.metadata,
+        currentAreaData: initialMap.currentAreaData,
+      });
+    });
+
+    it('keeps the ruler through a year change and takes the new one on a new selection', () => {
+      const content = select();
+      const { rerender } = render(
+        <RightDrawer isOpen={true} content={content} selection={1} onClose={mockOnClose} />
+      );
+      expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+
+      // The year changes and Italia passes to Phoenicia: the story stays
+      act(() => {
+        useMapStore.setState({ currentAreaData: italia('PHC') });
+      });
+      expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+
+      // Equal content rebuilt in another render is no new selection
+      rerender(
+        <RightDrawer isOpen={true} content={select()} selection={1} onClose={mockOnClose} />
+      );
+      expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+
+      // A click on the same area, a deep link or back/forward is one (openRightDrawer
+      // counts it), also with the same content object
+      rerender(
+        <RightDrawer isOpen={true} content={content} selection={2} onClose={mockOnClose} />
+      );
+      expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
+    });
+
+    it('counts each openRightDrawer call as a new selection', () => {
+      const content = select();
+      const before = useUIStore.getState().rightDrawerSelection;
+      act(() => {
+        useUIStore.getState().openRightDrawer(content);
+        useUIStore.getState().openRightDrawer(content);
+      });
+      expect(useUIStore.getState().rightDrawerSelection).toBe(before + 2);
+      act(() => {
+        useUIStore.getState().closeRightDrawer();
+      });
+    });
+
+    describe('on a phone', () => {
+      beforeEach(() => {
+        // jsdom has no matchMedia; report a phone-sized viewport to useIsMobile()
+        vi.stubGlobal('matchMedia', (query: string) => ({
+          matches: query === MOBILE_MEDIA_QUERY,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }));
+        // The provinces of ROM answer, so the header has its chart; the linked records never do
+        mockGet.mockImplementation((url: string) =>
+          url.startsWith('/metadata/a_ruler_ROM')
+            ? Promise.resolve({
+                _id: 'a_ruler_ROM',
+                data: { influence: [{ '-27': [30, 1000, 0.1] }, { '100': [60, 2000, 0.2] }] },
+              })
+            : new Promise<never>(() => undefined)
+        );
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+        mockGet.mockImplementation(() => new Promise<never>(() => undefined));
+      });
+
+      it('shows the compact story header in the bottom sheet', async () => {
+        render(
+          <RightDrawer isOpen={true} content={select()} selection={1} onClose={mockOnClose} />
+        );
+        await screen.findByTestId('story-chart');
+        expect(screen.getByTestId('story-header')).toHaveAttribute('data-compact', 'true');
+      });
+
+      it('takes a vertical drag on the chart for the slider, not for a sheet swipe', async () => {
+        render(
+          <RightDrawer isOpen={true} content={select()} selection={1} onClose={mockOnClose} />
+        );
+        const chart = await screen.findByTestId('story-chart');
+        const handle = screen.getByTestId('right-drawer-sheet-handle');
+        const drag = (fromY: number, toY: number) => {
+          fireEvent.pointerDown(chart, {
+            button: 0,
+            pointerId: 1,
+            pointerType: 'touch',
+            clientY: fromY,
+          });
+          fireEvent.pointerMove(chart, { pointerId: 1, pointerType: 'touch', clientY: toY });
+          fireEvent.pointerUp(chart, { pointerId: 1, pointerType: 'touch', clientY: toY });
+        };
+
+        // Far more than the swipe threshold, up and down
+        drag(400, 200);
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        drag(200, 450);
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        expect(mockOnClose).not.toHaveBeenCalled();
+
+        // The grab bar still swipes the sheet
+        fireEvent.pointerDown(handle, { clientY: 400 });
+        fireEvent.pointerUp(handle, { clientY: 300 });
+        expect(handle).toHaveAttribute('aria-expanded', 'true');
+      });
+    });
+  });
+
   describe('Bottom sheet (phone layout)', () => {
     const renderOpen = () =>
       render(<RightDrawer isOpen={true} content={sampleAreaContent} onClose={mockOnClose} />);
@@ -454,47 +609,27 @@ describe('RightDrawer', () => {
       expect(screen.queryByTestId('right-drawer-sheet-handle')).not.toBeInTheDocument();
     });
 
-    it('toggles between half and full height when the grab bar is tapped', () => {
+    it('has no grab bar on desktop, and a vertical drag on the header does nothing', () => {
       renderOpen();
-      const handle = screen.getByTestId('right-drawer-sheet-handle');
-      expect(handle).toHaveAttribute('aria-expanded', 'false');
-      expect(handle).toHaveAttribute('aria-label', 'Expand panel');
-
-      fireEvent.click(handle);
-      expect(handle).toHaveAttribute('aria-expanded', 'true');
-      expect(handle).toHaveAttribute('aria-label', 'Shrink panel');
-      expect(screen.getByTestId('right-drawer').className).toContain('sheetExpanded');
-
-      fireEvent.click(handle);
-      expect(handle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByTestId('right-drawer-sheet-handle')).not.toBeInTheDocument();
+      const header = screen.getByTestId('right-drawer-title').parentElement as HTMLElement;
+      fireEvent.pointerDown(header, { clientY: 300 });
+      fireEvent.pointerUp(header, { clientY: 420 });
+      fireEvent.pointerDown(header, { clientY: 300 });
+      fireEvent.pointerUp(header, { clientY: 180 });
       expect(mockOnClose).not.toHaveBeenCalled();
+      expect(screen.getByTestId('right-drawer').className).not.toContain('sheetExpanded');
     });
 
-    it('is half height again after the drawer was closed and reopened', () => {
-      const { rerender } = renderOpen();
-      fireEvent.click(screen.getByTestId('right-drawer-sheet-handle'));
-      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
-        'aria-expanded',
-        'true'
-      );
-
-      rerender(<RightDrawer isOpen={false} content={null} onClose={mockOnClose} />);
-      rerender(<RightDrawer isOpen={true} content={sampleAreaContent} onClose={mockOnClose} />);
-      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
-        'aria-expanded',
-        'false'
-      );
-    });
-
-    it('ignores vertical drags on desktop', () => {
-      renderOpen();
-      swipe(300, 420);
-      swipe(300, 180);
-      expect(mockOnClose).not.toHaveBeenCalled();
-      expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
-        'aria-expanded',
-        'false'
-      );
+    it('keeps Tab and Shift+Tab on the close button on desktop (no hidden grab bar in the trap)', () => {
+      render(<RightDrawer isOpen={true} content={null} onClose={mockOnClose} />);
+      const close = screen.getByTestId('right-drawer-close');
+      close.focus();
+      // fireEvent returns false when the trap called preventDefault
+      expect(fireEvent.keyDown(close, { key: 'Tab', shiftKey: true })).toBe(false);
+      expect(close).toHaveFocus();
+      expect(fireEvent.keyDown(close, { key: 'Tab' })).toBe(false);
+      expect(close).toHaveFocus();
     });
 
     describe('on a phone', () => {
@@ -506,6 +641,52 @@ describe('RightDrawer', () => {
           addEventListener: vi.fn(),
           removeEventListener: vi.fn(),
         }));
+      });
+
+      it('toggles between half and full height when the grab bar is tapped', () => {
+        renderOpen();
+        const handle = screen.getByTestId('right-drawer-sheet-handle');
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        expect(handle).toHaveAttribute('aria-label', 'Expand panel');
+
+        fireEvent.click(handle);
+        expect(handle).toHaveAttribute('aria-expanded', 'true');
+        expect(handle).toHaveAttribute('aria-label', 'Shrink panel');
+        expect(screen.getByTestId('right-drawer').className).toContain('sheetExpanded');
+
+        fireEvent.click(handle);
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        expect(mockOnClose).not.toHaveBeenCalled();
+      });
+
+      it('is half height again after the drawer was closed and reopened', () => {
+        const { rerender } = renderOpen();
+        fireEvent.click(screen.getByTestId('right-drawer-sheet-handle'));
+        expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+          'aria-expanded',
+          'true'
+        );
+
+        rerender(<RightDrawer isOpen={false} content={null} onClose={mockOnClose} />);
+        rerender(<RightDrawer isOpen={true} content={sampleAreaContent} onClose={mockOnClose} />);
+        expect(screen.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
+          'aria-expanded',
+          'false'
+        );
+      });
+
+      it('shrinks to half height on collapseSheet() (a map action of the content)', () => {
+        renderOpen();
+        const handle = screen.getByTestId('right-drawer-sheet-handle');
+        fireEvent.click(handle);
+        expect(handle).toHaveAttribute('aria-expanded', 'true');
+
+        act(() => {
+          useUIStore.getState().collapseSheet();
+        });
+        expect(handle).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByTestId('right-drawer').className).not.toContain('sheetExpanded');
+        expect(mockOnClose).not.toHaveBeenCalled();
       });
 
       it('expands on a swipe up, shrinks on a swipe down, and closes on the next one', () => {

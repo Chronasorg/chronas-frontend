@@ -248,6 +248,205 @@
 }
 
 /* ============================================================================
+ * Ruler story (issue #17): story header, the views "Story" and "Article"
+ * ============================================================================ */
+
+.story {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Carries the inertness of the story behind a picture overlay (RulerStory); the
+ * scroll area of the story on short phone screens (see below) */
+.storyBody {
+  display: contents;
+}
+
+.viewList {
+  flex-shrink: 0;
+  display: flex;
+  gap: 22px;
+  padding: 0 20px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  background-color: #ffffff;
+}
+
+.viewTab {
+  display: inline-flex;
+  align-items: center;
+  padding: 12px 0 10px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: rgb(106, 106, 106);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.viewTab:hover {
+  color: rgb(33, 33, 33);
+}
+
+.viewTabActive {
+  color: rgb(33, 33, 33);
+  /* The ruler's colour where it reaches 3:1 on this surface, else the ink (RulerStory) */
+  border-bottom-color: rgb(var(--story-accent, 33 33 33));
+}
+
+.viewTab:focus-visible {
+  outline: 2px solid rgb(63, 81, 181);
+  outline-offset: 2px;
+}
+
+.storyView,
+.articleView {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.storyView {
+  overflow-y: auto;
+}
+
+.articleView {
+  overflow: hidden;
+}
+
+/* The class sets display, so the hidden attribute needs its own rule */
+.storyView[hidden],
+.articleView[hidden] {
+  display: none;
+}
+
+/*
+ * Short phone screens (a phone held sideways, e.g. 667x375): the half-open
+ * sheet (62% of the screen) has no room for the story header and the views'
+ * tabs below the drawer title and the province tabs, and the containers clip.
+ * There the header, the views' tabs and the view scroll together in
+ * .storyBody instead of the view alone. The Article view keeps the height of
+ * that scroll area (100cqh), so the article fills it once the header is
+ * scrolled away. The overlay host is outside .storyBody, so the gallery and
+ * the picture view still cover the story wherever it is scrolled. The width
+ * is the one of useIsMobile; from a height of 540px the half-open sheet shows
+ * the whole header, the tabs and the start of the story (story-phone.spec.ts
+ * checks 360x540 and 667x375).
+ */
+@media (max-width: 767px) and (max-height: 539px) {
+  .storyBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    container-type: size;
+  }
+
+  .storyView {
+    flex: none;
+    overflow: visible;
+  }
+
+  .articleView {
+    flex: none;
+    height: 100cqh;
+  }
+}
+
+/* "At this time" and the pictures; hidden outside the ruler's lifetime (RulerStory) */
+.storySections {
+  display: contents;
+}
+
+.storySections[hidden] {
+  display: none;
+}
+
+.storyMessage {
+  padding: 18px 20px;
+  color: rgb(106, 106, 106);
+  font-size: 14px;
+}
+
+.storyMessage p {
+  margin: 0;
+}
+
+.provinceDetails {
+  flex-shrink: 0;
+  padding: 4px 16px 8px;
+}
+
+.provinceDetails .populationRow {
+  margin-top: 0;
+  border-top: none;
+}
+
+:global([data-theme='dark']) .viewList {
+  background-color: #1e1e1e;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+:global([data-theme='dark']) .viewTab,
+:global([data-theme='dark']) .storyMessage {
+  color: #aaaaaa;
+}
+
+:global([data-theme='dark']) .viewTab:hover,
+:global([data-theme='dark']) .viewTabActive {
+  color: #f2f2f2;
+}
+
+:global([data-theme='dark']) .viewTabActive {
+  border-bottom-color: rgb(var(--story-accent-dark, 242 242 242));
+}
+
+/* rgb(63, 81, 181) reaches only about 2.4:1 on the dark surfaces */
+:global([data-theme='dark']) .viewTab:focus-visible {
+  outline-color: #f2f2f2;
+}
+
+:global([data-theme='luther']) .viewList {
+  background-color: #022a47;
+  border-bottom-color: rgba(255, 243, 211, 0.2);
+}
+
+/* The Story view keeps the navy of the view tabs: its pale ink and the ruler's
+   accent (--story-accent-luther, RulerStory) are measured against #022a47,
+   not the drawer's light surface. */
+:global([data-theme='luther']) .storyView {
+  background-color: #022a47;
+}
+
+:global([data-theme='luther']) .viewTab,
+:global([data-theme='luther']) .storyMessage {
+  color: rgba(255, 243, 211, 0.7);
+}
+
+:global([data-theme='luther']) .viewTab:hover,
+:global([data-theme='luther']) .viewTabActive {
+  color: #fff3d3;
+}
+
+:global([data-theme='luther']) .viewTabActive {
+  border-bottom-color: rgb(var(--story-accent-luther, 255 243 211));
+}
+
+:global([data-theme='luther']) .viewTab:focus-visible {
+  outline-color: #fff3d3;
+}
+
+/* ============================================================================
  * Theme Variations
  * ============================================================================ */
 

@@ -1,0 +1,114 @@
+/**
+ * AtThisTime (issue #17), as in docs/mockups/empire-story.html: the app font,
+ * a serif only for the year digits. The year and the hovered name are drawn in
+ * the entity's colour where it reaches 3:1 on the theme's surface, else in the
+ * theme's ink (`--story-accent*`, set by RulerStory on the story).
+ */
+
+.section {
+  --now-accent: rgb(var(--story-accent, 33 33 33));
+  --now-ink: rgb(33, 33, 33);
+  --now-ink-2: rgb(106, 106, 106);
+  --now-line: #f1f1f1;
+
+  padding: 18px 20px 4px;
+  color: var(--now-ink);
+  font-size: 14px;
+}
+
+.heading {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  padding: 7px 0;
+  border: none;
+  border-bottom: 1px solid var(--now-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.rowButton {
+  cursor: pointer;
+}
+
+.rowButton:hover .name {
+  color: var(--now-accent);
+}
+
+.rowButton:focus-visible,
+.more:focus-visible {
+  /* The accent reaches 3:1 on the theme's surface (RulerStory), so the ring does too */
+  outline: 2px solid var(--now-accent);
+  outline-offset: 2px;
+}
+
+.year {
+  flex: none;
+  width: 44px;
+  color: var(--now-accent);
+  font: 500 14px var(--story-digits);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.role {
+  flex: none;
+  color: var(--now-ink-2);
+  font-size: 12px;
+}
+
+.more {
+  margin-top: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--now-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  margin: 0;
+  padding: 6px 0;
+  color: var(--now-ink-2);
+}
+
+:global([data-theme='dark']) .section {
+  --now-accent: rgb(var(--story-accent-dark, 242 242 242));
+  --now-ink: #f2f2f2;
+  --now-ink-2: #aaaaaa;
+  --now-line: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='luther']) .section {
+  --now-accent: rgb(var(--story-accent-luther, 255 243 211));
+  --now-ink: #fff3d3;
+  --now-ink-2: rgba(255, 243, 211, 0.7);
+  --now-line: rgba(255, 243, 211, 0.12);
+}

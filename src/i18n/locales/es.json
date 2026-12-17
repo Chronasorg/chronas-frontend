@@ -311,6 +311,7 @@
     "refreshPage": "Actualizar la página"
   },
   "banner": {
+    "story": "<badge>Nuevo</badge> Historias de imperios: <try>pruébalo</try>",
     "message": "<optional>¡Te damos la bienvenida a Chronas! </optional>¿Encontraste un error<optional> o tienes una idea</optional>?",
     "link": "Cuéntanoslo en GitHub",
     "dismiss": "Cerrar el aviso"
@@ -346,5 +347,69 @@
     "emailDeveloper": "Enviar un correo a {{name}}",
     "translations": "Traducciones de <profile>Ilya Vorontsov</profile> (ruso), Michel Gansmann (francés), Yáser I. Mejías (español), Dietmar Aumann (alemán) y Peiqi Shen (chino)",
     "emailHint": "Escríbenos directamente por correo: pasa el cursor sobre el icono de correo junto a cada desarrollador para ver su dirección."
+  },
+  "story": {
+    "chartLabel": "Año en la historia de {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "de <year>{{first}}</year> a <year>{{last}}</year>",
+    "oneProvince": "1 provincia",
+    "provinceCount": "{{number}} provincias",
+    "noTerritory": "sin territorio",
+    "loading": "Cargando la historia…",
+    "unavailable": "No se pudo cargar la historia.",
+    "nothingLinked": "Todavía no hay nada vinculado a {{name}}.",
+    "phase": {
+      "before": "Antes de su época",
+      "after": "Tras su caída",
+      "beforeLine": "{{name}}: su historia empieza en {{year}}.",
+      "afterLine": "{{name}}: su historia termina en {{year}}.",
+      "beforeRecord": "Antes de los años registrados",
+      "afterRecord": "Tras los años registrados",
+      "beforeRecordLine": "{{name}}: sus datos empiezan en {{year}}.",
+      "afterRecordLine": "{{name}}: sus datos terminan en {{year}}."
+    },
+    "now": {
+      "title": "En esta época",
+      "empty": "No hay nada vinculado a estos años.",
+      "showMore": "Mostrar {{number}} más",
+      "showFewer": "Mostrar menos",
+      "roles": {
+        "religious": "religión",
+        "scholars": "erudición",
+        "artists": "arte",
+        "military": "militar",
+        "explorers": "exploración"
+      }
+    },
+    "views": {
+      "label": "Vistas de {{name}}",
+      "story": "Historia",
+      "article": "Artículo"
+    },
+    "pictures": {
+      "title": "Imágenes de esta época",
+      "all": "Todas ({{number}})",
+      "empty": "No hay imágenes que mostrar.",
+      "gallery": "Imágenes",
+      "back": "Volver",
+      "filter": "Tipo de imagen",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Mostrar más (quedan {{number}})",
+      "video": "Vídeo",
+      "close": "Cerrar la imagen",
+      "showOnMap": "Mostrar en el mapa",
+      "article": "Artículo",
+      "youtube": "Ver en YouTube",
+      "kinds": {
+        "all": "Todas",
+        "people": "Personas",
+        "battles": "Batallas",
+        "artefacts": "Artefactos",
+        "cities": "Ciudades",
+        "sources": "Fuentes",
+        "videos": "Vídeos",
+        "misc": "Otras"
+      }
+    }
   }
 }

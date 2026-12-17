@@ -311,6 +311,7 @@
     "refreshPage": "Làm mới trang"
   },
   "banner": {
+    "story": "<badge>Mới</badge> Câu chuyện các đế chế: <try>dùng thử</try>",
     "message": "<optional>Chào mừng bạn đến với Chronas! </optional>Phát hiện lỗi<optional> hoặc có ý tưởng</optional>?",
     "link": "Hãy cho chúng tôi biết trên GitHub",
     "dismiss": "Đóng thông báo"
@@ -346,5 +347,69 @@
     "emailDeveloper": "Gửi email cho {{name}}",
     "translations": "Bản dịch của <profile>Ilya Vorontsov</profile> (tiếng Nga), Michel Gansmann (tiếng Pháp), Yáser I. Mejías (tiếng Tây Ban Nha), Dietmar Aumann (tiếng Đức) và Peiqi Shen (tiếng Trung)",
     "emailHint": "Hãy gửi email trực tiếp cho chúng tôi — di chuột qua biểu tượng email bên cạnh mỗi nhà phát triển để xem địa chỉ email."
+  },
+  "story": {
+    "chartLabel": "Năm trong lịch sử của {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> đến <year>{{last}}</year>",
+    "oneProvince": "1 tỉnh",
+    "provinceCount": "{{number}} tỉnh",
+    "noTerritory": "không có lãnh thổ",
+    "loading": "Đang tải câu chuyện…",
+    "unavailable": "Không thể tải câu chuyện.",
+    "nothingLinked": "Chưa có gì liên kết với {{name}}.",
+    "phase": {
+      "before": "Trước thời kỳ của nó",
+      "after": "Sau khi sụp đổ",
+      "beforeLine": "{{name}} chưa ra đời: lịch sử bắt đầu năm {{year}}.",
+      "afterLine": "{{name}} đã sụp đổ: lịch sử kết thúc năm {{year}}.",
+      "beforeRecord": "Trước những năm được ghi nhận",
+      "afterRecord": "Sau những năm được ghi nhận",
+      "beforeRecordLine": "{{name}}: trước những năm được ghi nhận; dữ liệu bắt đầu năm {{year}}.",
+      "afterRecordLine": "{{name}}: sau những năm được ghi nhận; dữ liệu kết thúc năm {{year}}."
+    },
+    "now": {
+      "title": "Vào thời này",
+      "empty": "Không có gì liên kết với những năm này.",
+      "showMore": "Hiện thêm {{number}}",
+      "showFewer": "Ẩn bớt",
+      "roles": {
+        "religious": "tôn giáo",
+        "scholars": "học thuật",
+        "artists": "nghệ thuật",
+        "military": "quân sự",
+        "explorers": "thám hiểm"
+      }
+    },
+    "views": {
+      "label": "Các chế độ xem của {{name}}",
+      "story": "Câu chuyện",
+      "article": "Bài viết"
+    },
+    "pictures": {
+      "title": "Hình ảnh thời kỳ này",
+      "all": "Tất cả ({{number}})",
+      "empty": "Không có hình ảnh để hiển thị.",
+      "gallery": "Hình ảnh",
+      "back": "Quay lại",
+      "filter": "Loại hình ảnh",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Hiện thêm (còn {{number}})",
+      "video": "Video",
+      "close": "Đóng hình ảnh",
+      "showOnMap": "Hiện trên bản đồ",
+      "article": "Bài viết",
+      "youtube": "Xem trên YouTube",
+      "kinds": {
+        "all": "Tất cả",
+        "people": "Nhân vật",
+        "battles": "Trận đánh",
+        "artefacts": "Hiện vật",
+        "cities": "Thành phố",
+        "sources": "Nguồn",
+        "videos": "Video",
+        "misc": "Khác"
+      }
+    }
   }
 }

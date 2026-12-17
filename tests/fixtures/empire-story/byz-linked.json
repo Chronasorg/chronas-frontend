@@ -1,0 +1,211 @@
+{
+  "map": [
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Battle of Story Alpha",
+        "w": "Battle_of_Story_Alpha",
+        "y": 1025,
+        "t": "b",
+        "ct": "marker",
+        "img": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Story_battle_alpha.jpg"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [26.0, 41.5]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Siege of Story Beta",
+        "w": "Siege_of_Story_Beta",
+        "y": 1020,
+        "t": "si",
+        "ct": "marker"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [24.0, 40.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story War Gamma",
+        "y": 1015,
+        "end": 1030,
+        "t": "ew",
+        "ct": "metadata",
+        "id": "e_Story_War_Gamma"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Battle of Story Delta",
+        "w": "Battle_of_Story_Delta",
+        "y": 1034,
+        "t": "wb",
+        "ct": "marker",
+        "origin": "wikidata",
+        "wd": "Q90000001"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.0, 41.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story Emperor",
+        "w": "Story_Emperor",
+        "y": 976,
+        "end": 1040,
+        "t": "p",
+        "ct": "marker"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.95, 41.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story Scholar",
+        "w": "Story_Scholar",
+        "y": 985,
+        "t": "s",
+        "ct": "marker"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [23.7, 38.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story General",
+        "w": "Story_General",
+        "y": 990,
+        "end": 1050,
+        "t": "wp",
+        "ct": "marker",
+        "origin": "wikidata",
+        "wd": "Q90000002",
+        "ln": {
+          "en": "Story General",
+          "de": "Story-Feldherr"
+        }
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [27.0, 40.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story Artist",
+        "w": "Story_Artist",
+        "y": 995,
+        "t": "a",
+        "ct": "marker"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [22.9, 40.6]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story Founder",
+        "w": "Story_Founder",
+        "y": 330,
+        "t": "p",
+        "ct": "marker"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.95, 41.0]
+      }
+    }
+  ],
+  "media": [
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Portrait of Story Emperor",
+        "id": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Story_emperor.jpg",
+        "w": "Story_Emperor",
+        "y": 1020,
+        "t": "people",
+        "ct": "metadata"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.95, 41.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Portrait of Story Scholar",
+        "id": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Story_scholar.jpg",
+        "w": "Story_Scholar",
+        "y": 1010,
+        "t": "people",
+        "ct": "metadata"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Portrait of Story Founder",
+        "id": "https://upload.wikimedia.org/wikipedia/commons/b/b3/Story_founder.jpg",
+        "w": "Story_Founder",
+        "y": 350,
+        "t": "people",
+        "ct": "metadata"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story Battle Painting",
+        "id": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Story_battle_painting.jpg",
+        "y": 1030,
+        "t": "battles",
+        "ct": "metadata"
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story City View",
+        "id": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Story_city.jpg",
+        "y": 1000,
+        "t": "cities",
+        "ct": "metadata"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.95, 41.0]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "n": "Story Crown",
+        "id": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Story_crown.jpg",
+        "y": 1040,
+        "t": "artefacts",
+        "ct": "metadata"
+      }
+    }
+  ]
+}

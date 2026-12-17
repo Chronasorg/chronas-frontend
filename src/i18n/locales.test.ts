@@ -105,10 +105,12 @@ describe('language files', () => {
 
     expect(tagged.sort()).toEqual([
       'banner.message',
+      'banner.story',
       'info.translations',
       'info.welcomeContact',
       'info.welcomeIntro',
       'info.welcomeTutorial',
+      'story.lifetime',
     ]);
   });
 });

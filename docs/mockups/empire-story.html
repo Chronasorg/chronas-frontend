@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: empire story (issue #17), lean version</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --empire: rgb(146, 19, 66);
+    --on-empire: #fff;
+    --ink: #212121;
+    --ink-2: #757575;
+    --line: #e6e6e6;
+    --tl: 0px;
+    --digits: 'Fraunces', Georgia, serif;
+    --sans: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font: 14px/1.4 var(--sans); color: var(--ink); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  #app { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .drawer { position: absolute; top: 0; right: 0; bottom: var(--tl); width: 36%; min-width: 400px; max-width: 520px; background: #fff; display: flex; flex-direction: column; box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22); }
+
+  .tag { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font: 600 10px/1 var(--sans); background: #ffd84d; color: #3a2c00; flex: none; }
+  body.nolabels .tag { display: none; }
+
+  .head { background: var(--empire); color: var(--on-empire); padding: 14px 20px 12px; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .who img { width: 26px; height: 26px; border-radius: 4px; background: #fff; }
+  .who h1 { font: 600 17px/1.2 var(--sans); margin: 0; }
+  .who span { font-size: 13px; opacity: 0.75; }
+  .who .sp { flex: 1; }
+  .icon { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; position: relative; opacity: 0.85; }
+  .icon:hover { background: rgba(255, 255, 255, 0.16); opacity: 1; }
+  .icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .icon .tag { position: absolute; top: -3px; right: -3px; }
+
+  .chartbox { position: relative; margin: 12px -20px 0; }
+  .chartbox > .tag { position: absolute; left: 20px; top: 2px; }
+  .chart { display: block; width: 100%; height: 84px; cursor: ew-resize; touch-action: none; outline: none; }
+  .chart:focus-visible { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8); }
+  .chart .area { fill: rgba(255, 255, 255, 0.16); }
+  .chart .line { fill: none; stroke: rgba(255, 255, 255, 0.92); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .chart .cur { stroke: #fff; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .knob { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--empire); pointer-events: none; }
+  .ends { display: flex; justify-content: space-between; padding: 2px 20px 0; font-size: 11px; opacity: 0.65; }
+
+  .cap { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
+  .cap b { font: 500 24px/1 var(--digits); font-variant-numeric: lining-nums tabular-nums; }
+  .cap span { font-size: 13px; opacity: 0.85; }
+  .play { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 500 13px var(--sans); padding: 6px 12px 6px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.5); }
+  .play:hover { background: rgba(255, 255, 255, 0.14); }
+  .play svg { width: 11px; height: 11px; fill: currentColor; }
+
+  .views { display: flex; gap: 22px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .view { padding: 12px 0 10px; font-weight: 500; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 6px; }
+  .view.on { color: var(--ink); border-color: var(--empire); }
+
+  .body { flex: 1; min-height: 0; overflow-y: auto; }
+  .body iframe { width: 100%; height: 100%; border: 0; display: block; }
+  section { padding: 18px 20px 4px; }
+  h2 { font: 600 13px var(--sans); margin: 0 0 6px; display: flex; align-items: center; gap: 6px; }
+  h2 .all { margin-left: auto; font-weight: 500; color: var(--empire); }
+  .all:hover, .morerows:hover { text-decoration: underline; }
+
+  .row { display: flex; gap: 12px; align-items: baseline; width: 100%; text-align: left; padding: 7px 0; border-bottom: 1px solid #f1f1f1; }
+  .row:hover .t { color: var(--empire); }
+  .row .y { width: 40px; flex: none; font: 500 14px var(--digits); color: var(--empire); font-variant-numeric: lining-nums tabular-nums; }
+  .row .t { flex: 1; }
+  .row .k { font-size: 12px; color: var(--ink-2); }
+  .morerows { margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--empire); }
+  .empty { color: var(--ink-2); padding: 6px 0; }
+
+  .strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 20px 16px; margin: 0 -20px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .pic { flex: none; width: 104px; text-align: left; scroll-snap-align: start; }
+  .pic .ph { width: 104px; height: 104px; border-radius: 8px; background: #efefef center 22% / cover; transition: transform 0.15s; }
+  .pic:hover .ph { transform: scale(1.03); }
+  .pic b { display: block; margin-top: 6px; font: 500 12px/1.3 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pic em { font: 500 12px var(--digits); font-style: normal; color: var(--ink-2); }
+
+  .over { position: absolute; inset: 0; background: #fff; display: none; flex-direction: column; z-index: 4; }
+  .over.open { display: flex; }
+  .over header { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .over header button { color: var(--empire); font-weight: 500; }
+  .chips { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 20px 4px; font-size: 13px; }
+  .chip { color: var(--ink-2); padding-bottom: 3px; border-bottom: 2px solid transparent; }
+  .chip.on { color: var(--ink); font-weight: 500; border-color: var(--empire); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; padding: 12px 20px 20px; overflow-y: auto; }
+  .grid .pic, .grid .pic .ph { width: 100%; }
+  .grid .pic .ph { height: auto; aspect-ratio: 1; }
+  .grid .moreg { grid-column: 1 / -1; padding: 10px; color: var(--empire); font-weight: 500; }
+
+  .box { position: absolute; inset: 0; background: rgba(20, 20, 20, 0.95); color: #fff; display: none; flex-direction: column; padding: 16px 20px 20px; z-index: 5; }
+  .box.open { display: flex; }
+  .box img { flex: 1; min-height: 0; object-fit: contain; }
+  .box h3 { font: 600 16px/1.3 var(--sans); margin: 14px 0 2px; }
+  .box p { margin: 0 0 14px; opacity: 0.7; font-size: 13px; }
+  .box .acts { display: flex; gap: 8px; }
+  .box .acts > * { border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; border-radius: 999px; padding: 7px 14px; font: 500 13px var(--sans); text-decoration: none; }
+  .box .acts .pri { background: #fff; color: var(--ink); border-color: #fff; }
+  .box .x { align-self: flex-end; font-size: 24px; line-height: 1; margin-bottom: 8px; }
+
+  #pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .pin { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: auto; background: #efefef center 22% / cover; box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(0, 0, 0, 0.45); transition: transform 0.15s; }
+  .pin:hover { transform: scale(1.3); z-index: 2; }
+  .pin span { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); white-space: nowrap; background: rgba(20, 20, 20, 0.88); color: #fff; font-size: 11px; padding: 3px 7px; border-radius: 4px; opacity: 0; pointer-events: none; }
+  .pin:hover span { opacity: 1; }
+  body.nopins #pins { display: none; }
+
+  .mock { position: absolute; left: 72px; bottom: calc(var(--tl) + 14px); display: flex; align-items: center; gap: 14px; background: rgba(255, 255, 255, 0.95); border-radius: 999px; padding: 7px 14px; font-size: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+  .mock label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .mock .tag { display: inline-grid !important; }
+  .toast { position: absolute; left: 50%; bottom: calc(var(--tl) + 16px); transform: translateX(-50%); background: #212121; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<iframe id="app" src="/#/?year=1025&pos=38,43,4.4" title="Chronas"></iframe>
+<div id="pins"></div>
+
+<div class="mock">
+  <b>Mockup #17</b>
+  <label><input type="checkbox" id="lab" checked> Letters</label>
+  <label><input type="checkbox" id="pinsOn" checked> Pictures on the map <span class="tag">E</span></label>
+</div>
+
+<aside class="drawer">
+  <div class="head">
+    <div class="who">
+      <img id="flag" alt="">
+      <h1 id="name"></h1><span id="life"></span>
+      <i class="sp"></i>
+      <button class="icon" id="share" aria-label="Copy link to this story" title="Copy link to this story"><svg viewBox="0 0 20 20"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg><span class="tag">F</span></button>
+      <button class="icon" aria-label="Close" title="Close"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
+    <div class="chartbox">
+      <span class="tag">A</span>
+      <svg class="chart" id="chart" viewBox="0 0 600 84" preserveAspectRatio="none" tabindex="0" role="slider" aria-label="Year in the empire's history"></svg>
+      <i class="knob" id="knob"></i>
+      <div class="ends"><span id="e0"></span><span id="e1"></span></div>
+    </div>
+    <div class="cap">
+      <b id="yr"></b><span id="prov"></span>
+      <button class="play" id="play"><svg viewBox="0 0 16 16" id="playIco"><path d="M3 1.5v13l11-6.5z"/></svg><span id="playTxt">Play its history</span><span class="tag">B</span></button>
+    </div>
+  </div>
+
+  <div class="views">
+    <button class="view on" data-v="story">Story</button>
+    <button class="view" data-v="article">Article <span class="tag">G</span></button>
+  </div>
+
+  <div class="body" id="story">
+    <section>
+      <h2>At this time <span class="tag">C</span></h2>
+      <div id="rows"></div>
+      <button class="morerows" id="moreRows"></button>
+    </section>
+    <section>
+      <h2>Pictures of this time <span class="tag">D</span><button class="all" id="all"></button></h2>
+      <div class="strip" id="strip"></div>
+    </section>
+  </div>
+  <div class="body" id="article" hidden></div>
+
+  <div class="over" id="over">
+    <header><button id="back">‹ Back</button><span>Pictures</span></header>
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="box" id="box">
+    <button class="x" id="boxX" aria-label="Close">×</button>
+    <img id="boxImg" alt="">
+    <h3 id="boxT"></h3>
+    <p id="boxS"></p>
+    <div class="acts" id="boxA"></div>
+  </div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script src="./empire-story-data.js"></script>
+<script>
+const E = window.EMPIRE, $ = (id) => document.getElementById(id);
+const frame = $('app');
+const inf = E.influence, Y0 = inf[0][0], Y1 = inf[inf.length - 1][0];
+const PEOPLE = { p: '', r: 'cleric', s: 'scholar', a: 'artist', m: 'general' };
+const KINDS = [['all', 'All'], ['people', 'People'], ['battles', 'Battles'], ['artefacts', 'Artefacts'], ['cities', 'Cities'], ['v', 'Videos'], ['misc', 'Other']];
+let year = 1025, rowsMax = 4, kind = 'all', shown = 12, timer = null, map = null;
+
+function thumb(url, w) {
+  // Wikimedia serves only its standard thumbnail widths (120, 250, 330, 500, 960, ...);
+  // the ready-made thumbnails in the data (400px, 800px, 1024px) no longer load.
+  const m = url && url.match(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?(\w\/\w\w)\/([^/]+)(?:\/\d+px-[^/]+)?$/);
+  if (!m) return url;
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${m[1]}/${m[2]}/${w}px-${m[2]}${/\.svg$/i.test(m[2]) ? '.png' : ''}`;
+}
+const imgOf = (m, w) => (m.yt ? `https://i.ytimg.com/vi/${m.yt}/mqdefault.jpg` : thumb(m.img, w));
+const kindOf = (m) => (m.t === 'battle' ? 'battles' : m.t);
+const provincesAt = (y) => { let v = 0; for (const p of inf) { if (p[0] <= y) v = p[1]; else break; } return v; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const near = (list) => list.slice().sort((a, b) => Math.abs((a.y ?? 1e5) - year) - Math.abs((b.y ?? 1e5) - year));
+
+$('flag').src = thumb(E.flag, 120);
+$('name').textContent = E.name;
+$('life').textContent = `${Y0} to ${Y1}`;
+$('e0').textContent = Y0; $('e1').textContent = Y1;
+
+const H = 84, X = (y) => ((y - Y0) / (Y1 - Y0)) * 600, MAXP = Math.max(...inf.map((p) => p[1]));
+const Yv = (v) => H - 2 - (v / MAXP) * (H - 14);
+function drawChart() {
+  const svg = $('chart'), ns = 'http://www.w3.org/2000/svg';
+  const mk = (n, a) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  let d = '';
+  inf.forEach((p, i) => { d += `${i ? ` L${X(p[0]).toFixed(1)} ${Yv(inf[i - 1][1]).toFixed(1)} L` : 'M'}${X(p[0]).toFixed(1)} ${Yv(p[1]).toFixed(1)}`; });
+  mk('path', { class: 'area', d: `${d} L600 ${H} L0 ${H} Z` });
+  mk('path', { class: 'line', d });
+  mk('line', { class: 'cur', id: 'cur', y1: 0, y2: H });
+  const pick = (ev) => { const r = svg.getBoundingClientRect(); setYear(Math.round(Y0 + Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * (Y1 - Y0))); };
+  svg.addEventListener('pointerdown', (ev) => { stop(); svg.setPointerCapture(ev.pointerId); pick(ev); svg.onpointermove = pick; });
+  svg.addEventListener('pointerup', () => { svg.onpointermove = null; });
+  svg.addEventListener('keydown', (ev) => { const s = ev.shiftKey ? 50 : 5; if (ev.key === 'ArrowRight') { stop(); setYear(year + s); } if (ev.key === 'ArrowLeft') { stop(); setYear(year - s); } });
+}
+
+let pushT = null;
+function pushYearToApp() {
+  clearTimeout(pushT);
+  pushT = setTimeout(() => {
+    const w = frame.contentWindow, h = w.location.hash;
+    const next = /[?&]year=/.test(h) ? h.replace(/([?&]year=)-?\d+/, '$1' + year) : h + (h.includes('?') ? '&' : '?') + 'year=' + year;
+    if (next === h) return;
+    w.history.replaceState(null, '', next);
+    w.dispatchEvent(new w.HashChangeEvent('hashchange'));
+  }, 180);
+}
+
+function setYear(y) {
+  year = Math.min(Y1, Math.max(Y0, y));
+  const p = provincesAt(year);
+  $('yr').textContent = year;
+  $('prov').textContent = p ? `${p} provinces` : 'no territory';
+  $('chart').setAttribute('aria-valuenow', year);
+  $('cur').setAttribute('x1', X(year)); $('cur').setAttribute('x2', X(year));
+  $('knob').style.left = (X(year) / 6) + '%'; $('knob').style.top = Yv(p) + 'px';
+  renderRows(); renderStrip(); renderPins(); pushYearToApp();
+}
+
+function renderRows() {
+  const box = $('rows'); box.textContent = '';
+  const events = near(E.map.filter((m) => ['b', 'si', 'ew', 'ei'].includes(m.t) && Math.abs(m.y - year) <= 15));
+  const people = E.map.filter((m) => m.t in PEOPLE && year - m.y >= 18 && year - m.y <= 55).sort((a, b) => Math.abs(year - a.y - 35) - Math.abs(year - b.y - 35));
+  const half = rowsMax / 2, list = events.slice(0, half).concat(people.slice(0, rowsMax - Math.min(half, events.length)));
+  if (!list.length) box.appendChild(el('div', 'empty', 'Nothing is linked to these years.'));
+  list.forEach((m) => {
+    const r = el('button', 'row'); r.append(el('span', 'y', m.y), el('span', 't', m.n));
+    if (PEOPLE[m.t] !== undefined && PEOPLE[m.t]) r.appendChild(el('span', 'k', PEOPLE[m.t]));
+    r.onclick = () => { stop(); if (!(m.t in PEOPLE)) setYear(m.y); fly(m.c); };
+    box.appendChild(r);
+  });
+  const rest = events.length + people.length - list.length;
+  $('moreRows').style.display = rest > 0 || rowsMax > 4 ? '' : 'none';
+  $('moreRows').textContent = rowsMax > 4 ? 'Show fewer' : `Show ${Math.min(rest, 8)} more`;
+}
+$('moreRows').onclick = () => { rowsMax = rowsMax > 4 ? 4 : 12; renderRows(); };
+
+function picture(m, w) {
+  const b = el('button', 'pic'), ph = el('div', 'ph');
+  const pre = new Image(); pre.referrerPolicy = 'no-referrer';
+  pre.onload = () => { ph.style.backgroundImage = `url("${pre.src}")`; }; pre.onerror = () => b.remove(); pre.src = imgOf(m, w);
+  b.append(ph, el('b', '', m.n), el('em', '', m.y ?? '')); b.title = m.n; b.onclick = () => openBox(m);
+  return b;
+}
+function renderStrip() {
+  const box = $('strip'); box.textContent = '';
+  near(E.media.filter((m) => m.img || m.yt)).slice(0, 10).forEach((m) => box.appendChild(picture(m, 250)));
+  box.scrollLeft = 0;
+  $('all').textContent = `All ${E.media.length}`;
+}
+function renderGallery() {
+  const chips = $('chips'); chips.textContent = '';
+  KINDS.forEach(([k, label]) => {
+    const n = k === 'all' ? E.media.length : E.media.filter((m) => kindOf(m) === k).length; if (!n) return;
+    const c = el('button', 'chip' + (k === kind ? ' on' : ''), `${label} ${n}`); c.onclick = () => { kind = k; shown = 12; renderGallery(); }; chips.appendChild(c);
+  });
+  const all = near(E.media.filter((m) => kind === 'all' || kindOf(m) === kind)), grid = $('grid'); grid.textContent = '';
+  all.slice(0, shown).forEach((m) => grid.appendChild(picture(m, 250)));
+  if (all.length > shown) { const b = el('button', 'moreg', `Show more (${all.length - shown} left)`); b.onclick = () => { shown += 12; renderGallery(); }; grid.appendChild(b); }
+}
+$('all').onclick = () => { stop(); renderGallery(); $('over').classList.add('open'); };
+$('back').onclick = () => $('over').classList.remove('open');
+
+function openBox(m) {
+  stop();
+  $('boxImg').src = imgOf(m, 960); $('boxT').textContent = m.n; $('boxS').textContent = m.y ?? '';
+  const a = $('boxA'); a.textContent = '';
+  if (m.c) { const b = el('button', 'pri', 'Show on the map'); b.onclick = () => { if (m.y) setYear(m.y); fly(m.c); $('box').classList.remove('open'); $('over').classList.remove('open'); }; a.appendChild(b); }
+  if (m.yt) { const l = el('a', 'pri', 'Watch on YouTube'); l.href = 'https://www.youtube.com/watch?v=' + m.yt; l.target = '_blank'; a.appendChild(l); }
+  if (m.w && !/^https?:/.test(m.w)) { const l = el('a', '', 'Article'); l.href = 'https://en.wikipedia.org/wiki/' + m.w; l.target = '_blank'; a.appendChild(l); }
+  $('box').classList.add('open');
+}
+$('boxX').onclick = () => $('box').classList.remove('open');
+
+document.querySelectorAll('.view').forEach((b) => { b.onclick = () => {
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v === b));
+  const art = b.dataset.v === 'article'; $('story').hidden = art; $('article').hidden = !art;
+  if (art && !$('article').firstChild) { const f = el('iframe'); f.src = 'https://en.wikipedia.org/wiki/' + E.wiki; f.title = E.name; $('article').appendChild(f); }
+}; });
+
+const drawerW = () => document.querySelector('.drawer').getBoundingClientRect().width;
+function fly(c) { if (map && c) map.easeTo({ center: c, zoom: Math.max(map.getZoom(), 5), padding: { right: drawerW() }, duration: 900 }); }
+
+let pinItems = [];
+function renderPins() {
+  const seen = new Set();
+  pinItems = near(E.media.filter((m) => m.c && (m.img || m.yt) && m.y != null && Math.abs(m.y - year) <= 30))
+    .filter((m) => { const k = m.c.map((v) => Math.round(v / 2)).join(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4);
+  const box = $('pins'); box.textContent = '';
+  pinItems.forEach((m) => {
+    const p = el('button', 'pin'); p.style.visibility = 'hidden';
+    const pre = new Image(); pre.referrerPolicy = 'no-referrer';
+    pre.onload = () => { p.style.backgroundImage = `url("${pre.src}")`; p.style.visibility = ''; }; pre.onerror = () => p.remove(); pre.src = imgOf(m, 120);
+    p.appendChild(el('span', '', `${m.y} · ${m.n}`)); p.onclick = () => openBox(m); m._el = p; box.appendChild(p);
+  });
+  placePins();
+}
+function placePins() {
+  if (!map) return;
+  const r = map.getCanvas().getBoundingClientRect(), limit = innerWidth - drawerW() - 24;
+  pinItems.forEach((m) => { const pt = map.project(m.c), x = r.left + pt.x, y = r.top + pt.y; m._el.style.left = x + 'px'; m._el.style.top = y + 'px'; m._el.style.display = x < limit && x > 70 && y > 60 && y < innerHeight - 170 ? '' : 'none'; });
+}
+
+function stop() { clearInterval(timer); timer = null; $('playTxt').textContent = 'Play its history'; $('playIco').innerHTML = '<path d="M3 1.5v13l11-6.5z"/>'; }
+$('play').onclick = () => {
+  if (timer) return stop();
+  if (year >= Y1 - 5) setYear(Y0);
+  $('playTxt').textContent = 'Pause'; $('playIco').innerHTML = '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>';
+  timer = setInterval(() => { if (year >= Y1) return stop(); setYear(year + 12); }, 700);
+};
+$('share').onclick = () => { const t = $('toast'); t.textContent = 'Link to this story copied'; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); };
+$('lab').onchange = (e) => document.body.classList.toggle('nolabels', !e.target.checked);
+$('pinsOn').onchange = (e) => document.body.classList.toggle('nopins', !e.target.checked);
+
+function hookApp() {
+  const w = frame.contentWindow;
+  const tl = w.getComputedStyle(w.document.documentElement).getPropertyValue('--timeline-height').trim();
+  if (tl) document.documentElement.style.setProperty('--tl', tl);
+  if (w.__chronasMap) { map = w.__chronasMap; map.on('move', placePins); placePins(); return; }
+  setTimeout(hookApp, 400);
+}
+frame.addEventListener('load', hookApp);
+
+drawChart(); setYear(year);
+</script>
+</body>
+</html>

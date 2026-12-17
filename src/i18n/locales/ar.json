@@ -311,6 +311,7 @@
     "refreshPage": "تحديث الصفحة"
   },
   "banner": {
+    "story": "<badge>جديد</badge> قصص الإمبراطوريات: <try>جرّبها</try>",
     "message": "<optional>مرحبًا بك في Chronas! </optional>وجدت خطأ<optional> أو لديك فكرة</optional>؟",
     "link": "أخبرنا على GitHub",
     "dismiss": "إغلاق الإشعار"
@@ -346,5 +347,69 @@
     "emailDeveloper": "إرسال بريد إلكتروني إلى {{name}}",
     "translations": "الترجمات: <profile>Ilya Vorontsov</profile> (الروسية)، Michel Gansmann (الفرنسية)، Yáser I. Mejías (الإسبانية)، Dietmar Aumann (الألمانية) و Peiqi Shen (الصينية)",
     "emailHint": "راسلنا مباشرةً بالبريد الإلكتروني — مرّر المؤشر فوق أيقونة البريد بجانب كل مطوّر لإظهار عنوان بريده."
+  },
+  "story": {
+    "chartLabel": "السنة في تاريخ {{name}}",
+    "chartValue": "{{year}}، {{provinces}}",
+    "lifetime": "من <year>{{first}}</year> إلى <year>{{last}}</year>",
+    "oneProvince": "مقاطعة واحدة",
+    "provinceCount": "عدد المقاطعات: {{number}}",
+    "noTerritory": "لا إقليم",
+    "loading": "جارٍ تحميل القصة…",
+    "unavailable": "تعذّر تحميل القصة.",
+    "nothingLinked": "لا يرتبط شيء بـ{{name}} بعد.",
+    "phase": {
+      "before": "قبل زمنها",
+      "after": "بعد سقوطها",
+      "beforeLine": "{{name}}: لم تقم بعد، وتبدأ قصتها عام {{year}}.",
+      "afterLine": "{{name}}: سقطت، وتنتهي قصتها عام {{year}}.",
+      "beforeRecord": "قبل السنوات المسجلة",
+      "afterRecord": "بعد السنوات المسجلة",
+      "beforeRecordLine": "{{name}}: قبل السنوات المسجلة، وتبدأ بياناتها عام {{year}}.",
+      "afterRecordLine": "{{name}}: بعد السنوات المسجلة، وتنتهي بياناتها عام {{year}}."
+    },
+    "now": {
+      "title": "في هذا الوقت",
+      "empty": "لا يرتبط شيء بهذه السنوات.",
+      "showMore": "عرض المزيد ({{number}})",
+      "showFewer": "عرض أقل",
+      "roles": {
+        "religious": "دين",
+        "scholars": "علم",
+        "artists": "فن",
+        "military": "عسكري",
+        "explorers": "استكشاف"
+      }
+    },
+    "views": {
+      "label": "طرق عرض {{name}}",
+      "story": "القصة",
+      "article": "المقالة"
+    },
+    "pictures": {
+      "title": "صور هذا الوقت",
+      "all": "الكل ({{number}})",
+      "empty": "لا توجد صور لعرضها.",
+      "gallery": "الصور",
+      "back": "رجوع",
+      "filter": "نوع الصورة",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "عرض المزيد (المتبقي {{number}})",
+      "video": "فيديو",
+      "close": "إغلاق الصورة",
+      "showOnMap": "عرض على الخريطة",
+      "article": "المقالة",
+      "youtube": "المشاهدة على YouTube",
+      "kinds": {
+        "all": "الكل",
+        "people": "أشخاص",
+        "battles": "معارك",
+        "artefacts": "قطع أثرية",
+        "cities": "مدن",
+        "sources": "مصادر",
+        "videos": "فيديوهات",
+        "misc": "أخرى"
+      }
+    }
   }
 }

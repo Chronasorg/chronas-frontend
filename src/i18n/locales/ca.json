@@ -311,6 +311,7 @@
     "refreshPage": "Actualitzar la pàgina"
   },
   "banner": {
+    "story": "<badge>Nou</badge> Històries d'imperis: <try>proveu-ho</try>",
     "message": "<optional>Us donem la benvinguda a Chronas! </optional>Heu trobat un error<optional> o teniu una idea</optional>?",
     "link": "Feu-nos-ho saber a GitHub",
     "dismiss": "Tancar l'avís"
@@ -346,5 +347,69 @@
     "emailDeveloper": "Enviar un correu a {{name}}",
     "translations": "Traduccions d'<profile>Ilya Vorontsov</profile> (rus), Michel Gansmann (francès), Yáser I. Mejías (castellà), Dietmar Aumann (alemany) i Peiqi Shen (xinès)",
     "emailHint": "Escriviu-nos directament per correu: passeu el cursor per sobre de la icona de correu que hi ha al costat de cada desenvolupador per veure'n l'adreça."
+  },
+  "story": {
+    "chartLabel": "Any en la història de {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "de <year>{{first}}</year> a <year>{{last}}</year>",
+    "oneProvince": "1 província",
+    "provinceCount": "{{number}} províncies",
+    "noTerritory": "sense territori",
+    "loading": "S'està carregant la història…",
+    "unavailable": "No s'ha pogut carregar la història.",
+    "nothingLinked": "Encara no hi ha res vinculat a {{name}}.",
+    "phase": {
+      "before": "Abans del seu temps",
+      "after": "Després de la seva caiguda",
+      "beforeLine": "{{name}}: la seva història comença el {{year}}.",
+      "afterLine": "{{name}}: la seva història acaba el {{year}}.",
+      "beforeRecord": "Abans dels anys registrats",
+      "afterRecord": "Després dels anys registrats",
+      "beforeRecordLine": "{{name}}: les seves dades comencen el {{year}}.",
+      "afterRecordLine": "{{name}}: les seves dades acaben el {{year}}."
+    },
+    "now": {
+      "title": "En aquesta època",
+      "empty": "No hi ha res vinculat a aquests anys.",
+      "showMore": "Mostra'n {{number}} més",
+      "showFewer": "Mostra'n menys",
+      "roles": {
+        "religious": "religió",
+        "scholars": "erudició",
+        "artists": "art",
+        "military": "militar",
+        "explorers": "exploració"
+      }
+    },
+    "views": {
+      "label": "Vistes de {{name}}",
+      "story": "Història",
+      "article": "Article"
+    },
+    "pictures": {
+      "title": "Imatges d’aquesta època",
+      "all": "Totes ({{number}})",
+      "empty": "No hi ha imatges per mostrar.",
+      "gallery": "Imatges",
+      "back": "Enrere",
+      "filter": "Tipus d’imatge",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Mostra’n més (en queden {{number}})",
+      "video": "Vídeo",
+      "close": "Tanca la imatge",
+      "showOnMap": "Mostra al mapa",
+      "article": "Article",
+      "youtube": "Mira-ho a YouTube",
+      "kinds": {
+        "all": "Totes",
+        "people": "Persones",
+        "battles": "Batalles",
+        "artefacts": "Artefactes",
+        "cities": "Ciutats",
+        "sources": "Fonts",
+        "videos": "Vídeos",
+        "misc": "Altres"
+      }
+    }
   }
 }

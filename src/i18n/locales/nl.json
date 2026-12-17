@@ -311,6 +311,7 @@
     "refreshPage": "Pagina vernieuwen"
   },
   "banner": {
+    "story": "<badge>Nieuw</badge> Verhalen van rijken: <try>probeer het</try>",
     "message": "<optional>Welkom bij Chronas! </optional>Een bug gevonden<optional> of een idee</optional>?",
     "link": "Laat het ons weten op GitHub",
     "dismiss": "Melding sluiten"
@@ -346,5 +347,69 @@
     "emailDeveloper": "E-mail sturen aan {{name}}",
     "translations": "Vertalingen door <profile>Ilya Vorontsov</profile> (Russisch), Michel Gansmann (Frans), Yáser I. Mejías (Spaans), Dietmar Aumann (Duits) en Peiqi Shen (Chinees)",
     "emailHint": "Stuur ons rechtstreeks een e-mail: houd de muisaanwijzer op het e-mailpictogram naast een ontwikkelaar om het adres te zien."
+  },
+  "story": {
+    "chartLabel": "Jaar in de geschiedenis van {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> tot <year>{{last}}</year>",
+    "oneProvince": "1 provincie",
+    "provinceCount": "{{number}} provincies",
+    "noTerritory": "geen gebied",
+    "loading": "Het verhaal wordt geladen…",
+    "unavailable": "Het verhaal kon niet worden geladen.",
+    "nothingLinked": "Er is nog niets aan {{name}} gekoppeld.",
+    "phase": {
+      "before": "Vóór zijn tijd",
+      "after": "Na zijn val",
+      "beforeLine": "{{name}}: het verhaal begint in {{year}}.",
+      "afterLine": "{{name}}: het verhaal eindigt in {{year}}.",
+      "beforeRecord": "Vóór de vastgelegde jaren",
+      "afterRecord": "Na de vastgelegde jaren",
+      "beforeRecordLine": "{{name}}: de gegevens beginnen in {{year}}.",
+      "afterRecordLine": "{{name}}: de gegevens eindigen in {{year}}."
+    },
+    "now": {
+      "title": "In deze tijd",
+      "empty": "Er is niets aan deze jaren gekoppeld.",
+      "showMore": "Nog {{number}} tonen",
+      "showFewer": "Minder tonen",
+      "roles": {
+        "religious": "religie",
+        "scholars": "wetenschap",
+        "artists": "kunst",
+        "military": "leger",
+        "explorers": "ontdekking"
+      }
+    },
+    "views": {
+      "label": "Weergaven van {{name}}",
+      "story": "Verhaal",
+      "article": "Artikel"
+    },
+    "pictures": {
+      "title": "Afbeeldingen uit deze tijd",
+      "all": "Alle {{number}}",
+      "empty": "Geen afbeeldingen om te tonen.",
+      "gallery": "Afbeeldingen",
+      "back": "Terug",
+      "filter": "Soort afbeelding",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Meer tonen (nog {{number}})",
+      "video": "Video",
+      "close": "Afbeelding sluiten",
+      "showOnMap": "Op de kaart tonen",
+      "article": "Artikel",
+      "youtube": "Bekijken op YouTube",
+      "kinds": {
+        "all": "Alle",
+        "people": "Personen",
+        "battles": "Veldslagen",
+        "artefacts": "Artefacten",
+        "cities": "Steden",
+        "sources": "Bronnen",
+        "videos": "Video’s",
+        "misc": "Overig"
+      }
+    }
   }
 }

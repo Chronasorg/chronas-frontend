@@ -36,6 +36,10 @@ export default defineConfig({
     // No source maps in production builds: they published the full source
     // (pentest 2026-11). scripts/deploy.ts also deletes old ones from the bucket.
     sourcemap: false,
+    // Fonts stay files in assets/: the 2 KB story digits font (src/styles/storyDigits.css)
+    // is under the 4 KB default and would become a data: URL, which the CSP's
+    // font-src ('self' https://fonts.gstatic.com) blocks.
+    assetsInlineLimit: (filePath) => (/\.woff2?$/.test(filePath) ? false : undefined),
     rolldownOptions: {
       output: {
         manualChunks(id) {

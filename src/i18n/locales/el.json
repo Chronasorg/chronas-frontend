@@ -311,6 +311,7 @@
     "refreshPage": "Ανανέωση σελίδας"
   },
   "banner": {
+    "story": "<badge>Νέο</badge> Ιστορίες αυτοκρατοριών: <try>δοκιμάστε το</try>",
     "message": "<optional>Καλώς ήρθατε στο Chronas! </optional>Βρήκατε σφάλμα<optional> ή έχετε μια ιδέα</optional>;",
     "link": "Ενημερώστε μας στο GitHub",
     "dismiss": "Κλείσιμο ειδοποίησης"
@@ -346,5 +347,69 @@
     "emailDeveloper": "Αποστολή email: {{name}}",
     "translations": "Μεταφράσεις: <profile>Ilya Vorontsov</profile> (ρωσικά), Michel Gansmann (γαλλικά), Yáser I. Mejías (ισπανικά), Dietmar Aumann (γερμανικά) και Peiqi Shen (κινεζικά)",
     "emailHint": "Στείλτε μας απευθείας email: περάστε τον δείκτη πάνω από το εικονίδιο email δίπλα σε κάθε προγραμματιστή για να δείτε τη διεύθυνσή του."
+  },
+  "story": {
+    "chartLabel": "Έτος στην ιστορία: {{name}}",
+    "chartValue": "{{year}}, {{provinces}}",
+    "lifetime": "<year>{{first}}</year> έως <year>{{last}}</year>",
+    "oneProvince": "1 επαρχία",
+    "provinceCount": "{{number}} επαρχίες",
+    "noTerritory": "χωρίς έδαφος",
+    "loading": "Φόρτωση της ιστορίας…",
+    "unavailable": "Δεν ήταν δυνατή η φόρτωση της ιστορίας.",
+    "nothingLinked": "Τίποτα δεν συνδέεται ακόμη με {{name}}.",
+    "phase": {
+      "before": "Πριν από την εποχή του",
+      "after": "Μετά την πτώση του",
+      "beforeLine": "{{name}}: δεν υπάρχει ακόμη· η ιστορία αρχίζει το {{year}}.",
+      "afterLine": "{{name}}: δεν υπάρχει πια· η ιστορία τελειώνει το {{year}}.",
+      "beforeRecord": "Πριν από τα καταγεγραμμένα έτη",
+      "afterRecord": "Μετά τα καταγεγραμμένα έτη",
+      "beforeRecordLine": "{{name}}: πριν από τα καταγεγραμμένα έτη· τα δεδομένα αρχίζουν το {{year}}.",
+      "afterRecordLine": "{{name}}: μετά τα καταγεγραμμένα έτη· τα δεδομένα τελειώνουν το {{year}}."
+    },
+    "now": {
+      "title": "Αυτή την εποχή",
+      "empty": "Τίποτα δεν συνδέεται με αυτά τα χρόνια.",
+      "showMore": "Εμφάνιση {{number}} ακόμη",
+      "showFewer": "Εμφάνιση λιγότερων",
+      "roles": {
+        "religious": "θρησκεία",
+        "scholars": "επιστήμη",
+        "artists": "τέχνη",
+        "military": "στρατός",
+        "explorers": "εξερεύνηση"
+      }
+    },
+    "views": {
+      "label": "Προβολές για {{name}}",
+      "story": "Ιστορία",
+      "article": "Άρθρο"
+    },
+    "pictures": {
+      "title": "Εικόνες αυτής της εποχής",
+      "all": "Όλες ({{number}})",
+      "empty": "Δεν υπάρχουν εικόνες για εμφάνιση.",
+      "gallery": "Εικόνες",
+      "back": "Πίσω",
+      "filter": "Είδος εικόνας",
+      "chip": "{{kind}} {{number}}",
+      "showMore": "Εμφάνιση περισσότερων (απομένουν {{number}})",
+      "video": "Βίντεο",
+      "close": "Κλείσιμο εικόνας",
+      "showOnMap": "Εμφάνιση στον χάρτη",
+      "article": "Άρθρο",
+      "youtube": "Παρακολούθηση στο YouTube",
+      "kinds": {
+        "all": "Όλες",
+        "people": "Πρόσωπα",
+        "battles": "Μάχες",
+        "artefacts": "Αντικείμενα",
+        "cities": "Πόλεις",
+        "sources": "Πηγές",
+        "videos": "Βίντεο",
+        "misc": "Άλλα"
+      }
+    }
   }
 }
