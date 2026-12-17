@@ -9,17 +9,26 @@
  * own; MapView writes the year and reads the area data of each year as it
  * does for autoplay). It is reported once, as `story_play`.
  *
+ * A step lasts PLAY_STEP_MS, or until the area data of its year is there if
+ * that takes longer (at most PLAY_MAX_WAIT_MS): MapView reads a year's area
+ * data 300 ms after the year changes and cancels the read of a year left
+ * before, so without the wait a slow read would leave the map behind the
+ * header. While a play runs, `isStoryPlayActive` is set in the timeline store
+ * and MapView reads no markers per step, only for the year the play ends on.
+ *
  * It stops at the entity's last year (and stays there), on pause, when the
  * year changes otherwise (the timeline, the chart, keys, a link), when the
  * timeline's autoplay starts, when the drawer closes or shows another
- * selection, and when the header is gone (another entity, another tab).
- * Starting a play stops the timeline's autoplay.
+ * selection, when a picture or the gallery opens (`stopStoryPlay()`), and
+ * when the header is gone (another entity, another tab). Starting a play
+ * stops the timeline's autoplay.
  *
- * On start the map shows the entity's provinces of the start year: at once
- * when that year's area data is cached, else with the first area data that
- * arrives during the play. On phones it collapses an expanded sheet and
- * centres the provinces above the half-open one (`mobileFlyOffset`); with
- * `prefers-reduced-motion` the map jumps there.
+ * On start the map shows the entity's provinces: of the start year, at once
+ * when that year's area data is cached, else once it arrives; when the entity
+ * has none there, of the first year of the play whose area data has some.
+ * On phones it collapses an expanded sheet and centres the provinces above
+ * the half-open one (`mobileFlyOffset`); with `prefers-reduced-motion` the
+ * map jumps there.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -31,6 +40,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { mobileFlyOffset, MOBILE_SHEET_SHARE } from '@/utils/mobileFlyOffset';
 import type { Lifetime } from './StoryHeader.utils';
 import {
+  PLAY_MAX_WAIT_MS,
   PLAY_STEP_MS,
   entityBox,
   nextPlayYear,
@@ -77,7 +87,7 @@ function showProvinces(
   entityId: string,
   isMobile: boolean
 ): boolean {
-  const { provincesGeoJSON, flyTo } = useMapStore.getState();
+  const { provincesGeoJSON, flyTo, viewport } = useMapStore.getState();
   if (!provincesGeoJSON) return false;
   const box = entityBox(provincesGeoJSON, areaData, DIMENSION_INDEX[dimension], entityId);
   if (!box) return false;
@@ -92,7 +102,7 @@ function showProvinces(
   const freeHeight = isMobile
     ? height - window.innerHeight * MOBILE_SHEET_SHARE
     : height - timeline;
-  const view = viewOfBox(box, width, freeHeight);
+  const view = viewOfBox(box, width, freeHeight, viewport.minZoom);
   if (!view) return false;
   flyTo({
     ...view,
@@ -139,38 +149,85 @@ export function useStoryPlay({
     const end = (): void => {
       for (const cleanup of cleanups.splice(0)) cleanup();
       if (endRef.current === end) endRef.current = null;
+      useTimelineStore.getState().stopStoryPlay();
       setPlaying(false);
     };
     endRef.current = end;
     setPlaying(true);
 
     if (isMobile) useUIStore.getState().collapseSheet();
-    useTimelineStore.setState({ selectedYear: year });
+    useTimelineStore.setState({ selectedYear: year, isStoryPlayActive: true });
 
-    // The provinces of the start year, or of the first year whose area data arrives
-    const cached = useMapStore.getState().areaDataCache.get(year);
-    if (!cached || !showProvinces(cached, dimension, entityId, isMobile)) {
-      const unsubscribe = useMapStore.subscribe((state, previous) => {
-        if (!state.currentAreaData || state.currentAreaData === previous.currentAreaData) return;
-        unsubscribe();
-        showProvinces(state.currentAreaData, dimension, entityId, isMobile);
+    // The provinces of the play's year once its area data is there; a year
+    // without them tries the next one
+    let tried: AreaData | undefined;
+    const fit = (): boolean => {
+      const areaData = useMapStore.getState().areaDataCache.get(year);
+      if (!areaData || areaData === tried) return false;
+      tried = areaData;
+      return showProvinces(areaData, dimension, entityId, isMobile);
+    };
+    if (!fit()) {
+      const unsubscribe = useMapStore.subscribe(() => {
+        if (fit()) unsubscribe();
       });
       cleanups.push(unsubscribe);
     }
 
-    const timer = setInterval(() => {
+    // A step: PLAY_STEP_MS, then the area data of its year (see above)
+    let stepCleanup: (() => void) | null = null;
+    const next = (): void => {
+      stepCleanup = null;
       year = nextPlayYear(year, step, last);
       useTimelineStore.setState({ selectedYear: year });
       if (year >= last) end();
-    }, PLAY_STEP_MS);
+      else schedule();
+    };
+    /** Goes on once the area data of the year is there or its read failed. */
+    const whenShown = (errorBefore: unknown): void => {
+      const { areaDataCache, error } = useMapStore.getState();
+      if (areaDataCache.has(year) || (error && error !== errorBefore)) {
+        next();
+        return;
+      }
+      const unsubscribe = useMapStore.subscribe((state) => {
+        if (state.areaDataCache.has(year) || (state.error && state.error !== errorBefore)) {
+          stepCleanup?.();
+          next();
+        }
+      });
+      const wait = setTimeout(() => {
+        unsubscribe();
+        next();
+      }, PLAY_MAX_WAIT_MS);
+      stepCleanup = () => {
+        clearTimeout(wait);
+        unsubscribe();
+      };
+    };
+    const schedule = (): void => {
+      // An error from before this step is not about its year
+      const errorBefore = useMapStore.getState().error;
+      const timer = setTimeout(() => {
+        whenShown(errorBefore);
+      }, PLAY_STEP_MS);
+      stepCleanup = () => {
+        clearTimeout(timer);
+      };
+    };
+    schedule();
     cleanups.push(() => {
-      clearInterval(timer);
+      stepCleanup?.();
     });
 
-    // Any other year, or the timeline's autoplay, ends the play
+    // Any other year, the timeline's autoplay or stopStoryPlay() ends the play
     cleanups.push(
       useTimelineStore.subscribe((state, previous) => {
-        if (state.selectedYear !== year || (state.isAutoplayActive && !previous.isAutoplayActive)) {
+        if (
+          state.selectedYear !== year ||
+          (state.isAutoplayActive && !previous.isAutoplayActive) ||
+          !state.isStoryPlayActive
+        ) {
           end();
         }
       })

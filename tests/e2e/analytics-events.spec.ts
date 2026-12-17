@@ -643,6 +643,57 @@ test.describe('Analytics events of the ruler story (issue #17)', () => {
     ]);
   });
 
+  test('story_play once per start, none for Pause or the steps, again for a new start (#116)', async ({
+    page,
+  }) => {
+    await openStory(page);
+    const chart = page.getByTestId('story-chart');
+    const play = page.getByTestId('story-play');
+
+    await play.click();
+    await expect(play).toHaveAccessibleName(/^Pause the history of /);
+    await expect.poll(() => trackedEvents(page, 'story_play')).toHaveLength(1);
+    const [first] = await trackedEvents(page, 'story_play');
+    expect(first?.params).toMatchObject({
+      entity_type: 'ruler',
+      entity_id: 'BYZ',
+      from_year: 1000,
+    });
+    expect(Object.keys(first?.params ?? {}).sort()).toEqual([
+      'entity_id',
+      'entity_type',
+      'from_year',
+      'to_year',
+    ]);
+    const last = Number(first?.params['to_year']);
+    expect(last).toBeGreaterThan(1000);
+
+    // A few steps, then Pause: no event for either
+    await expect(chart).not.toHaveAttribute('aria-valuenow', '1000', { timeout: 10_000 });
+    await play.click();
+    await expect(play).toHaveAccessibleName(/^Play its history: /);
+    const paused = Number(await chart.getAttribute('aria-valuenow'));
+    expect(paused).toBeGreaterThan(1000);
+    await page.waitForTimeout(1_500);
+    expect(await trackedEvents(page, 'story_play')).toHaveLength(1);
+    expect(await trackedEvents(page, 'year_change')).toEqual([]);
+
+    // Play again: a new play from the paused year
+    await play.click();
+    await expect.poll(() => trackedEvents(page, 'story_play')).toHaveLength(2);
+    const plays = await trackedEvents(page, 'story_play');
+    expect(plays[1]?.params).toEqual({
+      entity_type: 'ruler',
+      entity_id: 'BYZ',
+      from_year: paused,
+      to_year: last,
+    });
+    await play.click();
+    await page.waitForTimeout(1_500);
+    expect(await trackedEvents(page, 'story_play')).toHaveLength(2);
+    expect(await trackedEvents(page, 'year_change')).toEqual([]);
+  });
+
   test('story_show_on_map for a row of "At this time" that flies the map', async ({ page }) => {
     await mockStoryLinks(page);
     await openStory(page);

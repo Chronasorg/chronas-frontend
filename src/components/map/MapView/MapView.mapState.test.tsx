@@ -1,5 +1,6 @@
 /**
- * MapView sets `data-map-state` on the map container (issue #95).
+ * MapView sets `data-map-state` on the map container (issue #95), and reads
+ * no markers for the steps of a story's "Play its history" (issue #116).
  *
  * react-map-gl is replaced by a stub that keeps the props MapView passes to
  * `<Map>`, so the test can fire the map's events itself.
@@ -59,6 +60,7 @@ vi.mock('./MapView.utils', async (importOriginal) => {
 
 import { MapView } from './MapView';
 import { useMapStore, initialState as mapInitialState } from '../../../stores/mapStore';
+import { useTimelineStore } from '../../../stores/timelineStore';
 import { READY_CHECK_INTERVAL_MS } from './useMapState';
 
 function fire(name: 'onStyleData' | 'onRender' | 'onError', event: object = {}): void {
@@ -134,5 +136,73 @@ describe('MapView data-map-state', () => {
     expect(container).toHaveAttribute('data-map-state', 'loading');
     fire('onError', { sourceId: 'provinces', error: new Error('worker failed') });
     expect(container).toHaveAttribute('data-map-state', 'error');
+  });
+});
+
+describe('MapView during a story play (issue #116)', () => {
+  const loadAreaData = vi.fn(() => Promise.resolve(null));
+  const loadMarkers = vi.fn(() => Promise.resolve([]));
+  const { selectedYear: initialYear } = useTimelineStore.getState();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    loadAreaData.mockClear();
+    loadMarkers.mockClear();
+    useMapStore.setState({
+      ...mapInitialState,
+      loadAreaData,
+      loadMarkers,
+      loadCities: vi.fn(() => Promise.resolve()),
+    });
+    useTimelineStore.setState({ selectedYear: 1000, isStoryPlayActive: false });
+  });
+
+  afterEach(() => {
+    useTimelineStore.setState({ selectedYear: initialYear, isStoryPlayActive: false });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Sets the timeline store and lets the 300 ms debounce of the year pass. */
+  function step(state: { selectedYear?: number; isStoryPlayActive?: boolean }, wait = 300): void {
+    act(() => {
+      useTimelineStore.setState(state);
+    });
+    act(() => {
+      vi.advanceTimersByTime(wait);
+    });
+  }
+
+  const markerYears = (): unknown[] => loadMarkers.mock.calls.map((call: unknown[]) => call[0]);
+  const areaYears = (): unknown[] => loadAreaData.mock.calls.map((call: unknown[]) => call[0]);
+
+  it('reads the area data of each step, the markers only of the year the play ends on', () => {
+    render(<MapView />);
+    expect(markerYears()).toEqual([1000]);
+
+    step({ selectedYear: 1018, isStoryPlayActive: true });
+    step({ selectedYear: 1036 });
+    expect(areaYears()).toEqual([1000, 1018, 1036]);
+    expect(markerYears()).toEqual([1000]);
+
+    // The last step ends the play: one read of its markers, after the debounce
+    step({ selectedYear: 1054, isStoryPlayActive: false }, 0);
+    expect(markerYears()).toEqual([1000]);
+    step({}, 300);
+    expect(markerYears()).toEqual([1000, 1054]);
+    expect(areaYears()).toEqual([1000, 1018, 1036, 1054]);
+  });
+
+  it('reads the markers of the year a paused play stays on', () => {
+    render(<MapView />);
+    step({ selectedYear: 1018, isStoryPlayActive: true });
+    expect(markerYears()).toEqual([1000]);
+    step({ isStoryPlayActive: false }, 0);
+    expect(markerYears()).toEqual([1000, 1018]);
+    // Started and paused again on the same year: nothing to read
+    step({ isStoryPlayActive: true });
+    step({ isStoryPlayActive: false });
+    expect(markerYears()).toEqual([1000, 1018]);
   });
 });

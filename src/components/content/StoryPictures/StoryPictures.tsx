@@ -510,6 +510,8 @@ export function StoryPictures({
   const year = useYearWhileShown(paused);
   const setYear = useTimelineStore((s) => s.setYear);
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
+  // An overlay makes the story under it inert, its Pause too: it ends a play
+  const stopStoryPlay = useTimelineStore((s) => s.stopStoryPlay);
   const flyTo = useMapStore((s) => s.flyTo);
   const locale = useUIStore((s) => s.locale);
   const collapseSheet = useUIStore((s) => s.collapseSheet);
@@ -575,6 +577,7 @@ export function StoryPictures({
 
   const openGallery = (): void => {
     stopAutoplay();
+    stopStoryPlay();
     showOverlays(true, null);
   };
 
@@ -585,6 +588,7 @@ export function StoryPictures({
 
   const openPicture = (entry: GalleryEntry, from: HTMLElement): void => {
     stopAutoplay();
+    stopStoryPlay();
     trackEvent('story_picture_open', {
       entity_id: entityId,
       picture_kind: entry.kind,

@@ -324,6 +324,24 @@ test.describe('Empire story (fixtures)', () => {
     const yearLabel = page.locator('.vis-custom-time.selectedYear button');
     await expect(yearLabel).toContainText('1025');
 
+    // The reads during the play: area data per step, none cancelled; markers
+    // only for the year it ends on
+    const markerYears: string[] = [];
+    const areaReads: string[] = [];
+    const cancelledAreaReads: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.endsWith('/v1/markers') && !url.searchParams.has('types')) {
+        markerYears.push(url.searchParams.get('year') ?? '');
+      }
+      if (/\/v1\/areas\/-?\d+$/.test(url.pathname)) areaReads.push(url.pathname);
+    });
+    page.on('requestfailed', (request) => {
+      if (/\/v1\/areas\/-?\d+$/.test(new URL(request.url()).pathname)) {
+        cancelledAreaReads.push(request.url());
+      }
+    });
+
     await page.getByRole('button', { name: 'Play its history: Byzantine Empire' }).click();
     await expect(
       page.getByRole('button', { name: 'Pause the history of Byzantine Empire' })
@@ -336,8 +354,9 @@ test.describe('Empire story (fixtures)', () => {
     const steps = Array.from({ length: 23 }, (_, i) => String(1043 + 18 * i));
     await expect(yearLabel).toHaveText(new RegExp(`^(${steps.join('|')})$`), { timeout: 5_000 });
 
-    // 24 steps of 500 ms; the last one lands on 1454 and the play stops there
-    await expect(slider).toHaveAttribute('aria-valuenow', '1454', { timeout: 20_000 });
+    // 24 steps of at least 500 ms (each waits for its area data); the last one
+    // lands on 1454 and the play stops there
+    await expect(slider).toHaveAttribute('aria-valuenow', '1454', { timeout: 60_000 });
     await expect(page.getByTestId('story-caption')).toContainText('1454');
     await expect(page.getByTestId('story-provinces')).toHaveText('no territory');
     await expect(yearLabel).toContainText('1454');
@@ -347,6 +366,11 @@ test.describe('Empire story (fixtures)', () => {
     ).toBeVisible();
     await page.waitForTimeout(1_000);
     await expect(slider).toHaveAttribute('aria-valuenow', '1454');
+    await expect.poll(() => markerYears).toEqual(['1454']);
+    expect(cancelledAreaReads).toEqual([]);
+    // At most one read per step (a year read before comes from the cache)
+    expect(areaReads.length).toBeLessThanOrEqual(24);
+    expect(new Set(areaReads).size).toBe(areaReads.length);
   });
 
   test('Pause stops the play where it is', async ({ page }) => {

@@ -1060,6 +1060,51 @@ describe('ProvinceDrawerContent', () => {
       expect(all).toHaveFocus();
     });
 
+    it('ends a play of the history when the gallery or a picture opens over the story (#116)', async () => {
+      serve({
+        [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
+        [ROM_LINKED]: {
+          map: [],
+          media: [
+            {
+              type: 'Feature',
+              properties: {
+                n: 'Ara Pacis',
+                id: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Ara_Pacis.jpg',
+                y: -9,
+                t: 'artefacts',
+              },
+              geometry: { type: 'Point', coordinates: [12.47, 41.91] },
+            },
+          ],
+        },
+      });
+      renderRuler();
+      const all = await screen.findByRole('button', { name: /^All 1/ });
+      const play = screen.getByTestId('story-play');
+
+      // The gallery: the story under it is inert, its Pause out of reach
+      fireEvent.click(play);
+      expect(play).toHaveAccessibleName('Pause the history of Roman Empire');
+      expect(useTimelineStore.getState().isStoryPlayActive).toBe(true);
+      fireEvent.click(all);
+      expect(useTimelineStore.getState().isStoryPlayActive).toBe(false);
+      expect(play).toHaveAccessibleName('Play its history: Roman Empire');
+      const gallery = screen.getByRole('dialog', { name: 'Pictures' });
+      fireEvent.keyDown(within(gallery).getByRole('button', { name: 'Back' }), { key: 'Escape' });
+
+      // A picture of the strip
+      fireEvent.click(play);
+      expect(useTimelineStore.getState().isStoryPlayActive).toBe(true);
+      const tile = within(screen.getByTestId('story-pictures'))
+        .getAllByRole('button')
+        .find((button) => button !== all);
+      if (!tile) throw new Error('the strip has no picture');
+      fireEvent.click(tile);
+      expect(useTimelineStore.getState().isStoryPlayActive).toBe(false);
+      expect(play).toHaveAccessibleName('Play its history: Roman Empire');
+    });
+
     it('opens Article, with the province row, when the ruler has no linked records', async () => {
       renderRuler();
 
