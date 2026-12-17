@@ -10,10 +10,11 @@
  * does for autoplay). It is reported once, as `story_play`.
  *
  * A step lasts PLAY_STEP_MS, or until the area data of its year is there if
- * that takes longer (at most PLAY_MAX_WAIT_MS): MapView reads a year's area
- * data 300 ms after the year changes and cancels the read of a year left
- * before, so without the wait a slow read would leave the map behind the
- * header. While a play runs, `isStoryPlayActive` is set in the timeline store
+ * that takes longer (at most PLAY_MAX_WAIT_MS more, and all steps together at
+ * most PLAY_MAX_TOTAL_WAIT_MS more, so a slow API cannot stretch a play much
+ * beyond its 30 seconds): MapView reads a year's area data 300 ms after the
+ * year changes and cancels the read of a year left before, so without the
+ * wait a slow read would leave the map behind the header. While a play runs, `isStoryPlayActive` is set in the timeline store
  * and MapView reads no markers per step, only for the year the play ends on.
  *
  * It stops at the entity's last year (and stays there), on pause, when the
@@ -40,6 +41,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { mobileFlyOffset, MOBILE_SHEET_SHARE } from '@/utils/mobileFlyOffset';
 import type { Lifetime } from './StoryHeader.utils';
 import {
+  PLAY_MAX_TOTAL_WAIT_MS,
   PLAY_MAX_WAIT_MS,
   PLAY_STEP_MS,
   entityBox,
@@ -183,23 +185,27 @@ export function useStoryPlay({
       if (year >= last) end();
       else schedule();
     };
+    /** What is left of PLAY_MAX_TOTAL_WAIT_MS for this play. */
+    let waitLeft = PLAY_MAX_TOTAL_WAIT_MS;
     /** Goes on once the area data of the year is there or its read failed. */
     const whenShown = (errorBefore: unknown): void => {
       const { areaDataCache, error } = useMapStore.getState();
-      if (areaDataCache.has(year) || (error && error !== errorBefore)) {
+      if (areaDataCache.has(year) || (error && error !== errorBefore) || waitLeft <= 0) {
         next();
         return;
       }
+      const waitStart = Date.now();
+      const goOn = (): void => {
+        stepCleanup?.();
+        waitLeft -= Date.now() - waitStart;
+        next();
+      };
       const unsubscribe = useMapStore.subscribe((state) => {
         if (state.areaDataCache.has(year) || (state.error && state.error !== errorBefore)) {
-          stepCleanup?.();
-          next();
+          goOn();
         }
       });
-      const wait = setTimeout(() => {
-        unsubscribe();
-        next();
-      }, PLAY_MAX_WAIT_MS);
+      const wait = setTimeout(goOn, Math.min(PLAY_MAX_WAIT_MS, waitLeft));
       stepCleanup = () => {
         clearTimeout(wait);
         unsubscribe();

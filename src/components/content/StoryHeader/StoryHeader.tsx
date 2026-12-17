@@ -65,7 +65,7 @@ import {
   textInkFor,
   type TextInk,
 } from '@/utils/colorContrast';
-import { getShareableURL } from '@/utils/urlStateUtils';
+import { getShareableURL, isValidStoryParam } from '@/utils/urlStateUtils';
 import { wikimediaSources } from '@/utils/wikimediaImage';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import styles from './StoryHeader.module.css';
@@ -177,10 +177,12 @@ function StoryShare({ name, dimension, entityId }: StoryShareProps): React.React
   const copy = async (): Promise<void> => {
     try {
       // The year the header shows (the map writes it into the URL only after a
-      // pause), and the ruler: the province may have another one in that year
+      // pause), and the ruler: the province may have another one in that year.
+      // Only a `story` the receiving app reads; else the link leaves it out.
+      const story = dimension === 'ruler' && isValidStoryParam(entityId) ? entityId : undefined;
       const url = getShareableURL({
         year: useTimelineStore.getState().selectedYear,
-        ...(dimension === 'ruler' ? { story: entityId } : {}),
+        story,
       });
       // Without a clipboard (an insecure origin) this throws as a refusal does
       await navigator.clipboard.writeText(url);

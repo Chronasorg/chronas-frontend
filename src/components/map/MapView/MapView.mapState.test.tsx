@@ -205,4 +205,36 @@ describe('MapView during a story play (issue #116)', () => {
     step({ isStoryPlayActive: false });
     expect(markerYears()).toEqual([1000, 1018]);
   });
+
+  it('reads no markers for a new marker limit while a play runs, once at its end', () => {
+    render(<MapView />);
+    step({ selectedYear: 1018, isStoryPlayActive: true });
+    act(() => {
+      useMapStore.setState({ markerLimit: 200 });
+    });
+    step({ selectedYear: 1036 });
+    step({}, 300);
+    expect(markerYears()).toEqual([1000]);
+    // Paused on the year the markers were last read for: read again with the new limit
+    step({ isStoryPlayActive: false }, 0);
+    expect(markerYears()).toEqual([1000, 1036]);
+    // Without a play a new limit reads them at once (after its debounce)
+    act(() => {
+      useMapStore.setState({ markerLimit: 300 });
+    });
+    step({}, 300);
+    expect(markerYears()).toEqual([1000, 1036, 1036]);
+  });
+
+  it('a stopped play on the year of the last marker read reads them again after a limit change', () => {
+    render(<MapView />);
+    step({ isStoryPlayActive: true });
+    act(() => {
+      useMapStore.setState({ markerLimit: 200 });
+    });
+    step({}, 300);
+    expect(markerYears()).toEqual([1000]);
+    step({ isStoryPlayActive: false }, 0);
+    expect(markerYears()).toEqual([1000, 1000]);
+  });
 });

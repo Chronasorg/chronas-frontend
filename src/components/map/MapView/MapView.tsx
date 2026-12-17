@@ -312,6 +312,8 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   const isStoryPlayActive = useTimelineStore((state) => state.isStoryPlayActive);
   /** The year whose markers were last requested; null before the first read. */
   const markersYearRef = useRef<number | null>(null);
+  /** A marker read was left out while a story played (another limit, a retry): read at its end. */
+  const markersOutdatedRef = useRef(false);
 
   // Debounce the marker limit so dragging the slider doesn't fire a request per px
   const markerLimit = useMapStore((state) => state.markerLimit);
@@ -535,9 +537,15 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
     cancelAreaDataRequest();
     cancelMarkersRequest();
     
-    // Retry loading data for the current year
+    // Retry loading data for the current year; the markers not while a story
+    // plays (issue #116), but at its end
     void loadAreaData(debouncedYear);
+    if (useTimelineStore.getState().isStoryPlayActive) {
+      markersOutdatedRef.current = true;
+      return;
+    }
     markersYearRef.current = debouncedYear;
+    markersOutdatedRef.current = false;
     void loadMarkers(debouncedYear);
   }, [setError, cancelAreaDataRequest, cancelMarkersRequest, loadAreaData, loadMarkers, debouncedYear]);
 
@@ -686,6 +694,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       // province fills: no marker reads for its steps, only for the year it ends on
       if (!useTimelineStore.getState().isStoryPlayActive) {
         markersYearRef.current = debouncedYear;
+        markersOutdatedRef.current = false;
         void loadMarkers(debouncedYear);
       }
     }
@@ -696,9 +705,10 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   // on, unless the year still changes (then the year-change effect reads them)
   useEffect(() => {
     if (isStoryPlayActive || markersYearRef.current === null) return;
-    if (markersYearRef.current === debouncedYear) return;
+    if (markersYearRef.current === debouncedYear && !markersOutdatedRef.current) return;
     if (useTimelineStore.getState().selectedYear !== debouncedYear) return;
     markersYearRef.current = debouncedYear;
+    markersOutdatedRef.current = false;
     cancelMarkersRequest();
     void loadMarkers(debouncedYear);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the end of a play; a year change is the effect above
@@ -715,8 +725,14 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
     }
     if (prevMarkerLimitRef.current !== debouncedMarkerLimit) {
       prevMarkerLimitRef.current = debouncedMarkerLimit;
+      // Not while a story plays (issue #116): its end reads them with the new limit
+      if (useTimelineStore.getState().isStoryPlayActive) {
+        markersOutdatedRef.current = true;
+        return;
+      }
       cancelMarkersRequest();
       markersYearRef.current = debouncedYear;
+      markersOutdatedRef.current = false;
       void loadMarkers(debouncedYear);
     }
   }, [debouncedMarkerLimit, debouncedYear, loadMarkers, cancelMarkersRequest]);

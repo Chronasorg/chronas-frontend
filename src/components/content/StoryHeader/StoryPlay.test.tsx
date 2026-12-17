@@ -17,6 +17,7 @@ import { StoryHeader } from './StoryHeader';
 import {
   FIT_MAX_ZOOM,
   FIT_MIN_ZOOM,
+  PLAY_MAX_TOTAL_WAIT_MS,
   PLAY_MAX_WAIT_MS,
   PLAY_STEP_MS,
   PLAY_TARGET_STEPS,
@@ -24,6 +25,7 @@ import {
   nextPlayYear,
   playStartYear,
   playStep,
+  playMaxDuration,
   playStepCount,
   viewOfBox,
 } from './storyPlay.utils';
@@ -502,6 +504,35 @@ describe('StoryHeader: Play its history', () => {
         vi.advanceTimersByTime(1);
       });
       expect(year()).toBe(1079);
+    });
+
+    it('waits at most PLAY_MAX_TOTAL_WAIT_MS over the whole play', () => {
+      expect(PLAY_MAX_TOTAL_WAIT_MS).toBe(10_000);
+      // 60 steps take at most 40 seconds, however slow the API is
+      expect(playMaxDuration(PLAY_TARGET_STEPS)).toBe(40_000);
+      const wait = (ms: number): void => {
+        act(() => {
+          vi.advanceTimersByTime(ms);
+        });
+      };
+      renderHeader();
+      fireEvent.click(playButton());
+      advance(1);
+      expect(year()).toBe(1043);
+      // No area data ever arrives: two full waits, then the 2 s left
+      wait(PLAY_STEP_MS + PLAY_MAX_WAIT_MS);
+      expect(year()).toBe(1061);
+      wait(PLAY_STEP_MS + PLAY_MAX_WAIT_MS);
+      expect(year()).toBe(1079);
+      wait(PLAY_STEP_MS + 2_000 - 1);
+      expect(year()).toBe(1079);
+      wait(1);
+      expect(year()).toBe(1097);
+      // Used up: a step is PLAY_STEP_MS again
+      advance(1);
+      expect(year()).toBe(1115);
+      advance(1);
+      expect(year()).toBe(1133);
     });
 
     it('waits no more once the play is paused', () => {

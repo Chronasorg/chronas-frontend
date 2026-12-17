@@ -25,6 +25,19 @@ export const PLAY_STEP_MS = 500;
  */
 export const PLAY_MAX_WAIT_MS = 4000;
 
+/**
+ * The longest all steps of a play together wait for area data beyond their
+ * PLAY_STEP_MS, in milliseconds: once it is used up, the steps no longer wait,
+ * so a play of PLAY_TARGET_STEPS steps takes at most 30 + 10 seconds however
+ * slow the API is.
+ */
+export const PLAY_MAX_TOTAL_WAIT_MS = 10_000;
+
+/** The longest a play of `steps` steps can take, in milliseconds. */
+export function playMaxDuration(steps: number): number {
+  return steps * PLAY_STEP_MS + PLAY_MAX_TOTAL_WAIT_MS;
+}
+
 /** The number of steps a play of a long lifetime takes (60 x 500 ms = 30 s). */
 export const PLAY_TARGET_STEPS = 60;
 

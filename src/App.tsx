@@ -9,6 +9,7 @@ import { parseURLState } from './utils/urlStateUtils';
 import {
   cancelDeepLink,
   createPendingDeepLink,
+  followStoryParam,
   processDeepLink,
   type PendingDeepLink,
 } from './utils/drawerDeepLink';
@@ -62,8 +63,9 @@ function App() {
   }, [locale, loadMetadata]);
 
   // Detail-level preset (Issue #8 Feature 3): initial application happens in
-  // main.tsx before React mounts; here we just react to runtime changes so
-  // switching Low/Medium/High immediately re-fetches markers at the new limit.
+  // main.tsx before React mounts; here we just react to runtime changes.
+  // MapView reads the markers again when the limit changes (once, after its
+  // debounce, and not while a story plays), so no read of its own here.
   useEffect(() => {
     const unsubscribe = useUIStore.subscribe((state, prev) => {
       if (state.detailLevel === prev.detailLevel || state.detailLevel === null) return;
@@ -71,7 +73,6 @@ function App() {
       const map = useMapStore.getState();
       map.setMarkerLimit(preset.markerLimit);
       map.setClusterMarkers(preset.clusterMarkers);
-      void map.loadMarkers(useTimelineStore.getState().selectedYear);
     });
     return unsubscribe;
   }, []);
@@ -108,6 +109,9 @@ function App() {
       }));
     }
 
+    // The URL names the story the drawer shows (`story`, issue #116)
+    const stopFollowingStory = followStoryParam();
+
     // Restore drawer state from URL if present: it opens once the province,
     // entity or marker the link names has loaded (see the effect above).
     // Requirement 9.4: THE application SHALL restore drawer state from URL on page load
@@ -116,7 +120,7 @@ function App() {
       createPendingDeepLink(parseURLState(), selectedYear),
       openRightDrawer
     );
-    
+
     /**
      * Handle URL state changes from browser navigation (back/forward).
      * Requirement 9.6: THE application SHALL update drawer state on browser navigation.
@@ -126,26 +130,29 @@ function App() {
       if (newYearFromURL !== null) {
         setYear(newYearFromURL);
       }
-      
+
       // Update drawer state based on URL. The drawer shows only what the new
       // link names, so it closes first and opens again once that has loaded.
+      // The URL is read before: closing a story's drawer removes `story` from it.
       // Read the stores directly: this listener's closure is from the first render.
+      const urlState = parseURLState();
       closeRightDrawer();
       processDeepLink(
         pendingDeepLinkRef,
-        createPendingDeepLink(parseURLState(), useTimelineStore.getState().selectedYear),
+        createPendingDeepLink(urlState, useTimelineStore.getState().selectedYear),
         openRightDrawer
       );
     };
-    
+
     // Listen for hash changes (includes both hashchange and popstate for browser navigation)
     window.addEventListener('hashchange', handleURLStateChange);
     window.addEventListener('popstate', handleURLStateChange);
-    
+
     return () => {
       window.removeEventListener('hashchange', handleURLStateChange);
       window.removeEventListener('popstate', handleURLStateChange);
       cancelDeepLink(pendingDeepLinkRef);
+      stopFollowingStory();
     };
     // Note: locale and selectedYear are intentionally excluded from deps: this effect
     // reads them once, on mount. The handleURLStateChange callback reads the stores

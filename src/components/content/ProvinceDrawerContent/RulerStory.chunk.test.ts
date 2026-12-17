@@ -9,21 +9,31 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 const SRC = join(ROOT, 'src');
 
-/** The story's own modules (their CSS modules go into the story's CSS file) */
+/** The folders only the story uses: every module in them is the story's. */
+const STORY_FOLDERS = [
+  'src/components/content/StoryHeader',
+  'src/components/content/AtThisTime',
+  'src/components/content/StoryPictures',
+];
+
+/**
+ * The story's own modules (their CSS modules go into the story's CSS file):
+ * RulerStory and every module of STORY_FOLDERS but the tests, so a module
+ * added there is covered without a change here.
+ */
 const STORY_ONLY = [
   'src/components/content/ProvinceDrawerContent/RulerStory.tsx',
-  'src/components/content/StoryHeader/StoryHeader.tsx',
-  'src/components/content/StoryHeader/StoryHeader.module.css',
-  'src/components/content/AtThisTime/AtThisTime.tsx',
-  'src/components/content/AtThisTime/AtThisTime.module.css',
-  'src/components/content/StoryPictures/StoryPictures.tsx',
-  'src/components/content/StoryPictures/StoryPictures.module.css',
+  ...STORY_FOLDERS.flatMap((folder) =>
+    readdirSync(join(ROOT, folder))
+      .filter((name) => /\.(ts|tsx|css)$/.test(name) && !/\.test\.tsx?$/.test(name))
+      .map((name) => `${folder}/${name}`)
+  ),
 ];
 
 const EXTENSIONS = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'];
@@ -83,6 +93,14 @@ describe('the ruler story chunk (Issue #116)', () => {
       'src/components/content/ProvinceDrawerContent/RulerStory.lazy.ts'
     );
     for (const file of STORY_ONLY) expect(existsSync(join(ROOT, file)), file).toBe(true);
+    // The modules the review found missing from the list that was written out
+    expect(STORY_ONLY).toEqual(
+      expect.arrayContaining([
+        'src/components/content/StoryHeader/useStoryPlay.ts',
+        'src/components/content/StoryHeader/storyPlay.utils.ts',
+        'src/components/content/StoryHeader/StoryHeader.utils.ts',
+      ])
+    );
   });
 
   it('keeps the story and its CSS out of the modules the page loads on /', () => {

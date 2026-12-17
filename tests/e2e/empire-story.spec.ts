@@ -342,6 +342,28 @@ test.describe('Empire story (fixtures)', () => {
       }
     });
 
+    // Every year of the play from one copy of the area data of 1025, read
+    // once: the steps do not depend on how fast the production API answers
+    let playYearData: Promise<Buffer> | null = null;
+    await page.route(
+      (url) => /\/v1\/areas\/-?\d+$/.test(url.pathname) && !url.pathname.endsWith('/areas/1025'),
+      async (route) => {
+        playYearData ??= route
+          .fetch({
+            url: route
+              .request()
+              .url()
+              .replace(/\/areas\/-?\d+$/, '/areas/1025'),
+          })
+          .then((response) => response.body());
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: await playYearData,
+        });
+      }
+    );
+
     await page.getByRole('button', { name: 'Play its history: Byzantine Empire' }).click();
     await expect(
       page.getByRole('button', { name: 'Pause the history of Byzantine Empire' })
@@ -354,9 +376,10 @@ test.describe('Empire story (fixtures)', () => {
     const steps = Array.from({ length: 23 }, (_, i) => String(1043 + 18 * i));
     await expect(yearLabel).toHaveText(new RegExp(`^(${steps.join('|')})$`), { timeout: 5_000 });
 
-    // 24 steps of at least 500 ms (each waits for its area data); the last one
-    // lands on 1454 and the play stops there
-    await expect(slider).toHaveAttribute('aria-valuenow', '1454', { timeout: 60_000 });
+    // 24 steps of at least 500 ms (each waits for its area data, all together
+    // at most PLAY_MAX_TOTAL_WAIT_MS): at most 22 s. The last one lands on
+    // 1454 and the play stops there
+    await expect(slider).toHaveAttribute('aria-valuenow', '1454', { timeout: 30_000 });
     await expect(page.getByTestId('story-caption')).toContainText('1454');
     await expect(page.getByTestId('story-provinces')).toHaveText('no territory');
     await expect(yearLabel).toContainText('1454');
@@ -468,16 +491,36 @@ test.describe('Empire story (fixtures)', () => {
       page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
     ).toBeVisible();
     await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1030');
-    // The address keeps no story: Settings shares it as it is
-    await expect(page).not.toHaveURL(/story=/);
+    // The address keeps the story while it is shown: a reload opens the
+    // Byzantine story again
+    await expect(page).toHaveURL(/story=BYZ/);
+    await page.reload();
+    await expect(page.getByTestId('story-header')).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1030');
 
     // A link without story keeps the old behaviour: the province's ruler of that year
-    await page.goto('about:blank');
-    await openStory(page, '/#/?year=1030&type=area&value=Thrace');
+    await page.evaluate(() => {
+      window.location.hash = '#/?year=1030&type=area&value=Thrace';
+    });
+    await expect(page.getByTestId('story-lifetime')).toHaveText('860 to 1240');
     await expect(
       page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
     ).toHaveCount(0);
-    await expect(page.getByTestId('story-lifetime')).toHaveText('860 to 1240');
+    await expect(page).not.toHaveURL(/story=/);
+
+    // Back to the story's history entry: the Byzantine story again, story kept
+    await page.goBack();
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1030');
+    await expect(page).toHaveURL(/story=BYZ/);
+    // Closing the drawer removes it, so Settings shares no story that is not shown
+    await page.getByTestId('right-drawer-close').click();
+    await expect(page).not.toHaveURL(/story=/);
   });
 });
 

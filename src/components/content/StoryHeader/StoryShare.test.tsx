@@ -105,6 +105,24 @@ describe('StoryHeader share', () => {
     );
   });
 
+  it('leaves out a story id the receiving app would not read (over 200 characters)', async () => {
+    vi.mocked(urlStateUtils.getShareableURL).mockRestore();
+    window.history.replaceState({}, '', '/#/?year=1025&type=area&value=Thrace&story=byz');
+    useTimelineStore.setState({ selectedYear: 1025 });
+    render(
+      <StoryHeader
+        entity={ENTITY}
+        dimension="ruler"
+        entityId={'b'.repeat(201)}
+        influence={POINTS}
+      />
+    );
+    await clickShare();
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/#/?year=1025&type=area&value=Thrace`
+    );
+  });
+
   it('announces "Link to this story copied" and takes it away after SHARE_CONFIRMATION_MS', async () => {
     renderHeader();
     await clickShare();
