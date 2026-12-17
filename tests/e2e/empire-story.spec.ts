@@ -387,7 +387,7 @@ test.describe('Empire story (fixtures)', () => {
     ).toBeVisible();
   });
 
-  test('Share copies a link with the year and the area; the link opens the same story', async ({
+  test('Share copies a link with the year, the area and the story; the link opens the same story', async ({
     page,
     context,
   }) => {
@@ -407,6 +407,7 @@ test.describe('Empire story (fixtures)', () => {
     expect(query.get('year')).toBe('1025');
     expect(query.get('type')).toBe('area');
     expect(query.get('value')).toBe('Thrace');
+    expect(query.get('story')).toBe('BYZ');
 
     // A fresh load of the copied link: the same panel, on Story, at the same year
     await page.goto('about:blank');
@@ -419,6 +420,64 @@ test.describe('Empire story (fixtures)', () => {
       page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
     ).toBeVisible();
     await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1025');
+  });
+
+  test('Share right after a year change copies that year and the story, also where the province has another ruler', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // In 1030 Thrace belongs to the Kievan Rus' (production area data, one ruler changed)
+    await page.route(
+      (url) => url.pathname.endsWith('/v1/areas/1030'),
+      async (route) => {
+        const response = await route.fetch();
+        const areas = (await response.json()) as Record<string, unknown[]>;
+        const thrace = areas['Thrace'];
+        if (!Array.isArray(thrace)) throw new Error('The area data of 1030 has no Thrace');
+        thrace[0] = 'KRU';
+        await route.fulfill({ response, json: areas });
+      }
+    );
+    await mockNoLinkedKievanRus(page);
+    await page.route('**/v1/metadata/a_ruler_KRU', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: KRU_INFLUENCE })
+    );
+    await openStory(page);
+    const slider = page.getByRole('slider', { name: 'Year in the history of Byzantine Empire' });
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    // At once, before the map writes the year into the URL (after a pause)
+    await page
+      .getByRole('button', { name: 'Copy the link to the story of Byzantine Empire' })
+      .click();
+    await expect(page.getByTestId('story-share-status')).toHaveText('Link to this story copied');
+    await expect(slider).toHaveAttribute('aria-valuenow', '1030');
+
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const query = new URLSearchParams(new URL(link).hash.split('?')[1] ?? '');
+    expect(query.get('year')).toBe('1030');
+    expect(query.get('value')).toBe('Thrace');
+    expect(query.get('story')).toBe('BYZ');
+
+    // The copied link opens the Byzantine story, not the province's ruler of 1030
+    await page.goto('about:blank');
+    await openStory(page, link);
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Thrace');
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1030');
+    // The address keeps no story: Settings shares it as it is
+    await expect(page).not.toHaveURL(/story=/);
+
+    // A link without story keeps the old behaviour: the province's ruler of that year
+    await page.goto('about:blank');
+    await openStory(page, '/#/?year=1030&type=area&value=Thrace');
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toHaveCount(0);
+    await expect(page.getByTestId('story-lifetime')).toHaveText('860 to 1240');
   });
 });
 

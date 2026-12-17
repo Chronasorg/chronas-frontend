@@ -17,7 +17,14 @@ import type { Marker } from '@/api/types';
  * Requirements: 2.1, 3.1, 4.8, 6.3
  */
 export type DrawerContent =
-  | { type: 'area'; provinceId: string; provinceName: string; wikiUrl?: string }
+  | {
+      type: 'area';
+      provinceId: string;
+      provinceName: string;
+      wikiUrl?: string;
+      /** The ruler whose story the drawer keeps, from a shared story link (`story`) */
+      storyRulerId?: string;
+    }
   | { type: 'marker'; marker: Marker }
   | { type: 'epic'; epicId: string; epicName: string; wikiUrl: string };
 

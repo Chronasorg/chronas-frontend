@@ -113,8 +113,11 @@
   pointer-events: none;
 }
 
+/* Empty, it stays in the accessibility tree (a live region must be there before
+   its text) without a visible box */
 .shareStatus:empty {
-  display: none;
+  padding: 0;
+  background-color: transparent;
 }
 
 /* The chart: full width of the header, a slider of the year */

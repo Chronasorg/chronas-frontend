@@ -139,8 +139,14 @@ function findEntityByName(
  * (`provinces`, opens as a click on it does: name only), and an entity name
  * (links of the legacy app).
  *
- * `value` comes from the URL, so all lookups are own-property lookups or
- * comparisons (`__proto__`, `constructor`; see getOwnProvinceData).
+ * `story` (a shared story link, issue #116) names the ruler whose story the
+ * drawer keeps (`storyRulerId`), also where the province had another ruler
+ * that year. If the province has no data that year and `value` is no entity,
+ * the link opens a province of that ruler instead. A `story` the metadata has
+ * no ruler for is ignored, as are links without one.
+ *
+ * `value` and `story` come from the URL, so all lookups are own-property
+ * lookups or comparisons (`__proto__`, `constructor`; see getOwnProvinceData).
  */
 export function resolveAreaDeepLink(
   value: string,
@@ -148,15 +154,23 @@ export function resolveAreaDeepLink(
   currentAreaData: AreaData,
   metadata: EntityMetadata,
   getEntityWiki: (value: string, dimension: AreaColorDimension) => string | undefined,
-  provinces?: readonly Feature<Polygon | MultiPolygon>[]
+  provinces?: readonly Feature<Polygon | MultiPolygon>[],
+  story?: string
 ): DrawerContent | null {
+  const storyRulerId =
+    story !== undefined && typeof getOwn(metadata.ruler, story)?.name === 'string'
+      ? story
+      : undefined;
+  const provinceContent = (provinceId: string): DrawerContent => ({
+    type: 'area',
+    provinceId,
+    provinceName: provinceId,
+    wikiUrl: buildWikiUrl(provinceId, activeColor, currentAreaData, getEntityWiki),
+    ...(storyRulerId !== undefined ? { storyRulerId } : {}),
+  });
+
   if (getOwnProvinceData(currentAreaData, value)) {
-    return {
-      type: 'area',
-      provinceId: value,
-      provinceName: value,
-      wikiUrl: buildWikiUrl(value, activeColor, currentAreaData, getEntityWiki),
-    };
+    return provinceContent(value);
   }
 
   const dimensions =
@@ -168,6 +182,13 @@ export function resolveAreaDeepLink(
     if (entry && typeof entry.name === 'string') {
       return entityContent(value, entry);
     }
+  }
+
+  if (storyRulerId !== undefined) {
+    const rulerProvince = Object.entries(currentAreaData).find(
+      ([, province]) => Array.isArray(province) && province[DIMENSION_INDEX.ruler] === storyRulerId
+    );
+    if (rulerProvince) return provinceContent(rulerProvince[0]);
   }
 
   if (provinces?.some((feature) => feature.properties?.['name'] === value)) {

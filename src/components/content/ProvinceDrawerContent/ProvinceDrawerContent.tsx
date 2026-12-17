@@ -15,9 +15,11 @@
  * long as that ruler has a story, also after the year changed and the
  * province passed to another ruler. A new selection (a click on an area, also
  * the same one; a deep link; back/forward) takes the province's ruler of that
- * moment. A ruler without a story is not kept: the tab shows the province's
- * ruler of the current year, as before. The culture and religion tabs always
- * show the current year's data.
+ * moment, except a shared story link (`?story=<ruler>`, `storyRulerId`),
+ * which keeps the ruler of the story that was shared, also in a year the
+ * province had another ruler. A ruler without a story is not kept: the tab
+ * shows the province's ruler of the current year, as before. The culture
+ * and religion tabs always show the current year's data.
  *
  * The story is loaded lazily (issue #116, RulerStory.lazy.ts): `RulerStory`
  * with the story header, "At this time" and the pictures is a chunk of its
@@ -81,6 +83,11 @@ export interface ProvinceDrawerContentProps {
    * ruler again, other renders keep it. Without it, a new `provinceId` does.
    */
   selection?: number;
+  /**
+   * The ruler of a shared story link (issue #116): a selection keeps it instead
+   * of the province's ruler, if the metadata has it.
+   */
+  storyRulerId?: string;
 }
 
 /** The ruler the ruler tab shows for a selection (see the comment on top). */
@@ -142,19 +149,25 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
   provinceData,
   metadata,
   selection,
+  storyRulerId,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabId>('ruler');
 
   // The ruler of the selection; replaced while rendering, so no frame shows the other one
   const currentRulerId = provinceData[0];
-  const [pin, setPin] = useState<RulerPin>({ selection, provinceId, rulerId: currentRulerId });
+  // A shared story link names the ruler to keep; otherwise the province's ruler
+  const selectedRulerId =
+    storyRulerId !== undefined && hasOwnKey(metadata?.ruler, storyRulerId)
+      ? storyRulerId
+      : currentRulerId;
+  const [pin, setPin] = useState<RulerPin>({ selection, provinceId, rulerId: selectedRulerId });
   const repin =
     pin.selection !== selection ||
     pin.provinceId !== provinceId ||
     (pin.rulerId !== currentRulerId && !hasOwnKey(metadata?.ruler, pin.rulerId));
-  if (repin) setPin({ selection, provinceId, rulerId: currentRulerId });
-  const rulerId = repin ? currentRulerId : pin.rulerId;
+  if (repin) setPin({ selection, provinceId, rulerId: selectedRulerId });
+  const rulerId = repin ? selectedRulerId : pin.rulerId;
 
   const [, , religionId, , population] = provinceData;
   const formattedPopulation = formatPopulation(population);

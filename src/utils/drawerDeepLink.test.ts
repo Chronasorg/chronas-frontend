@@ -204,6 +204,39 @@ describe('drawer deep links', () => {
     processDeepLink(ref, ref.current, openRightDrawer);
     expect(openRightDrawer).not.toHaveBeenCalled();
   });
+
+  it('keeps the ruler of a shared story link, and removes story from the URL once it opened', () => {
+    goTo('#/?year=1000&type=area&value=Athens&story=BYZ');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(ref.current).toMatchObject({ value: 'Athens', story: 'BYZ' });
+    // Still in the URL while the link waits (a reload, React's second mount in development)
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens&story=BYZ');
+
+    loadAreaData();
+    processDeepLink(ref, ref.current, openRightDrawer);
+    expect(openRightDrawer).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'area', provinceId: 'Athens', storyRulerId: 'BYZ' })
+    );
+    // Not in the URL afterwards: Settings shares the URL as it is
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens');
+  });
+
+  it('removes story from the URL when the link is dropped', () => {
+    goTo('#/?year=1000&type=area&value=Athens&story=BYZ');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    useTimelineStore.setState({ selectedYear: 1001 });
+    processDeepLink(ref, ref.current, openRightDrawer);
+    expect(window.location.hash).toBe('#/?year=1000');
+  });
+
+  it('removes story from a URL without a drawer link, and reads it for area links only', () => {
+    goTo('#/?year=1000&story=BYZ');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(window.location.hash).toBe('#/?year=1000');
+
+    goTo('#/?year=1000&type=marker&value=Battle_of_Hastings&story=BYZ');
+    expect(pendingFor()).not.toHaveProperty('story');
+  });
 });
 
 describe('a marker link that waits for the markers of its year', () => {

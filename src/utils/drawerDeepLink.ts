@@ -34,6 +34,8 @@ export interface PendingDeepLink {
   year: number;
   /** Drawer content when the link was read; a different one means the user selected something */
   drawerContent: DrawerContent | null;
+  /** The ruler of a shared story link (`story`), checked against the metadata when resolved */
+  story?: string;
 }
 
 /** The drawer link of `urlState`, for `year`; null if the URL has none. */
@@ -44,6 +46,7 @@ export function createPendingDeepLink(urlState: URLState, year: number): Pending
     value: urlState.value,
     year,
     drawerContent: useUIStore.getState().rightDrawerContent,
+    ...(urlState.type === 'area' && urlState.story !== undefined ? { story: urlState.story } : {}),
   };
 }
 
@@ -63,7 +66,8 @@ export function resolveDeepLink(pending: PendingDeepLink): DrawerContent | null 
       areaData,
       map.metadata,
       map.getEntityWiki,
-      map.provincesGeoJSON?.features
+      map.provincesGeoJSON?.features,
+      pending.story
     );
   }
   if (map.markersYear !== pending.year || map.isLoadingMarkers) return undefined;
@@ -189,6 +193,26 @@ export function cancelDeepLink(ref: { current: PendingDeepLink | null }): void {
  * the link stays in the URL and opens nothing.
  */
 export function processDeepLink(
+  ref: { current: PendingDeepLink | null },
+  pending: PendingDeepLink | null,
+  openRightDrawer: (content: DrawerContent) => void
+): void {
+  handleDeepLink(ref, pending, openRightDrawer);
+  // Once the link is handled (opened, dropped, a marker link) the URL keeps no
+  // `story`, so it names no ruler after the visitor selected something else
+  // (Settings shares the URL as it is); the story's share button writes its
+  // own. A waiting area link leaves it, so a reload (or React's second mount
+  // in development) reads it again.
+  if (
+    !(pending?.type === 'area' && ref.current === pending) &&
+    parseURLState().story !== undefined
+  ) {
+    clearURLParams(['story']);
+  }
+}
+
+/** processDeepLink without its `story` cleanup. */
+function handleDeepLink(
   ref: { current: PendingDeepLink | null },
   pending: PendingDeepLink | null,
   openRightDrawer: (content: DrawerContent) => void

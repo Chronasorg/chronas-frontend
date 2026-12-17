@@ -36,9 +36,11 @@
  * A year picked on the chart stops it.
  *
  * "Share" (issue #116, `StoryShare`): a button at the end of the name line
- * copies the link of the current view (`getShareableURL()`, as Settings does),
- * which has the year and the drawer's `type=area&value=`, so it opens the same
- * story. "Link to this story copied" shows for SHARE_CONFIRMATION_MS in a
+ * copies the link of the current view (`getShareableURL()`, as Settings does)
+ * with the year the header shows (the URL gets it only after the map's pause)
+ * and `story=<ruler>`: with the drawer's `type=area&value=` it opens the same
+ * story, also in a year the province had another ruler or no data (see
+ * resolveAreaDeepLink). "Link to this story copied" shows for SHARE_CONFIRMATION_MS in a
  * status region (read by screen readers) and the copy is reported as
  * `story_share_copy`. A refused clipboard only logs a console warning.
  */
@@ -174,8 +176,14 @@ function StoryShare({ name, dimension, entityId }: StoryShareProps): React.React
 
   const copy = async (): Promise<void> => {
     try {
+      // The year the header shows (the map writes it into the URL only after a
+      // pause), and the ruler: the province may have another one in that year
+      const url = getShareableURL({
+        year: useTimelineStore.getState().selectedYear,
+        ...(dimension === 'ruler' ? { story: entityId } : {}),
+      });
       // Without a clipboard (an insecure origin) this throws as a refusal does
-      await navigator.clipboard.writeText(getShareableURL());
+      await navigator.clipboard.writeText(url);
     } catch (err) {
       console.warn('Clipboard write failed:', err);
       return;

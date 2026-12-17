@@ -1,5 +1,6 @@
 /**
- * The story's share button (issue #116): it copies getShareableURL(), says
+ * The story's share button (issue #116): it copies getShareableURL() with
+ * the selected year and `story=<ruler>`, says
  * "Link to this story copied" in a status region for SHARE_CONFIRMATION_MS,
  * reports story_share_copy (not share_copy), and a refused clipboard only
  * logs a console warning.
@@ -9,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { InfluencePoint } from '@/api/types';
 import { MOBILE_MEDIA_QUERY } from '@/hooks/useIsMobile';
+import { useTimelineStore } from '@/stores/timelineStore';
 import * as urlStateUtils from '@/utils/urlStateUtils';
 import { SHARE_CONFIRMATION_MS, StoryHeader } from './StoryHeader';
 
@@ -79,11 +81,28 @@ describe('StoryHeader share', () => {
     expect(screen.getByRole('status')).toHaveTextContent('');
   });
 
-  it('copies getShareableURL()', async () => {
+  it('copies getShareableURL() with the selected year and the ruler of the story', async () => {
+    useTimelineStore.setState({ selectedYear: 1200 });
     renderHeader();
     await clickShare();
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(writeText).toHaveBeenCalledWith(LINK);
+    expect(urlStateUtils.getShareableURL).toHaveBeenCalledWith({ year: 1200, story: 'byz' });
+  });
+
+  it('a copy right after a year change has the new year, before the map writes it to the URL', async () => {
+    vi.mocked(urlStateUtils.getShareableURL).mockRestore();
+    window.history.replaceState({}, '', '/#/?year=1025&type=area&value=Thrace');
+    useTimelineStore.setState({ selectedYear: 1025 });
+    renderHeader();
+    act(() => {
+      useTimelineStore.getState().setYear(1300);
+    });
+    await clickShare();
+    expect(window.location.hash).toBe('#/?year=1025&type=area&value=Thrace');
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/#/?year=1300&type=area&value=Thrace&story=byz`
+    );
   });
 
   it('announces "Link to this story copied" and takes it away after SHARE_CONFIRMATION_MS', async () => {

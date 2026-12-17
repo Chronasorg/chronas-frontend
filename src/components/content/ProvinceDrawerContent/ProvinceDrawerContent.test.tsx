@@ -1510,6 +1510,29 @@ describe('The story follows the year (Issue #17)', () => {
     expect(mockGet).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the ruler of a shared story link where the province has another ruler', async () => {
+    const story = (rulerId: string, selection: number) => (
+      <ProvinceDrawerContent
+        provinceId="Italia"
+        provinceData={PHC_DATA}
+        metadata={SAMPLE_METADATA}
+        selection={selection}
+        storyRulerId={rulerId}
+      />
+    );
+    const { rerender } = render(story('ROM', click()));
+    expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'At this time' })).toBeVisible();
+
+    // A ruler the metadata does not have: the province's ruler, as without a link
+    rerender(story('constructor', click()));
+    expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
+
+    // A click afterwards takes the province's ruler of that moment
+    rerender(panel(PHC_DATA, click()));
+    expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
+  });
+
   it('takes the current ruler on a new selection, also of the same province', async () => {
     const { rerender } = render(panel(SAMPLE_PROVINCE_DATA, click()));
     await screen.findByRole('region', { name: 'At this time' });
