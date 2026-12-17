@@ -33,6 +33,7 @@ export type AnalyticsEvent =
   | 'exception'
   | 'story_chart_drag'
   | 'story_picture_open'
+  | 'story_banner_click'
   | 'story_view_change'
   | 'story_show_on_map';
 

@@ -311,6 +311,7 @@
     "refreshPage": "تحديث الصفحة"
   },
   "banner": {
+    "story": "<badge>جديد</badge> قصص الإمبراطوريات: <try>جرّبها</try>",
     "message": "<optional>مرحبًا بك في Chronas! </optional>وجدت خطأ<optional> أو لديك فكرة</optional>؟",
     "link": "أخبرنا على GitHub",
     "dismiss": "إغلاق الإشعار"

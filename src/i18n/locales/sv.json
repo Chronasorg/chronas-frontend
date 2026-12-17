@@ -311,6 +311,7 @@
     "refreshPage": "Uppdatera sidan"
   },
   "banner": {
+    "story": "<badge>Nytt</badge> Rikenas historia: <try>prova</try>",
     "message": "<optional>Välkommen till Chronas! </optional>Hittat en bugg<optional> eller har du en idé</optional>?",
     "link": "Hör av dig på GitHub",
     "dismiss": "Stäng meddelandet"

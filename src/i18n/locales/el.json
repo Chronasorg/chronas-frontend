@@ -311,6 +311,7 @@
     "refreshPage": "Ανανέωση σελίδας"
   },
   "banner": {
+    "story": "<badge>Νέο</badge> Ιστορίες αυτοκρατοριών: <try>δοκιμάστε το</try>",
     "message": "<optional>Καλώς ήρθατε στο Chronas! </optional>Βρήκατε σφάλμα<optional> ή έχετε μια ιδέα</optional>;",
     "link": "Ενημερώστε μας στο GitHub",
     "dismiss": "Κλείσιμο ειδοποίησης"

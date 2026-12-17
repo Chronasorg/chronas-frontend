@@ -533,6 +533,36 @@ test.describe('Announcement Banner', () => {
     );
   });
 
+  test('the new-feature link opens the empire story at Thrace (issue #17)', async ({ page }) => {
+    await page.goto('/#/?year=1500');
+    await waitForMap(page);
+
+    await page.getByRole('link', { name: 'New Empire stories: try it' }).click();
+
+    await expect(page).toHaveURL(/year=1025&type=area&value=Thrace/);
+    const drawer = page.getByTestId('right-drawer');
+    await expect(drawer).toContainText('Thrace');
+    await expect(drawer).toContainText('Byzantine Empire');
+    await expect(drawer.getByRole('tab', { name: 'Story' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    // The map flies to Thrace and Constantinople
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const map = (
+              window as unknown as { __chronasMap?: { getCenter(): { lat: number; lng: number } } }
+            ).__chronasMap;
+            const c = map?.getCenter();
+            return c ? Math.round(c.lat) * 1000 + Math.round(c.lng) : null;
+          }),
+        { timeout: 10_000 }
+      )
+      .toBe(41 * 1000 + 28);
+  });
+
   test('banner has no link to the removed classic version', async ({ page }) => {
     await page.goto('/');
     await waitForMap(page);

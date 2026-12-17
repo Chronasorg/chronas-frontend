@@ -311,6 +311,7 @@
     "refreshPage": "पृष्ठ रीफ़्रेश करें"
   },
   "banner": {
+    "story": "<badge>नया</badge> साम्राज्यों की कहानियाँ: <try>आज़माएँ</try>",
     "message": "<optional>Chronas में आपका स्वागत है! </optional>कोई बग मिला<optional> या कोई सुझाव है</optional>?",
     "link": "हमें GitHub पर बताएँ",
     "dismiss": "सूचना बंद करें"

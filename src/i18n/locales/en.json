@@ -311,6 +311,7 @@
     "refreshPage": "Refresh Page"
   },
   "banner": {
+    "story": "<badge>New</badge> Empire stories: <try>try it</try>",
     "message": "<optional>Welcome to Chronas! </optional>Found a bug<optional> or have an idea</optional>?",
     "link": "Let us know on GitHub",
     "dismiss": "Dismiss banner"

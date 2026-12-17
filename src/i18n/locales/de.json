@@ -311,6 +311,7 @@
     "refreshPage": "Seite neu laden"
   },
   "banner": {
+    "story": "<badge>Neu</badge> Geschichten der Reiche: <try>ausprobieren</try>",
     "message": "<optional>Willkommen bei Chronas! </optional>Fehler gefunden<optional> oder eine Idee</optional>?",
     "link": "Schreiben Sie uns auf GitHub",
     "dismiss": "Banner schließen"

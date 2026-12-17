@@ -311,6 +311,7 @@
     "refreshPage": "Làm mới trang"
   },
   "banner": {
+    "story": "<badge>Mới</badge> Câu chuyện các đế chế: <try>dùng thử</try>",
     "message": "<optional>Chào mừng bạn đến với Chronas! </optional>Phát hiện lỗi<optional> hoặc có ý tưởng</optional>?",
     "link": "Hãy cho chúng tôi biết trên GitHub",
     "dismiss": "Đóng thông báo"

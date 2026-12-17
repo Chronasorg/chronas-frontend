@@ -311,6 +311,7 @@
     "refreshPage": "刷新页面"
   },
   "banner": {
+    "story": "<badge>新</badge> 帝国故事：<try>试一试</try>",
     "message": "<optional>欢迎使用 Chronas！</optional>发现了问题<optional>或有新想法</optional>？",
     "link": "请在 GitHub 上告诉我们",
     "dismiss": "关闭横幅"

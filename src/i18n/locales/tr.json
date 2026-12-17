@@ -311,6 +311,7 @@
     "refreshPage": "Sayfayı Yenile"
   },
   "banner": {
+    "story": "<badge>Yeni</badge> İmparatorlukların hikâyeleri: <try>deneyin</try>",
     "message": "<optional>Chronas'a hoş geldiniz! </optional>Bir hata mı buldunuz<optional> ya da bir fikriniz mi var</optional>?",
     "link": "GitHub'da bize bildirin",
     "dismiss": "Duyuruyu kapat"

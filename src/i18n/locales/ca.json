@@ -311,6 +311,7 @@
     "refreshPage": "Actualitzar la pàgina"
   },
   "banner": {
+    "story": "<badge>Nou</badge> Històries d'imperis: <try>prova-ho</try>",
     "message": "<optional>Us donem la benvinguda a Chronas! </optional>Heu trobat un error<optional> o teniu una idea</optional>?",
     "link": "Feu-nos-ho saber a GitHub",
     "dismiss": "Tancar l'avís"

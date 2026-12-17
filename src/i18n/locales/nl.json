@@ -311,6 +311,7 @@
     "refreshPage": "Pagina vernieuwen"
   },
   "banner": {
+    "story": "<badge>Nieuw</badge> Verhalen van rijken: <try>probeer het</try>",
     "message": "<optional>Welkom bij Chronas! </optional>Een bug gevonden<optional> of een idee</optional>?",
     "link": "Laat het ons weten op GitHub",
     "dismiss": "Melding sluiten"

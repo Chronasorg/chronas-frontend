@@ -311,6 +311,7 @@
     "refreshPage": "Actualizar la página"
   },
   "banner": {
+    "story": "<badge>Nuevo</badge> Historias de imperios: <try>pruébalo</try>",
     "message": "<optional>¡Te damos la bienvenida a Chronas! </optional>¿Encontraste un error<optional> o tienes una idea</optional>?",
     "link": "Cuéntanoslo en GitHub",
     "dismiss": "Cerrar el aviso"

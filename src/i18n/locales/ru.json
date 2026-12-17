@@ -311,6 +311,7 @@
     "refreshPage": "Обновить страницу"
   },
   "banner": {
+    "story": "<badge>Новое</badge> Истории империй: <try>попробуйте</try>",
     "message": "<optional>Добро пожаловать в Chronas! </optional>Нашли ошибку<optional> или есть идея</optional>?",
     "link": "Напишите нам на GitHub",
     "dismiss": "Закрыть уведомление"

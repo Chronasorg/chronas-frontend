@@ -1,15 +1,34 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { trackEvent } from '@/analytics/trackEvent';
+import { mobileFlyOffset } from '@/components/content/AtThisTime/AtThisTime.utils';
+import { useIsMobile } from '@/hooks/useIsMobile';
+import { useMapStore } from '@/stores/mapStore';
 import { useUIStore } from '../../../stores/uiStore';
 
 /** Height of the visible banner, for layers that start at the top edge. */
 export const BANNER_HEIGHT_VAR = '--banner-height';
 import styles from './AnnouncementBanner.module.css';
 
+/**
+ * Where "New: Empire stories" leads (issue #17): Thrace in 1025, whose ruler,
+ * the Byzantine Empire, has the most linked people, battles and pictures. A
+ * hash link, so App's hashchange handler opens the drawer as for any link.
+ */
+export const STORY_DEMO_HREF = '#/?year=1025&type=area&value=Thrace&pos=41,28,5';
+
+/**
+ * Thrace and Constantinople. A link's `pos` is read on page load only, so the
+ * click flies the map there itself (as a search result does).
+ */
+const STORY_DEMO_PLACE = { latitude: 41, longitude: 28, zoom: 5 };
+
 export const AnnouncementBanner: React.FC = () => {
   const { t } = useTranslation();
   const bannerVisible = useUIStore((s) => s.bannerVisible);
   const toggleBanner = useUIStore((s) => s.toggleBanner);
+  const flyTo = useMapStore((s) => s.flyTo);
+  const isMobile = useIsMobile();
 
   const bannerRef = useRef<HTMLDivElement>(null);
 
@@ -40,7 +59,30 @@ export const AnnouncementBanner: React.FC = () => {
 
   return (
     <div ref={bannerRef} className={styles['banner']} role="banner">
-      <span className={styles['message']}>
+      <a
+        className={styles['story']}
+        href={STORY_DEMO_HREF}
+        onClick={() => {
+          trackEvent('story_banner_click');
+          flyTo({
+            ...STORY_DEMO_PLACE,
+            duration: 2000,
+            // On phones the drawer is a bottom sheet over the lower half
+            ...(isMobile ? { offset: mobileFlyOffset(window.innerHeight) } : {}),
+          });
+        }}
+      >
+        <Trans
+          t={t}
+          i18nKey="banner.story"
+          components={{
+            badge: <span className={styles['badge']} />,
+            try: <span className={styles['try']} />,
+          }}
+        />
+      </a>
+      <span className={styles['divider']} aria-hidden="true" />
+      <span className={styles['message']} data-testid="banner-message">
         {/* The parts in <optional> are left out on narrow screens */}
         <Trans
           t={t}

@@ -311,6 +311,7 @@
     "refreshPage": "ページを更新"
   },
   "banner": {
+    "story": "<badge>新機能</badge> 帝国の物語：<try>試してみる</try>",
     "message": "<optional>Chronasへようこそ！</optional>バグを見つけましたか<optional>？アイデアがありますか</optional>？",
     "link": "GitHubでお知らせください",
     "dismiss": "お知らせを閉じる"
