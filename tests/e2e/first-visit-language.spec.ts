@@ -81,7 +81,7 @@ test.describe('Language on the first visit', () => {
         const seen: string[] = [];
         (window as unknown as { __bannerTexts: string[] }).__bannerTexts = seen;
         new MutationObserver(() => {
-          const text = document.querySelector('[role="banner"] span')?.textContent;
+          const text = document.querySelector('[data-testid="banner-message"]')?.textContent;
           if (text && seen[seen.length - 1] !== text) seen.push(text);
         }).observe(document, { childList: true, subtree: true, characterData: true });
       });
