@@ -25,6 +25,13 @@
     filter 0.3s ease-in-out;
 }
 
+/* The globe camera fits and centres targets within its actual canvas. */
+@media (max-width: 767px) {
+  .container[data-right-drawer-open='true'] {
+    bottom: var(--phone-sheet-height);
+  }
+}
+
 /* Blur filter for non-interactive routes */
 /* Requirement 7.8: FOR routes /info, /login, /configuration, /account, /performance, /community/*, 
    THE MapView SHALL apply a blur(10px) filter */

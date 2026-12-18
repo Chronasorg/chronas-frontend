@@ -358,6 +358,17 @@
     "loading": "Chargement de l'histoire…",
     "unavailable": "L'histoire n'a pas pu être chargée.",
     "nothingLinked": "Rien n'est encore lié à {{name}}.",
+    "play": {
+      "start": "Lire son histoire",
+      "pause": "Pause",
+      "startLabel": "Lire son histoire : {{name}}",
+      "pauseLabel": "Pause : histoire de {{name}}"
+    },
+    "share": {
+      "label": "Copier le lien vers l’histoire de {{name}}",
+      "title": "Copier le lien vers cette histoire",
+      "copied": "Lien vers cette histoire copié"
+    },
     "phase": {
       "before": "Avant son époque",
       "after": "Après sa chute",

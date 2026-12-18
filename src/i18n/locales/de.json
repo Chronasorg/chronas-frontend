@@ -358,6 +358,17 @@
     "loading": "Die Geschichte wird geladen…",
     "unavailable": "Die Geschichte konnte nicht geladen werden.",
     "nothingLinked": "Mit {{name}} ist noch nichts verknüpft.",
+    "play": {
+      "start": "Geschichte abspielen",
+      "pause": "Pause",
+      "startLabel": "Geschichte abspielen: {{name}}",
+      "pauseLabel": "Pause: Geschichte von {{name}}"
+    },
+    "share": {
+      "label": "Link zur Geschichte von {{name}} kopieren",
+      "title": "Link zu dieser Geschichte kopieren",
+      "copied": "Link zu dieser Geschichte kopiert"
+    },
     "phase": {
       "before": "Vor seiner Zeit",
       "after": "Nach seinem Untergang",

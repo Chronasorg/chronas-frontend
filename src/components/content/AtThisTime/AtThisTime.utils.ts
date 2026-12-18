@@ -29,18 +29,6 @@ export const COLLAPSED_ROWS = 4;
 /** Rows shown after "Show more". */
 export const EXPANDED_ROWS = 12;
 
-/**
- * The part of the screen height the bottom sheet covers on phones (62dvh in
- * RightDrawer.module.css): a flight there moves its target up by half of it,
- * into the middle of the map strip above the sheet.
- */
-export const MOBILE_SHEET_SHARE = 0.62;
-
-/** The camera offset of a flight on phones, in pixels: [0, up by half the sheet]. */
-export function mobileFlyOffset(viewportHeight: number): [number, number] {
-  return [0, -Math.round((viewportHeight * MOBILE_SHEET_SHARE) / 2)];
-}
-
 const EVENT_KINDS: ReadonlySet<LinkedItemKind> = new Set<LinkedItemKind>([
   'battles',
   'sieges',

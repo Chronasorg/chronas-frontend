@@ -358,6 +358,17 @@
     "loading": "ストーリーを読み込み中…",
     "unavailable": "ストーリーを読み込めませんでした。",
     "nothingLinked": "{{name}}に関連する項目はまだありません。",
+    "play": {
+      "start": "歴史を再生",
+      "pause": "一時停止",
+      "startLabel": "歴史を再生: {{name}}",
+      "pauseLabel": "一時停止: {{name}}"
+    },
+    "share": {
+      "label": "{{name}}の歴史へのリンクをコピー",
+      "title": "この歴史へのリンクをコピー",
+      "copied": "この歴史へのリンクをコピーしました"
+    },
     "phase": {
       "before": "成立前",
       "after": "滅亡後",

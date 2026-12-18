@@ -196,6 +196,81 @@ describe('resolveAreaDeepLink: links that are not a province of the year', () =>
   });
 });
 
+/** A shared story link (issue #116): `story` names the ruler the drawer keeps. */
+describe('resolveAreaDeepLink with story', () => {
+  const ottomanYear: AreaData = {
+    Athens: ['OTT', 'greek', 'orthodox', 'Athens', 1000],
+    Thrace: ['OTT', 'greek', 'orthodox', 'Adrianople', 1000],
+    Morea: ['BYZ', 'greek', 'orthodox', 'Mistra', 500],
+  };
+  const withOttomans: EntityMetadata = {
+    ...metadata,
+    ruler: { ...metadata.ruler, OTT: { name: 'Ottoman Empire', color: 'rgba(4,5,6,1)' } },
+  };
+  const thule: Feature<Polygon | MultiPolygon> = {
+    type: 'Feature',
+    properties: { name: 'Thule' },
+    geometry: { type: 'Polygon', coordinates: [] },
+  };
+
+  it('keeps the story ruler for a province that has another ruler that year', () => {
+    expect(
+      resolveAreaDeepLink('Athens', 'ruler', ottomanYear, withOttomans, getEntityWiki, [], 'BYZ')
+    ).toMatchObject({ type: 'area', provinceId: 'Athens', storyRulerId: 'BYZ' });
+  });
+
+  it("opens a province of the story ruler when the link's province has no data that year", () => {
+    expect(
+      resolveAreaDeepLink(
+        'Thule',
+        'ruler',
+        ottomanYear,
+        withOttomans,
+        getEntityWiki,
+        [thule],
+        'BYZ'
+      )
+    ).toMatchObject({ type: 'area', provinceId: 'Morea', storyRulerId: 'BYZ' });
+  });
+
+  it('falls back to the link without story when the ruler has no province that year', () => {
+    const noByzantines: AreaData = { Athens: ['OTT', 'greek', 'orthodox', 'Athens', 1000] };
+    expect(
+      resolveAreaDeepLink(
+        'Thule',
+        'ruler',
+        noByzantines,
+        withOttomans,
+        getEntityWiki,
+        [thule],
+        'BYZ'
+      )
+    ).toEqual({ type: 'area', provinceId: 'Thule', provinceName: 'Thule' });
+  });
+
+  it('ignores a story the metadata has no ruler for, also names of Object.prototype', () => {
+    for (const story of ['NOPE', '__proto__', 'constructor', 'greek']) {
+      const content = resolveAreaDeepLink(
+        'Athens',
+        'ruler',
+        ottomanYear,
+        withOttomans,
+        getEntityWiki,
+        [],
+        story
+      );
+      expect(content, story).toMatchObject({ type: 'area', provinceId: 'Athens' });
+      expect(content, story).not.toHaveProperty('storyRulerId');
+    }
+  });
+
+  it('leaves entity links as they are', () => {
+    expect(
+      resolveAreaDeepLink('greek', 'ruler', ottomanYear, withOttomans, getEntityWiki, [], 'BYZ')
+    ).toMatchObject({ type: 'epic', epicId: 'greek' });
+  });
+});
+
 describe('resolveMarkerDeepLink', () => {
   const markers: Marker[] = [
     { _id: 'Abd_al-Malik', name: "'Abd al-Malik", type: 'p', year: 975, coo: [-4.7, 37.8] },

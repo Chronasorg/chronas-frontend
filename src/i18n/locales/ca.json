@@ -358,6 +358,17 @@
     "loading": "S'està carregant la història…",
     "unavailable": "No s'ha pogut carregar la història.",
     "nothingLinked": "Encara no hi ha res vinculat a {{name}}.",
+    "play": {
+      "start": "Reprodueix la seva història",
+      "pause": "Pausa",
+      "startLabel": "Reprodueix la seva història: {{name}}",
+      "pauseLabel": "Pausa: història de {{name}}"
+    },
+    "share": {
+      "label": "Copia l’enllaç a la història de {{name}}",
+      "title": "Copia l’enllaç a aquesta història",
+      "copied": "Enllaç a aquesta història copiat"
+    },
     "phase": {
       "before": "Abans del seu temps",
       "after": "Després de la seva caiguda",

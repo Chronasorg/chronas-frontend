@@ -5,6 +5,7 @@ import {
   parseURLState,
   getForeignSearch,
   isAppParam,
+  getShareableURL,
 } from './urlStateUtils';
 import { getYearFromURL, updateQueryStringParameter } from './mapUtils';
 
@@ -114,6 +115,7 @@ describe('parameters of others in front of the hash', () => {
         'color',
         'epics',
         'markersOff',
+        'story',
       ]) {
         expect(isAppParam(name), name).toBe(true);
       }
@@ -167,5 +169,55 @@ describe('parameters of others in front of the hash', () => {
 
     expect(window.location.search).toBe('');
     expect(getYearFromURL()).toBe(1300);
+  });
+});
+
+/** The story's share link (issue #116): the URL with the year and the ruler of the story. */
+describe('getShareableURL', () => {
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('is the address as it is without overrides', () => {
+    window.history.replaceState({}, '', '/?utm_source=mail#/?year=1025&type=area&value=Thrace');
+    expect(getShareableURL()).toBe(window.location.href);
+  });
+
+  it('replaces the year and adds story in the link only, behind the hash', () => {
+    window.history.replaceState({}, '', '/?utm_source=mail#/?year=1025&type=area&value=Thrace');
+    expect(getShareableURL({ year: 1300, story: 'BYZ' })).toBe(
+      `${window.location.origin}/?utm_source=mail#/?year=1300&type=area&value=Thrace&story=BYZ`
+    );
+    expect(window.location.hash).toBe('#/?year=1025&type=area&value=Thrace');
+  });
+
+  it('writes the overrides into a plain query string (no hash)', () => {
+    window.history.replaceState({}, '', '/?year=1025&type=area&value=Thrace');
+    expect(getShareableURL({ year: 1300, story: 'BYZ' })).toBe(
+      `${window.location.origin}/?year=1300&type=area&value=Thrace&story=BYZ`
+    );
+  });
+
+  it('encodes a story id', () => {
+    window.history.replaceState({}, '', '/#/?year=1025');
+    const link = new URL(getShareableURL({ story: 'a&b=c #d' }));
+    expect(new URLSearchParams(link.hash.slice(link.hash.indexOf('?') + 1)).get('story')).toBe(
+      'a&b=c #d'
+    );
+  });
+});
+
+describe('parseURLState story', () => {
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('reads story, and leaves out an empty or overlong one', () => {
+    window.history.replaceState({}, '', '/#/?type=area&value=Thrace&story=BYZ');
+    expect(parseURLState().story).toBe('BYZ');
+    window.history.replaceState({}, '', '/#/?type=area&value=Thrace&story=');
+    expect(parseURLState().story).toBeUndefined();
+    window.history.replaceState({}, '', `/#/?type=area&value=Thrace&story=${'x'.repeat(201)}`);
+    expect(parseURLState().story).toBeUndefined();
   });
 });

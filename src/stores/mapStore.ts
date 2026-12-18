@@ -660,13 +660,13 @@ export type MapStore = MapState & MapActions;
 /**
  * Default viewport values.
  * Requirement 2.2: THE MapStore SHALL initialize viewport with default values
- * (latitude: 37, longitude: 37, zoom: 2.5, minZoom: 2, bearing: 0, pitch: 0)
+ * (latitude: 37, longitude: 37, zoom: 2.5, minZoom: 0, bearing: 0, pitch: 0)
  */
 export const defaultViewport: ViewportState = {
   latitude: 37,
   longitude: 37,
   zoom: 2.5,
-  minZoom: 2,
+  minZoom: 0,
   bearing: 0,
   pitch: 0,
   width: typeof window !== 'undefined' ? window.innerWidth : 1024,

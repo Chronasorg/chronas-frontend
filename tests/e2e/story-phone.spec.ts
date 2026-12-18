@@ -80,6 +80,7 @@ for (const viewport of [
       const header = await box(page, 'story-header');
       const caption = await box(page, 'story-caption');
       const views = await box(page, 'story-views');
+      const share = await box(page, 'story-share');
 
       await expect(page.getByTestId('right-drawer-sheet-handle')).toHaveAttribute(
         'aria-expanded',
@@ -95,6 +96,11 @@ for (const viewport of [
       expect(caption.bottom).toBeLessThanOrEqual(header.bottom);
       expect(views.top).toBeGreaterThanOrEqual(header.bottom);
       expect(views.bottom).toBeLessThanOrEqual(sheet.bottom);
+      // Share: a 44px target inside the header and the screen
+      expect(share.width).toBeGreaterThanOrEqual(44);
+      expect(share.height).toBeGreaterThanOrEqual(44);
+      expect(share.top).toBeGreaterThanOrEqual(header.top);
+      expect(share.left + share.width).toBeLessThanOrEqual(viewport.width);
       expect(sheet.bottom).toBeLessThanOrEqual(viewport.height);
       // The timeline hides behind the open sheet and takes no taps
       await expect(page.getByTestId('timeline')).toHaveAttribute('inert', '');

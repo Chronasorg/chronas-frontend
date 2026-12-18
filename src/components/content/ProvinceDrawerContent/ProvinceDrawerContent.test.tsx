@@ -21,10 +21,11 @@
  * - getReligionGeneralMetadata: Gets religionGeneral metadata from religion ID
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { StrictMode } from 'react';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { ProvinceDrawerContent } from './ProvinceDrawerContent';
+import { loadRulerStory } from './RulerStory.lazy';
 import {
   getEntityMetadata,
   getReligionGeneralMetadata,
@@ -200,6 +201,10 @@ function serve(answers: Record<string, unknown> = {}): void {
 function requestedUrls(): string[] {
   return mockGet.mock.calls.map((call) => String(call[0]));
 }
+
+// The story is a lazy chunk (issue #116); loaded once here, it renders in the
+// first render, as the tests expect. ProvinceDrawerContent.lazy.test.tsx tests the wait.
+beforeAll(() => loadRulerStory());
 
 beforeEach(() => {
   // Within the lifetime of ROM_INFLUENCE_RESPONSE (-27 to 100)
@@ -1055,6 +1060,51 @@ describe('ProvinceDrawerContent', () => {
       expect(all).toHaveFocus();
     });
 
+    it('ends a play of the history when the gallery or a picture opens over the story (#116)', async () => {
+      serve({
+        [ROM_INFLUENCE]: ROM_INFLUENCE_RESPONSE,
+        [ROM_LINKED]: {
+          map: [],
+          media: [
+            {
+              type: 'Feature',
+              properties: {
+                n: 'Ara Pacis',
+                id: 'https://upload.wikimedia.org/wikipedia/commons/2/27/Ara_Pacis.jpg',
+                y: -9,
+                t: 'artefacts',
+              },
+              geometry: { type: 'Point', coordinates: [12.47, 41.91] },
+            },
+          ],
+        },
+      });
+      renderRuler();
+      const all = await screen.findByRole('button', { name: /^All 1/ });
+      const play = screen.getByTestId('story-play');
+
+      // The gallery: the story under it is inert, its Pause out of reach
+      fireEvent.click(play);
+      expect(play).toHaveAccessibleName('Pause the history of Roman Empire');
+      expect(useTimelineStore.getState().isStoryPlayActive).toBe(true);
+      fireEvent.click(all);
+      expect(useTimelineStore.getState().isStoryPlayActive).toBe(false);
+      expect(play).toHaveAccessibleName('Play its history: Roman Empire');
+      const gallery = screen.getByRole('dialog', { name: 'Pictures' });
+      fireEvent.keyDown(within(gallery).getByRole('button', { name: 'Back' }), { key: 'Escape' });
+
+      // A picture of the strip
+      fireEvent.click(play);
+      expect(useTimelineStore.getState().isStoryPlayActive).toBe(true);
+      const tile = within(screen.getByTestId('story-pictures'))
+        .getAllByRole('button')
+        .find((button) => button !== all);
+      if (!tile) throw new Error('the strip has no picture');
+      fireEvent.click(tile);
+      expect(useTimelineStore.getState().isStoryPlayActive).toBe(false);
+      expect(play).toHaveAccessibleName('Play its history: Roman Empire');
+    });
+
     it('opens Article, with the province row, when the ruler has no linked records', async () => {
       renderRuler();
 
@@ -1458,6 +1508,29 @@ describe('The story follows the year (Issue #17)', () => {
     fireEvent.click(screen.getByTestId('province-tab-ruler'));
     expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
     expect(mockGet).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the ruler of a shared story link where the province has another ruler', async () => {
+    const story = (rulerId: string, selection: number) => (
+      <ProvinceDrawerContent
+        provinceId="Italia"
+        provinceData={PHC_DATA}
+        metadata={SAMPLE_METADATA}
+        selection={selection}
+        storyRulerId={rulerId}
+      />
+    );
+    const { rerender } = render(story('ROM', click()));
+    expect(screen.getByRole('heading', { name: 'Roman Empire' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'At this time' })).toBeVisible();
+
+    // A ruler the metadata does not have: the province's ruler, as without a link
+    rerender(story('constructor', click()));
+    expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
+
+    // A click afterwards takes the province's ruler of that moment
+    rerender(panel(PHC_DATA, click()));
+    expect(screen.getByRole('heading', { name: 'Phoenicia' })).toBeInTheDocument();
   });
 
   it('takes the current ruler on a new selection, also of the same province', async () => {

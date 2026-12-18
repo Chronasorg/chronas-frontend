@@ -358,6 +358,17 @@
     "loading": "Caricamento della storia…",
     "unavailable": "Impossibile caricare la storia.",
     "nothingLinked": "Ancora nulla è collegato a {{name}}.",
+    "play": {
+      "start": "Riproduci la sua storia",
+      "pause": "Pausa",
+      "startLabel": "Riproduci la sua storia: {{name}}",
+      "pauseLabel": "Pausa: storia di {{name}}"
+    },
+    "share": {
+      "label": "Copia il link alla storia di {{name}}",
+      "title": "Copia il link a questa storia",
+      "copied": "Link a questa storia copiato"
+    },
     "phase": {
       "before": "Prima del suo tempo",
       "after": "Dopo la sua caduta",

@@ -21,7 +21,14 @@ import { useTimelineStore } from '../stores/timelineStore';
 import { useUIStore, type DrawerContent } from '../stores/uiStore';
 import { resolveAreaDeepLink, resolveMarkerDeepLink } from './areaDeepLink';
 import { DETAIL_LEVEL_PRESETS } from './detailLevelUtils';
-import { clearURLParams, parseURLState, type URLState } from './urlStateUtils';
+import {
+  clearURLParams,
+  getRawURLParam,
+  isValidStoryParam,
+  parseURLState,
+  updateURLState,
+  type URLState,
+} from './urlStateUtils';
 
 /** The marker limit of the `high` detail level, the most markers a year is loaded with. */
 const FULL_MARKER_LIMIT = DETAIL_LEVEL_PRESETS.high.markerLimit;
@@ -34,6 +41,8 @@ export interface PendingDeepLink {
   year: number;
   /** Drawer content when the link was read; a different one means the user selected something */
   drawerContent: DrawerContent | null;
+  /** The ruler of a shared story link (`story`), checked against the metadata when resolved */
+  story?: string;
 }
 
 /** The drawer link of `urlState`, for `year`; null if the URL has none. */
@@ -44,6 +53,7 @@ export function createPendingDeepLink(urlState: URLState, year: number): Pending
     value: urlState.value,
     year,
     drawerContent: useUIStore.getState().rightDrawerContent,
+    ...(urlState.type === 'area' && urlState.story !== undefined ? { story: urlState.story } : {}),
   };
 }
 
@@ -63,7 +73,8 @@ export function resolveDeepLink(pending: PendingDeepLink): DrawerContent | null 
       areaData,
       map.metadata,
       map.getEntityWiki,
-      map.provincesGeoJSON?.features
+      map.provincesGeoJSON?.features,
+      pending.story
     );
   }
   if (map.markersYear !== pending.year || map.isLoadingMarkers) return undefined;
@@ -189,6 +200,56 @@ export function cancelDeepLink(ref: { current: PendingDeepLink | null }): void {
  * the link stays in the URL and opens nothing.
  */
 export function processDeepLink(
+  ref: { current: PendingDeepLink | null },
+  pending: PendingDeepLink | null,
+  openRightDrawer: (content: DrawerContent) => void
+): void {
+  handleDeepLink(ref, pending, openRightDrawer);
+  // The URL keeps the `story` of a waiting area link, so a reload (or React's
+  // second mount in development) reads it again, and else that of the story
+  // the drawer shows: none once a link opened another drawer, was dropped or
+  // named a ruler the metadata lacks, and never a malformed one.
+  const waiting = ref.current;
+  syncStoryParam(
+    waiting?.type === 'area' ? waiting.story : storyOf(useUIStore.getState().rightDrawerContent)
+  );
+}
+
+/** The ruler of the story `content` keeps (a shared story link), if any. */
+function storyOf(content: DrawerContent | null): string | undefined {
+  return content?.type === 'area' ? content.storyRulerId : undefined;
+}
+
+/**
+ * Writes `story` into the URL, or removes the parameter (also an empty or
+ * overlong one parseURLState leaves out) when there is none to keep.
+ */
+function syncStoryParam(story: string | undefined): void {
+  const raw = getRawURLParam('story');
+  if (story === undefined || !isValidStoryParam(story)) {
+    if (raw !== null) clearURLParams(['story']);
+  } else if (raw !== story) {
+    updateURLState({ story });
+  }
+}
+
+/**
+ * Keeps the URL's `story` in step with the drawer (issue #116): while it shows
+ * the story of a shared link the URL names its ruler, so a reload, a copy of
+ * the address or a return to this history entry opens that story again;
+ * closing the drawer or another selection removes it, so Settings never
+ * shares a story that is not shown. Returns the unsubscribe.
+ */
+export function followStoryParam(): () => void {
+  return useUIStore.subscribe((state, previous) => {
+    if (state.rightDrawerContent !== previous.rightDrawerContent) {
+      syncStoryParam(storyOf(state.rightDrawerContent));
+    }
+  });
+}
+
+/** processDeepLink without its `story` cleanup. */
+function handleDeepLink(
   ref: { current: PendingDeepLink | null },
   pending: PendingDeepLink | null,
   openRightDrawer: (content: DrawerContent) => void

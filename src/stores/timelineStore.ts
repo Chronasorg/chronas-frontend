@@ -173,6 +173,12 @@ export interface TimelineState {
   isDefaultView: boolean;
   /** Whether autoplay is currently active */
   isAutoplayActive: boolean;
+  /**
+   * Whether a story's "Play its history" runs (issue #116, `useStoryPlay`,
+   * which sets it). MapView loads no markers for the years of a play, only for
+   * the year it ends on; `stopStoryPlay()` ends the play.
+   */
+  isStoryPlayActive: boolean;
   /** Autoplay configuration */
   autoplayConfig: AutoplayConfig;
   /** Epic items loaded from API */
@@ -209,6 +215,8 @@ export interface TimelineActions {
   startAutoplay: () => void;
   /** Stop autoplay */
   stopAutoplay: () => void;
+  /** Ends a running "Play its history" of the story (a picture or the gallery opens) */
+  stopStoryPlay: () => void;
   /** Update autoplay configuration */
   setAutoplayConfig: (config: Partial<AutoplayConfig>) => void;
   /** Set epic items */
@@ -369,6 +377,7 @@ export const initialState: TimelineState = {
   isExpanded: false,
   isDefaultView: true,
   isAutoplayActive: false,
+  isStoryPlayActive: false,
   autoplayConfig: { ...defaultAutoplayConfig },
   epicItems: [],
   battlesMapping: {},
@@ -824,6 +833,14 @@ export const useTimelineStore = create<TimelineStore>((set, get) => ({
       autoplayIntervalId = null;
     }
     set({ isAutoplayActive: false });
+  },
+
+  /**
+   * Ends a running "Play its history": `useStoryPlay` ends its play when the
+   * flag goes off.
+   */
+  stopStoryPlay: () => {
+    if (get().isStoryPlayActive) set({ isStoryPlayActive: false });
   },
 
   /**

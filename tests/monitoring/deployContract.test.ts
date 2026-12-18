@@ -382,6 +382,18 @@ describe('scripts/deploy.ts', () => {
     expect(deploy).toContain(`--cache-control "${HOUR}"`);
     expect(deploy).toContain(`--cache-control "${NO_CACHE}"`);
   });
+
+  it('keeps the JS, CSS and fonts of earlier builds for tabs opened before a deploy', () => {
+    // A lazy chunk (a language, the ruler story with its RulerStory-<hash>.css)
+    // is fetched when it is first used; an old tab then asks for the old file.
+    const sync = /aws s3 sync dist\/[^;]*?--delete[^;]*?\);/.exec(deploy)?.[0] ?? '';
+    expect(sync).not.toBe('');
+    for (const kind of ['*.js', '*.css', '*.woff2']) {
+      expect(sync).toContain(`--exclude "${kind}"`);
+      expect(deploy).toContain(`--recursive --exclude "*" --include "${kind}"`);
+    }
+    expect(deploy).toContain('--content-type "text/css"');
+  });
 });
 
 describe('the font faces of the built CSS', () => {

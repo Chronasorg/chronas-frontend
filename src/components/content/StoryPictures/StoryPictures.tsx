@@ -51,7 +51,7 @@ import { useTranslation } from 'react-i18next';
 import { trackEvent } from '@/analytics/trackEvent';
 import type { LinkedPicture, LinkedVideo } from '@/api/types';
 import { ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from '@/components/content/AtThisTime/AtThisTime';
-import { mobileFlyOffset, nameIn } from '@/components/content/AtThisTime/AtThisTime.utils';
+import { nameIn } from '@/components/content/AtThisTime/AtThisTime.utils';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useYearWhileShown } from '@/hooks/useYearWhileShown';
 import { useMapStore } from '@/stores/mapStore';
@@ -509,6 +509,8 @@ export function StoryPictures({
   const year = useYearWhileShown(paused);
   const setYear = useTimelineStore((s) => s.setYear);
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
+  // An overlay makes the story under it inert, its Pause too: it ends a play
+  const stopStoryPlay = useTimelineStore((s) => s.stopStoryPlay);
   const flyTo = useMapStore((s) => s.flyTo);
   const locale = useUIStore((s) => s.locale);
   const collapseSheet = useUIStore((s) => s.collapseSheet);
@@ -574,6 +576,7 @@ export function StoryPictures({
 
   const openGallery = (): void => {
     stopAutoplay();
+    stopStoryPlay();
     showOverlays(true, null);
   };
 
@@ -584,6 +587,7 @@ export function StoryPictures({
 
   const openPicture = (entry: GalleryEntry, from: HTMLElement): void => {
     stopAutoplay();
+    stopStoryPlay();
     trackEvent('story_picture_open', {
       entity_id: entityId,
       picture_kind: entry.kind,
@@ -602,7 +606,7 @@ export function StoryPictures({
     if (!viewing?.record.coordinates) return;
     const [longitude, latitude] = viewing.record.coordinates;
     if (viewing.record.year !== undefined) setYear(viewing.record.year);
-    // An expanded sheet covers the whole map; the offset is for the half-height one
+    // Reveal the map above the sheet before flying to the place.
     if (isMobile) collapseSheet();
     trackEvent('story_show_on_map', {
       entity_id: entityId,
@@ -614,7 +618,6 @@ export function StoryPictures({
       latitude,
       zoom: ROW_FLY_ZOOM,
       duration: ROW_FLY_DURATION_MS,
-      ...(isMobile ? { offset: mobileFlyOffset(window.innerHeight) } : {}),
     });
     // The map is what the visitor wants to see now: both overlays close
     restoreFocus.current = opener.current ?? fallbackFocus();

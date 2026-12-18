@@ -358,6 +358,17 @@
     "loading": "Wczytywanie historii…",
     "unavailable": "Nie udało się wczytać historii.",
     "nothingLinked": "Nic nie jest jeszcze powiązane z: {{name}}.",
+    "play": {
+      "start": "Odtwórz historię",
+      "pause": "Pauza",
+      "startLabel": "Odtwórz historię: {{name}}",
+      "pauseLabel": "Pauza: {{name}}"
+    },
+    "share": {
+      "label": "Skopiuj link do historii: {{name}}",
+      "title": "Skopiuj link do tej historii",
+      "copied": "Skopiowano link do tej historii"
+    },
     "phase": {
       "before": "Przed swoim czasem",
       "after": "Po upadku",

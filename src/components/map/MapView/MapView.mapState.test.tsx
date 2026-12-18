@@ -1,5 +1,6 @@
 /**
- * MapView sets `data-map-state` on the map container (issue #95).
+ * MapView sets `data-map-state` on the map container (issue #95), and reads
+ * no markers for the steps of a story's "Play its history" (issue #116).
  *
  * react-map-gl is replaced by a stub that keeps the props MapView passes to
  * `<Map>`, so the test can fire the map's events itself.
@@ -8,6 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import type { FeatureCollection } from 'geojson';
 import type * as MapViewUtils from './MapView.utils';
 
 const mapStub = vi.hoisted(() => {
@@ -46,7 +48,12 @@ vi.mock('react-map-gl/maplibre', async () => {
   return {
     default: Map,
     Map,
-    Source: ({ children }: { children?: ReactNode }) => <>{children}</>,
+    Source: ({ id, data, children }: { id: string; data: FeatureCollection; children?: ReactNode }) => (
+      <>
+        {id === 'markers' && <output data-testid="marker-count">{data.features.length}</output>}
+        {children}
+      </>
+    ),
     Layer: () => null,
   };
 });
@@ -59,6 +66,7 @@ vi.mock('./MapView.utils', async (importOriginal) => {
 
 import { MapView } from './MapView';
 import { useMapStore, initialState as mapInitialState } from '../../../stores/mapStore';
+import { useTimelineStore } from '../../../stores/timelineStore';
 import { READY_CHECK_INTERVAL_MS } from './useMapState';
 
 function fire(name: 'onStyleData' | 'onRender' | 'onError', event: object = {}): void {
@@ -134,5 +142,126 @@ describe('MapView data-map-state', () => {
     expect(container).toHaveAttribute('data-map-state', 'loading');
     fire('onError', { sourceId: 'provinces', error: new Error('worker failed') });
     expect(container).toHaveAttribute('data-map-state', 'error');
+  });
+});
+
+describe('MapView during a story play (issue #116)', () => {
+  const loadAreaData = vi.fn(() => Promise.resolve(null));
+  const loadMarkers = vi.fn(() => Promise.resolve([]));
+  const { selectedYear: initialYear } = useTimelineStore.getState();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    loadAreaData.mockClear();
+    loadMarkers.mockClear();
+    useMapStore.setState({
+      ...mapInitialState,
+      loadAreaData,
+      loadMarkers,
+      loadCities: vi.fn(() => Promise.resolve()),
+    });
+    useTimelineStore.setState({ selectedYear: 1000, isStoryPlayActive: false });
+  });
+
+  afterEach(() => {
+    useTimelineStore.setState({ selectedYear: initialYear, isStoryPlayActive: false });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Sets the timeline store and lets the 300 ms debounce of the year pass. */
+  function step(state: { selectedYear?: number; isStoryPlayActive?: boolean }, wait = 300): void {
+    act(() => {
+      useTimelineStore.setState(state);
+    });
+    act(() => {
+      vi.advanceTimersByTime(wait);
+    });
+  }
+
+  const markerYears = (): unknown[] => loadMarkers.mock.calls.map((call: unknown[]) => call[0]);
+  const areaYears = (): unknown[] => loadAreaData.mock.calls.map((call: unknown[]) => call[0]);
+
+  it('reads the area data of each step, the markers only of the year the play ends on', () => {
+    render(<MapView />);
+    expect(markerYears()).toEqual([1000]);
+
+    step({ selectedYear: 1018, isStoryPlayActive: true });
+    step({ selectedYear: 1036 });
+    expect(areaYears()).toEqual([1000, 1018, 1036]);
+    expect(markerYears()).toEqual([1000]);
+
+    // The last step ends the play: one read of its markers, after the debounce
+    step({ selectedYear: 1054, isStoryPlayActive: false }, 0);
+    expect(markerYears()).toEqual([1000]);
+    step({}, 300);
+    expect(markerYears()).toEqual([1000, 1054]);
+    expect(areaYears()).toEqual([1000, 1018, 1036, 1054]);
+  });
+
+  it('hides old markers through playback and pause until the matching data arrives', () => {
+    useMapStore.setState({
+      markersYear: 1000,
+      markers: [{ _id: 'start', name: 'Start', type: 'c', year: 1000, coo: [20, 40] }],
+    });
+    render(<MapView />);
+    const count = screen.getByTestId('marker-count');
+    expect(count).toHaveTextContent('1');
+    step({ selectedYear: 1018, isStoryPlayActive: true });
+    expect(count).toHaveTextContent('0');
+    step({ isStoryPlayActive: false });
+    expect(count).toHaveTextContent('0');
+    act(() => {
+      useMapStore.setState({
+        markersYear: 1018,
+        markers: [{ _id: 'paused', name: 'Paused', type: 'c', year: 1018, coo: [30, 45] }],
+      });
+    });
+    expect(count).toHaveTextContent('1');
+  });
+
+  it('reads the markers of the year a paused play stays on', () => {
+    render(<MapView />);
+    step({ selectedYear: 1018, isStoryPlayActive: true });
+    expect(markerYears()).toEqual([1000]);
+    step({ isStoryPlayActive: false }, 0);
+    expect(markerYears()).toEqual([1000, 1018]);
+    // Started and paused again on the same year: nothing to read
+    step({ isStoryPlayActive: true });
+    step({ isStoryPlayActive: false });
+    expect(markerYears()).toEqual([1000, 1018]);
+  });
+
+  it('reads no markers for a new marker limit while a play runs, once at its end', () => {
+    render(<MapView />);
+    step({ selectedYear: 1018, isStoryPlayActive: true });
+    act(() => {
+      useMapStore.setState({ markerLimit: 200 });
+    });
+    step({ selectedYear: 1036 });
+    step({}, 300);
+    expect(markerYears()).toEqual([1000]);
+    // Paused on the year the markers were last read for: read again with the new limit
+    step({ isStoryPlayActive: false }, 0);
+    expect(markerYears()).toEqual([1000, 1036]);
+    // Without a play a new limit reads them at once (after its debounce)
+    act(() => {
+      useMapStore.setState({ markerLimit: 300 });
+    });
+    step({}, 300);
+    expect(markerYears()).toEqual([1000, 1036, 1036]);
+  });
+
+  it('a stopped play on the year of the last marker read reads them again after a limit change', () => {
+    render(<MapView />);
+    step({ isStoryPlayActive: true });
+    act(() => {
+      useMapStore.setState({ markerLimit: 200 });
+    });
+    step({}, 300);
+    expect(markerYears()).toEqual([1000]);
+    step({ isStoryPlayActive: false }, 0);
+    expect(markerYears()).toEqual([1000, 1000]);
   });
 });

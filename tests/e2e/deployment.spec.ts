@@ -74,6 +74,49 @@ test.describe('Asset contract', () => {
     expect(problems, `asset contract:\n  - ${problems.slice(0, 50).join('\n  - ')}`).toEqual([]);
   });
 
+  test('reopening a story retries its failed stylesheet in the same tab', async ({ page }) => {
+    // Only the production bundle uses Vite's CSS preloader. Keep the drawer
+    // data local so this recovery test depends only on the built assets.
+    await page.route('**/v1/**', (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith('/metadata') && url.searchParams.get('type') === 'g') {
+        return route.fulfill({
+          json: { ruler: { BYZ: ['Byzantine Empire', '#633', 'Byzantine_Empire'] } },
+        });
+      }
+      if (url.pathname.endsWith('/areas/1025')) {
+        return route.fulfill({ json: { Thrace: ['BYZ', 'greek', 'orthodox', null, 1] } });
+      }
+      return route.fulfill({ json: [] });
+    });
+    let requests = 0;
+    await page.route(/\/assets\/RulerStory-[^/]+\.css$/, (route) => {
+      requests++;
+      return requests <= 2 ? route.abort('failed') : route.continue();
+    });
+
+    await page.goto(`${BASE_URL}/#/?year=1025&type=area&value=Thrace`, {
+      waitUntil: 'domcontentloaded',
+    });
+    const ruler = page.getByTestId('province-tab-ruler');
+    // A second outage still leaves a usable article and a further retry.
+    for (const attempt of [1, 2]) {
+      await expect(page.getByTestId('entity-name')).toHaveText('Byzantine Empire');
+      expect(requests).toBe(attempt);
+      await page.getByTestId('province-tab-culture').click();
+      await ruler.click();
+    }
+    await expect(page.getByTestId('story-header')).toBeVisible();
+    expect(requests).toBe(3);
+    expect(
+      await page.evaluate(() =>
+        Array.from(document.styleSheets).some(
+          (sheet) => sheet.href?.includes('/RulerStory-') && sheet.cssRules.length > 0
+        )
+      )
+    ).toBe(true);
+  });
+
   // The story digits (issue #17): the built CSS loads the self-hosted face
   // from /assets/, never as a data: URL the CSP's font-src would block.
   test('the built CSS loads the story digits font from /assets/ as font/woff2', async ({

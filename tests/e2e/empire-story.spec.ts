@@ -21,6 +21,11 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import type { Map as LibreMap, GeoJSONSource } from 'maplibre-gl';
+import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson';
+
+type MapWindow = Window & { __chronasMap?: LibreMap };
+
 const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/empire-story');
 const INFLUENCE = readFileSync(join(FIXTURE_DIR, 'byz-influence.json'), 'utf8');
 const LINKED = readFileSync(join(FIXTURE_DIR, 'byz-linked.json'), 'utf8');
@@ -317,6 +322,231 @@ test.describe('Empire story (fixtures)', () => {
     // The header stays above the views
     await expect(page.getByTestId('story-chart')).toBeVisible();
   });
+
+  test('Play its history runs from 1025 to 1454; the timeline follows', async ({ page }) => {
+    await openStory(page);
+    const slider = page.getByTestId('story-chart');
+    const yearLabel = page.locator('.vis-custom-time.selectedYear button');
+    await expect(yearLabel).toContainText('1025');
+
+    // The reads during the play: area data per step, none cancelled; markers
+    // only for the year it ends on
+    const markerYears: string[] = [];
+    const areaReads: string[] = [];
+    const cancelledAreaReads: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.endsWith('/v1/markers') && !url.searchParams.has('types')) {
+        markerYears.push(url.searchParams.get('year') ?? '');
+      }
+      if (/\/v1\/areas\/-?\d+$/.test(url.pathname)) areaReads.push(url.pathname);
+    });
+    page.on('requestfailed', (request) => {
+      if (/\/v1\/areas\/-?\d+$/.test(new URL(request.url()).pathname)) {
+        cancelledAreaReads.push(request.url());
+      }
+    });
+
+    // Every year of the play from one copy of the area data of 1025, read
+    // once: the steps do not depend on how fast the production API answers
+    let playYearData: Promise<Buffer> | null = null;
+    await page.route(
+      (url) => /\/v1\/areas\/-?\d+$/.test(url.pathname) && !url.pathname.endsWith('/areas/1025'),
+      async (route) => {
+        playYearData ??= route
+          .fetch({
+            url: route
+              .request()
+              .url()
+              .replace(/\/areas\/-?\d+$/, '/areas/1025'),
+          })
+          .then((response) => response.body());
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: await playYearData,
+        });
+      }
+    );
+
+    await page.getByRole('button', { name: 'Play its history: Byzantine Empire' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Pause the history of Byzantine Empire' })
+    ).toHaveText('Pause');
+    // Steps of 18 years (1059 years / 60, rounded up): 1043, 1061, ...
+    await expect(slider).toHaveAttribute('aria-valuenow', /^(1043|1061|1079)$/, {
+      timeout: 5_000,
+    });
+    // The timeline shows the years of the play as they come (1043, 1061, ... 1439)
+    const steps = Array.from({ length: 23 }, (_, i) => String(1043 + 18 * i));
+    await expect(yearLabel).toHaveText(new RegExp(`^(${steps.join('|')})$`), { timeout: 5_000 });
+
+    // 24 steps of at least 500 ms (each waits for its area data, all together
+    // at most PLAY_MAX_TOTAL_WAIT_MS): at most 22 s. The last one lands on
+    // 1454 and the play stops there
+    await expect(slider).toHaveAttribute('aria-valuenow', '1454', { timeout: 30_000 });
+    await expect(page.getByTestId('story-caption')).toContainText('1454');
+    await expect(page.getByTestId('story-provinces')).toHaveText('no territory');
+    await expect(yearLabel).toContainText('1454');
+    await expect(page).toHaveURL(/year=1454/);
+    await expect(
+      page.getByRole('button', { name: 'Play its history: Byzantine Empire' })
+    ).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(slider).toHaveAttribute('aria-valuenow', '1454');
+    await expect.poll(() => markerYears).toEqual(['1454']);
+    expect(cancelledAreaReads).toEqual([]);
+    // At most one read per step (a year read before comes from the cache)
+    expect(areaReads.length).toBeLessThanOrEqual(24);
+    expect(new Set(areaReads).size).toBe(areaReads.length);
+  });
+
+  test('Pause stops the play and restores only the markers of the paused year', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.endsWith('/v1/markers') && !url.searchParams.has('types'),
+      (route) => {
+        const year = Number(new URL(route.request().url()).searchParams.get('year'));
+        return route.fulfill({
+          json: [{ _id: String(year), name: 'Test city', type: 'c', year, coo: [28, 41] }],
+        });
+      }
+    );
+    const markerIds = () =>
+      page.evaluate(async () => {
+        const source = (window as MapWindow).__chronasMap?.getSource<GeoJSONSource>('markers');
+        const data = await source?.getData();
+        return data?.type === 'FeatureCollection'
+          ? data.features.map((f) => f.properties?.['id'])
+          : null;
+      });
+    await openStory(page);
+    await expect.poll(markerIds).toEqual(['1025']);
+    const slider = page.getByTestId('story-chart');
+    await page.getByRole('button', { name: 'Play its history: Byzantine Empire' }).click();
+    await expect(slider).not.toHaveAttribute('aria-valuenow', '1025', { timeout: 5_000 });
+    await expect.poll(markerIds).toEqual([]);
+    await page.getByRole('button', { name: 'Pause the history of Byzantine Empire' }).click();
+    const paused = await slider.getAttribute('aria-valuenow');
+    await expect.poll(markerIds).toEqual([paused]);
+    await page.waitForTimeout(1_500);
+    await expect(slider).toHaveAttribute('aria-valuenow', paused ?? '');
+    await expect(
+      page.getByRole('button', { name: 'Play its history: Byzantine Empire' })
+    ).toBeVisible();
+  });
+
+  test('Share copies a link with the year, the area and the story; the link opens the same story', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openStory(page);
+    const share = page.getByRole('button', {
+      name: 'Copy the link to the story of Byzantine Empire',
+    });
+    await share.click();
+    await expect(page.getByTestId('story-share-status')).toHaveText('Link to this story copied');
+    await expect(page.getByTestId('story-share-status')).toHaveText('', { timeout: 5_000 });
+
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const copied = new URL(link);
+    expect(copied.origin).toBe(new URL(page.url()).origin);
+    const query = new URLSearchParams(copied.hash.split('?')[1] ?? '');
+    expect(query.get('year')).toBe('1025');
+    expect(query.get('type')).toBe('area');
+    expect(query.get('value')).toBe('Thrace');
+    expect(query.get('story')).toBe('BYZ');
+
+    // A fresh load of the copied link: the same panel, on Story, at the same year
+    await page.goto('about:blank');
+    await openStory(page, link);
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Thrace');
+    await expect(
+      page.getByTestId('right-drawer').getByRole('tab', { name: 'Story' })
+    ).toHaveAttribute('aria-selected', 'true');
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1025');
+  });
+
+  test('Share right after a year change copies that year and the story, also where the province has another ruler', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // In 1030 Thrace belongs to the Kievan Rus' (production area data, one ruler changed)
+    await page.route(
+      (url) => url.pathname.endsWith('/v1/areas/1030'),
+      async (route) => {
+        const response = await route.fetch();
+        const areas = (await response.json()) as Record<string, unknown[]>;
+        const thrace = areas['Thrace'];
+        if (!Array.isArray(thrace)) throw new Error('The area data of 1030 has no Thrace');
+        thrace[0] = 'KRU';
+        await route.fulfill({ response, json: areas });
+      }
+    );
+    await mockNoLinkedKievanRus(page);
+    await page.route('**/v1/metadata/a_ruler_KRU', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: KRU_INFLUENCE })
+    );
+    await openStory(page);
+    const slider = page.getByRole('slider', { name: 'Year in the history of Byzantine Empire' });
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    // At once, before the map writes the year into the URL (after a pause)
+    await page
+      .getByRole('button', { name: 'Copy the link to the story of Byzantine Empire' })
+      .click();
+    await expect(page.getByTestId('story-share-status')).toHaveText('Link to this story copied');
+    await expect(slider).toHaveAttribute('aria-valuenow', '1030');
+
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    const query = new URLSearchParams(new URL(link).hash.split('?')[1] ?? '');
+    expect(query.get('year')).toBe('1030');
+    expect(query.get('value')).toBe('Thrace');
+    expect(query.get('story')).toBe('BYZ');
+
+    // The copied link opens the Byzantine story, not the province's ruler of 1030
+    await page.goto('about:blank');
+    await openStory(page, link);
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Thrace');
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1030');
+    // The address keeps the story while it is shown: a reload opens the
+    // Byzantine story again
+    await expect(page).toHaveURL(/story=BYZ/);
+    await page.reload();
+    await expect(page.getByTestId('story-header')).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1030');
+
+    // A link without story keeps the old behaviour: the province's ruler of that year
+    await page.evaluate(() => {
+      window.location.hash = '#/?year=1030&type=area&value=Thrace';
+    });
+    await expect(page.getByTestId('story-lifetime')).toHaveText('860 to 1240');
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toHaveCount(0);
+    await expect(page).not.toHaveURL(/story=/);
+
+    // Back to the story's history entry: the Byzantine story again, story kept
+    await page.goBack();
+    await expect(
+      page.getByTestId('story-header').getByRole('heading', { name: 'Byzantine Empire' })
+    ).toBeVisible();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1030');
+    await expect(page).toHaveURL(/story=BYZ/);
+    // Closing the drawer removes it, so Settings shares no story that is not shown
+    await page.getByTestId('right-drawer-close').click();
+    await expect(page).not.toHaveURL(/story=/);
+  });
 });
 
 test.describe('Empire story on a phone (fixtures)', () => {
@@ -408,6 +638,44 @@ test.describe('Empire story on a phone (fixtures)', () => {
     expect(point.x).toBeLessThan(375);
     expect(point.y).toBeGreaterThan(0);
     expect(point.y).toBeLessThan(sheetTop);
+  });
+});
+
+test.describe('Mongol Empire on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+  test('Play fits every 1259 province above the sheet', async ({ page }) => {
+    await openStory(page, '/#/?year=1259&type=area&value=Altai');
+    await expect(page.getByTestId('story-header')).toContainText('Mongol Empire');
+    // Keep the actual start-year geometry in the browser while the map advances.
+    const vertices = await page.waitForFunction(async () => {
+      const source = (window as MapWindow).__chronasMap?.getSource<GeoJSONSource>('provinces');
+      const data = (await source?.getData()) as
+        FeatureCollection<Polygon | MultiPolygon> | undefined;
+      const provinces = data?.features.filter((f) => f.properties?.['r'] === 'KHA');
+      if (!provinces?.length) return false;
+      return provinces.flatMap(({ geometry }) =>
+        geometry.type === 'Polygon' ? geometry.coordinates.flat() : geometry.coordinates.flat(2)
+      );
+    });
+    await page.getByTestId('story-play').click();
+    await expect(page.getByTestId('story-chart')).not.toHaveAttribute('aria-valuenow', '1259');
+    await expect
+      .poll(() =>
+        vertices.evaluate((points) => {
+          const map = (window as MapWindow).__chronasMap;
+          const sheet = document.querySelector('[data-testid="right-drawer"]');
+          if (!points || !map || map.isMoving() || !sheet) return false;
+          const rect = map.getContainer().getBoundingClientRect();
+          const bottom = Math.min(rect.height, sheet.getBoundingClientRect().top - rect.top);
+          return points.every(([lng, lat]) => {
+            if (lng === undefined || lat === undefined) return false;
+            const { x, y } = map.project([lng, lat]);
+            return x >= 0 && x <= rect.width && y >= 0 && y <= bottom;
+          });
+        })
+      )
+      .toBe(true);
   });
 });
 

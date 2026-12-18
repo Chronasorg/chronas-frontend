@@ -28,15 +28,36 @@
  * `story_chart_drag`, bundled: one event per burst, with the year it started
  * from and the year it ended on, and none for a burst that ends where it
  * started.
+ *
+ * "Play its history" (issue #116, `useStoryPlay`): a button at the end of the
+ * year line runs the years of the chart from the selected year (or from the
+ * first, at or outside the end) to the last one in about 30 seconds, and
+ * turns into "Pause" while it runs. Its accessible name has the entity's name.
+ * A year picked on the chart stops it.
+ *
+ * "Share" (issue #116, `StoryShare`): a button at the end of the name line
+ * copies the link of the current view (`getShareableURL()`, as Settings does)
+ * with the year the header shows (the URL gets it only after the map's pause)
+ * and `story=<ruler>`: with the drawer's `type=area&value=` it opens the same
+ * story, also in a year the province had another ruler or no data (see
+ * resolveAreaDeepLink). "Link to this story copied" shows for SHARE_CONFIRMATION_MS in a
+ * status region (read by screen readers) and the copy is reported as
+ * `story_share_copy`. A refused clipboard only logs a console warning.
  */
 
 import type React from 'react';
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { cancelBundledEvent, hasBundledEvent, trackEventBundled } from '@/analytics/trackEvent';
+import {
+  cancelBundledEvent,
+  hasBundledEvent,
+  trackEvent,
+  trackEventBundled,
+} from '@/analytics/trackEvent';
 import type { InfluencePoint, MetadataEntry, StoryDimension } from '@/api/types';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTimelineStore } from '@/stores/timelineStore';
+import { useStoryPlay } from './useStoryPlay';
 import {
   LIGHT_TEXT,
   legibleAlpha,
@@ -44,6 +65,7 @@ import {
   textInkFor,
   type TextInk,
 } from '@/utils/colorContrast';
+import { getShareableURL, isValidStoryParam } from '@/utils/urlStateUtils';
 import { wikimediaSources } from '@/utils/wikimediaImage';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import styles from './StoryHeader.module.css';
@@ -123,6 +145,83 @@ interface StoryChartProps {
   year: number;
   dimension: StoryDimension;
   entityId: string;
+  /** Called when the visitor picks a year on the chart: it stops a running play. */
+  onPick: () => void;
+}
+
+/** How long "Link to this story copied" shows after a copy, in milliseconds. */
+export const SHARE_CONFIRMATION_MS = 2000;
+
+interface StoryShareProps {
+  name: string;
+  dimension: StoryDimension;
+  entityId: string;
+}
+
+/** The share button: copies the link of the current view and confirms it. */
+function StoryShare({ name, dimension, entityId }: StoryShareProps): React.ReactElement {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = null;
+    };
+  }, []);
+
+  const copy = async (): Promise<void> => {
+    try {
+      // The year the header shows (the map writes it into the URL only after a
+      // pause), and the ruler: the province may have another one in that year.
+      // Only a `story` the receiving app reads; else the link leaves it out.
+      const story = dimension === 'ruler' && isValidStoryParam(entityId) ? entityId : undefined;
+      const url = getShareableURL({
+        year: useTimelineStore.getState().selectedYear,
+        story,
+      });
+      // Without a clipboard (an insecure origin) this throws as a refusal does
+      await navigator.clipboard.writeText(url);
+    } catch (err) {
+      console.warn('Clipboard write failed:', err);
+      return;
+    }
+    trackEvent('story_share_copy', { entity_type: dimension, entity_id: entityId });
+    if (!mounted.current) return;
+    if (timer.current !== null) clearTimeout(timer.current);
+    setCopied(true);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setCopied(false);
+    }, SHARE_CONFIRMATION_MS);
+  };
+
+  return (
+    <span className={styles['share']}>
+      <button
+        type="button"
+        className={styles['shareButton']}
+        onClick={() => {
+          void copy();
+        }}
+        aria-label={t('story.share.label', { name })}
+        title={t('story.share.title')}
+        data-testid="story-share"
+      >
+        <svg className={styles['shareIcon']} viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1" />
+        </svg>
+      </button>
+      {/* Always there, so screen readers announce the text when it appears */}
+      <span className={styles['shareStatus']} role="status" data-testid="story-share-status">
+        {copied ? t('story.share.copied') : ''}
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -140,6 +239,7 @@ function StoryChart({
   year,
   dimension,
   entityId,
+  onPick,
 }: StoryChartProps): React.ReactElement {
   const { t } = useTranslation();
   const setYear = useTimelineStore((s) => s.setYear);
@@ -184,8 +284,9 @@ function StoryChart({
 
   const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
     if (event.button !== 0) return;
-    // A year the visitor picks ends autoplay, which would otherwise move on from it
+    // A year the visitor picks ends autoplay and a play, which would otherwise move on from it
     stopAutoplay();
+    onPick();
     dragging.current = true;
     // jsdom has no pointer capture
     if ('setPointerCapture' in event.currentTarget) {
@@ -225,6 +326,7 @@ function StoryChart({
     }
     event.preventDefault();
     stopAutoplay();
+    onPick();
     moveTo(clampToChart(chart, next));
   };
 
@@ -307,6 +409,7 @@ export function StoryHeader({
   const chart = useMemo(() => buildChart(points), [points]);
   const lifetime = useMemo(() => lifetimeOf(points), [points]);
   const phase = lifetimePhase(lifetime, year);
+  const play = useStoryPlay({ lifetime, dimension, entityId, isMobile: compact });
 
   const colors = useMemo(() => {
     const { tone, ink, surface } = headerInk(entity.color);
@@ -348,6 +451,12 @@ export function StoryHeader({
             />
           </span>
         )}
+        <StoryShare
+          key={`${dimension}:${entityId}`}
+          name={entity.name}
+          dimension={dimension}
+          entityId={entityId}
+        />
       </div>
 
       {chart && (
@@ -360,6 +469,7 @@ export function StoryHeader({
           year={year}
           dimension={dimension}
           entityId={entityId}
+          onPick={play.stop}
         />
       )}
 
@@ -376,6 +486,26 @@ export function StoryHeader({
                 : t(phaseTextKeys(lifetime, phase).caption)}
             </span>
           </>
+        )}
+        {chart && lifetime && (
+          <button
+            type="button"
+            className={styles['play']}
+            onClick={play.toggle}
+            aria-label={t(play.playing ? 'story.play.pauseLabel' : 'story.play.startLabel', {
+              name: entity.name,
+            })}
+            data-playing={play.playing ? 'true' : undefined}
+            data-testid="story-play"
+          >
+            {/* The pill; the button around it is the target (44px on phones) */}
+            <span className={styles['playPill']}>
+              <svg className={styles['playIcon']} viewBox="0 0 16 16" aria-hidden="true">
+                <path d={play.playing ? 'M3 2h4v12H3zM9 2h4v12H9z' : 'M3 1.5v13l11-6.5z'} />
+              </svg>
+              {t(play.playing ? 'story.play.pause' : 'story.play.start')}
+            </span>
+          </button>
         )}
       </p>
     </header>

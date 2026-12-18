@@ -7,6 +7,7 @@ import type { Marker } from '../api/types';
 import {
   cancelDeepLink,
   createPendingDeepLink,
+  followStoryParam,
   processDeepLink,
   resetDeepLinkMarkers,
   resolveDeepLink,
@@ -203,6 +204,85 @@ describe('drawer deep links', () => {
     loadAreaData();
     processDeepLink(ref, ref.current, openRightDrawer);
     expect(openRightDrawer).not.toHaveBeenCalled();
+  });
+
+  it('keeps the ruler of a shared story link, and story in the URL while it is shown', () => {
+    openRightDrawer.mockImplementation((content) => {
+      useUIStore.getState().openRightDrawer(content);
+    });
+    const stopFollowing = followStoryParam();
+    goTo('#/?year=1000&type=area&value=Athens&story=BYZ');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(ref.current).toMatchObject({ value: 'Athens', story: 'BYZ' });
+    // Still in the URL while the link waits (a reload, React's second mount in development)
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens&story=BYZ');
+
+    loadAreaData();
+    processDeepLink(ref, ref.current, openRightDrawer);
+    expect(openRightDrawer).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'area', provinceId: 'Athens', storyRulerId: 'BYZ' })
+    );
+    // Kept while the story is shown: a reload or a copy of the address opens it again
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens&story=BYZ');
+    expect(pendingFor()).toMatchObject({ story: 'BYZ' });
+
+    // Another selection removes it, so Settings shares no story that is not shown
+    useUIStore
+      .getState()
+      .openRightDrawer({ type: 'area', provinceId: 'Athens', provinceName: 'Athens' });
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens');
+
+    // The story again (back/forward to its entry), then the drawer closes,
+    // as App handles it: the URL read before the drawer closes
+    goTo('#/?year=1000&type=area&value=Athens&story=BYZ');
+    const urlState = parseURLState();
+    useUIStore.getState().closeRightDrawer();
+    processDeepLink(ref, createPendingDeepLink(urlState, 1000), openRightDrawer);
+    expect(useUIStore.getState().rightDrawerContent).toMatchObject({ storyRulerId: 'BYZ' });
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens&story=BYZ');
+    useUIStore.getState().closeRightDrawer();
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens');
+    stopFollowing();
+  });
+
+  it('removes a story the metadata lacks once the link opened', () => {
+    openRightDrawer.mockImplementation((content) => {
+      useUIStore.getState().openRightDrawer(content);
+    });
+    goTo('#/?year=1000&type=area&value=Athens&story=XYZ');
+    loadAreaData();
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(openRightDrawer).toHaveBeenCalledWith(
+      expect.not.objectContaining({ storyRulerId: expect.anything() })
+    );
+    expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens');
+  });
+
+  it('removes an empty or overlong story parseURLState leaves out', () => {
+    for (const story of ['', 'B'.repeat(201)]) {
+      goTo(`#/?year=1000&type=area&value=Athens&story=${story}`);
+      expect(parseURLState()).not.toHaveProperty('story');
+      processDeepLink(ref, pendingFor(), openRightDrawer);
+      expect(ref.current).not.toBeNull();
+      expect(window.location.hash).toBe('#/?year=1000&type=area&value=Athens');
+    }
+  });
+
+  it('removes story from the URL when the link is dropped', () => {
+    goTo('#/?year=1000&type=area&value=Athens&story=BYZ');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    useTimelineStore.setState({ selectedYear: 1001 });
+    processDeepLink(ref, ref.current, openRightDrawer);
+    expect(window.location.hash).toBe('#/?year=1000');
+  });
+
+  it('removes story from a URL without a drawer link, and reads it for area links only', () => {
+    goTo('#/?year=1000&story=BYZ');
+    processDeepLink(ref, pendingFor(), openRightDrawer);
+    expect(window.location.hash).toBe('#/?year=1000');
+
+    goTo('#/?year=1000&type=marker&value=Battle_of_Hastings&story=BYZ');
+    expect(pendingFor()).not.toHaveProperty('story');
   });
 });
 

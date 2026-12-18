@@ -353,6 +353,9 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
                       metadata={metadata}
                       {...(selection !== undefined ? { selection } : {})}
                       {...(content.wikiUrl ? { wikiUrl: content.wikiUrl } : {})}
+                      {...(content.storyRulerId !== undefined
+                        ? { storyRulerId: content.storyRulerId }
+                        : {})}
                     />
                   );
                 }

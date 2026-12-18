@@ -29,6 +29,14 @@ export interface URLState {
   epics?: string;
   /** Comma-separated list of marker filter keys that are OFF (opt-out, keeps URL short) */
   markersOff?: string;
+  /**
+   * The ruler whose story a shared link opens (issue #116): the province
+   * drawer of `value` keeps this ruler, also when the province had another one
+   * that year. It stays in the URL while the drawer shows that story (a reload
+   * or a copy of the address opens it again) and goes when the drawer closes
+   * or shows something else (see syncStoryParam in drawerDeepLink.ts).
+   */
+  story?: string;
 }
 
 /**
@@ -39,6 +47,17 @@ export interface URLState {
  * campaign tags (`utm_source`), click IDs (`gclid`, `fbclid`). Google Analytics
  * reads those from the query string, so the app leaves them where they are.
  */
+/** The longest `story` value read from a URL (dataset ids are far shorter). */
+const MAX_STORY_PARAM_LENGTH = 200;
+
+/**
+ * Whether `value` can be the `story` of a link: parseURLState reads only such
+ * a value, so the story's share button and the drawer write only such one.
+ */
+export function isValidStoryParam(value: string): boolean {
+  return value !== '' && value.length <= MAX_STORY_PARAM_LENGTH;
+}
+
 const APP_PARAMS: ReadonlySet<string> = new Set([
   // This app (see URLState)
   'year',
@@ -49,6 +68,7 @@ const APP_PARAMS: ReadonlySet<string> = new Set([
   'color',
   'epics',
   'markersOff',
+  'story',
   // The legacy app only (see legacyUrl.ts)
   'position',
   'fill',
@@ -102,22 +122,8 @@ export function getForeignSearch(search: string = window.location.search): strin
  * parseURLState() // { year: 1000, type: 'area', value: 'Athens' }
  */
 export function parseURLState(): URLState {
-  // Prefer HashRouter query params (`/#/?year=1000`), fall back to the regular
-  // `window.location.search`. This mirrors getQueryStringParameter in mapUtils.ts
-  // which writes into whichever shape the current URL uses.
-  const hash = window.location.hash;
-  const hashQueryIndex = hash.indexOf('?');
-  let queryString: string;
-  if (hashQueryIndex !== -1) {
-    queryString = hash.slice(hashQueryIndex + 1);
-  } else if (window.location.search) {
-    const search = window.location.search;
-    queryString = search.startsWith('?') ? search.slice(1) : search;
-  } else {
-    return {};
-  }
-
-  const params = new URLSearchParams(queryString);
+  const params = currentQueryParams();
+  if (!params) return {};
 
   const state: URLState = {};
 
@@ -175,7 +181,61 @@ export function parseURLState(): URLState {
     state.markersOff = markersOffParam;
   }
 
+  // Parse story (a ruler id; checked against the metadata where it is used)
+  const storyParam = params.get('story');
+  if (storyParam !== null && isValidStoryParam(storyParam)) {
+    state.story = storyParam;
+  }
+
   return state;
+}
+
+/**
+ * The query params of the current URL: HashRouter's (`/#/?year=1000`), else
+ * those of `window.location.search`; null without any. This mirrors
+ * getQueryStringParameter in mapUtils.ts, which writes into whichever shape
+ * the current URL uses.
+ */
+function currentQueryParams(): URLSearchParams | null {
+  const hash = window.location.hash;
+  const hashQueryIndex = hash.indexOf('?');
+  if (hashQueryIndex !== -1) return new URLSearchParams(hash.slice(hashQueryIndex + 1));
+  const search = window.location.search;
+  if (!search) return null;
+  return new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+}
+
+/**
+ * The value of `key` in the URL as it is, also one parseURLState leaves out
+ * (an empty or overlong `story`); null if the URL has no such parameter.
+ */
+export function getRawURLParam(key: keyof URLState): string | null {
+  return currentQueryParams()?.get(key) ?? null;
+}
+
+/**
+ * The URL parts (`search`, `hash`) of the current URL with `mutate` applied to
+ * its query params, in the shape the URL has (see replaceQueryParams).
+ */
+function mutatedQueryParts(mutate: (params: URLSearchParams) => void): {
+  search: string;
+  hash?: string;
+} {
+  const { hash, search } = window.location;
+
+  if (hash.startsWith('#/')) {
+    const queryIndex = hash.indexOf('?');
+    const path = queryIndex === -1 ? hash : hash.slice(0, queryIndex);
+    const params = new URLSearchParams(queryIndex === -1 ? '' : hash.slice(queryIndex + 1));
+    mutate(params);
+    const query = params.toString();
+    return { search: getForeignSearch(search), hash: query ? `${path}?${query}` : path };
+  }
+
+  const params = new URLSearchParams(search);
+  mutate(params);
+  const query = params.toString();
+  return { search: query ? `?${query}` : '' };
 }
 
 /**
@@ -192,22 +252,21 @@ export function parseURLState(): URLState {
  * `gclid`) stay where they are, see `getForeignSearch`.
  */
 function replaceQueryParams(mutate: (params: URLSearchParams) => void): void {
-  const { hash, search } = window.location;
+  replaceUrl(mutatedQueryParts(mutate));
+}
 
-  if (hash.startsWith('#/')) {
-    const queryIndex = hash.indexOf('?');
-    const path = queryIndex === -1 ? hash : hash.slice(0, queryIndex);
-    const params = new URLSearchParams(queryIndex === -1 ? '' : hash.slice(queryIndex + 1));
-    mutate(params);
-    const query = params.toString();
-    replaceUrl({ search: getForeignSearch(search), hash: query ? `${path}?${query}` : path });
-    return;
-  }
-
-  const params = new URLSearchParams(search);
-  mutate(params);
-  const query = params.toString();
-  replaceUrl({ search: query ? `?${query}` : '' });
+/** Sets each of `values` in `params`; an `undefined` value removes its parameter. */
+function setParams(
+  params: URLSearchParams,
+  values: { [K in keyof URLState]?: URLState[K] | undefined }
+): void {
+  Object.entries<string | number | undefined>(values).forEach(([key, value]) => {
+    if (value !== undefined) {
+      params.set(key, String(value));
+    } else {
+      params.delete(key);
+    }
+  });
 }
 
 /**
@@ -231,14 +290,7 @@ function replaceQueryParams(mutate: (params: URLSearchParams) => void): void {
  */
 export function updateURLState(params: Partial<URLState>): void {
   replaceQueryParams((searchParams) => {
-    // Type assertion since Object.entries loses type info
-    (Object.entries(params) as [string, string | number | undefined][]).forEach(([key, value]) => {
-      if (value !== undefined) {
-        searchParams.set(key, String(value));
-      } else {
-        searchParams.delete(key);
-      }
-    });
+    setParams(searchParams, params);
   });
 }
 
@@ -274,10 +326,29 @@ export function hasDrawerParams(): boolean {
 
 /**
  * Returns the current full shareable URL (includes hash + all state params).
+ *
+ * `overrides` replace parameters of the current URL in the returned link only,
+ * not in the address bar: the story's share button passes the year the app
+ * shows, which the map writes into the URL only after a pause (MapView), and
+ * the ruler of the story (`story`). An `undefined` override leaves that
+ * parameter out of the link.
  */
-export function getShareableURL(): string {
+export function getShareableURL(overrides?: {
+  [K in keyof URLState]?: URLState[K] | undefined;
+}): string {
   if (typeof window === 'undefined') {
     return '';
   }
-  return window.location.href;
+  if (!overrides) return window.location.href;
+  try {
+    const url = new URL(window.location.href);
+    const parts = mutatedQueryParts((params) => {
+      setParams(params, overrides);
+    });
+    url.search = parts.search;
+    if (parts.hash !== undefined) url.hash = parts.hash;
+    return url.href;
+  } catch {
+    return window.location.href;
+  }
 }

@@ -259,6 +259,37 @@
   min-height: 0;
 }
 
+/* The block the Ruler tab shows while the story's chunk loads (issue #116): the
+ * height of the story header as it first renders (StoryHeader.module.css: the
+ * name and the year line, 84px; 64px compact on phones; its chart comes later
+ * with the provinces data, which the story reads once the chunk is there) and
+ * the header's fallback colour, which the ruler's colour replaces */
+.storyPlaceholder {
+  position: relative;
+  flex-shrink: 0;
+  height: 84px;
+  background-color: #455a64;
+}
+
+/* The placeholder's status, for screen readers only */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 767px) {
+  .storyPlaceholder {
+    height: 64px;
+  }
+}
+
 /* Carries the inertness of the story behind a picture overlay (RulerStory); the
  * scroll area of the story on short phone screens (see below) */
 .storyBody {

@@ -422,7 +422,7 @@ function deploy(environment: string): void {
   run(
     `aws s3 sync dist/ s3://${config.s3Bucket}/ --delete ` +
     `--exclude "*.js" --exclude "*.js.map" --exclude "index.html" --exclude "api/*" ` +
-    `--exclude "styles/*" --exclude "*.woff2" ` +
+    `--exclude "styles/*" --exclude "*.woff2" --exclude "*.css" ` +
     `--cache-control "public, max-age=31536000, immutable" ` +
     `--profile ${config.awsProfile} --region ${config.awsRegion}`
   );
@@ -474,6 +474,22 @@ function deploy(environment: string): void {
     `aws s3 cp dist/ s3://${config.s3Bucket}/ ` +
     `--recursive --exclude "*" --include "*.woff2" ` +
     `--content-type "font/woff2" ` +
+    `--cache-control "public, max-age=31536000, immutable" ` +
+    `--metadata-directive REPLACE ` +
+    `--profile ${config.awsProfile} --region ${config.awsRegion}`
+  );
+
+  // Style sheets (assets/*.css, fingerprinted by Vite). Excluded from the sync
+  // above, so --delete keeps the style sheets of earlier builds, as it keeps
+  // their JS and fonts: a lazy chunk with CSS of its own (the ruler story,
+  // RulerStory-<hash>.css, issue #116) is fetched the first time it is used,
+  // and a tab opened before a deploy still asks for the old file then. Vite's
+  // preload rejects the import when that style sheet does not load.
+  console.log('   Uploading style sheets...');
+  run(
+    `aws s3 cp dist/ s3://${config.s3Bucket}/ ` +
+    `--recursive --exclude "*" --include "*.css" ` +
+    `--content-type "text/css" ` +
     `--cache-control "public, max-age=31536000, immutable" ` +
     `--metadata-directive REPLACE ` +
     `--profile ${config.awsProfile} --region ${config.awsRegion}`

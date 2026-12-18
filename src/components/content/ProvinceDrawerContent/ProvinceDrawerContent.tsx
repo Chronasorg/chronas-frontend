@@ -15,13 +15,22 @@
  * long as that ruler has a story, also after the year changed and the
  * province passed to another ruler. A new selection (a click on an area, also
  * the same one; a deep link; back/forward) takes the province's ruler of that
- * moment. A ruler without a story is not kept: the tab shows the province's
- * ruler of the current year, as before. The culture and religion tabs always
- * show the current year's data.
+ * moment, except a shared story link (`?story=<ruler>`, `storyRulerId`),
+ * which keeps the ruler of the story that was shared, also in a year the
+ * province had another ruler. A ruler without a story is not kept: the tab
+ * shows the province's ruler of the current year, as before. The culture
+ * and religion tabs always show the current year's data.
+ *
+ * The story is loaded lazily (issue #116, RulerStory.lazy.ts): `RulerStory`
+ * with the story header, "At this time" and the pictures is a chunk of its
+ * own, fetched the first time the Ruler tab shows a story, so it is not in the
+ * JS the page loads on `/`. Until it is there the tab shows `StoryPlaceholder`,
+ * a block of the header's height in the ruler's colour, without visible text
+ * (a screen reader hears "Loading the story…").
  */
 
 import type React from 'react';
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './ProvinceDrawerContent.module.css';
 import { formatPopulation } from '@/utils/formatUtils';
@@ -33,8 +42,31 @@ import {
   getEntityMetadata,
   getReligionGeneralMetadata,
 } from './ProvinceDrawerContent.utils';
-import { RulerStory } from './RulerStory';
 import { hasOwnKey } from '@/utils/ownProperty';
+import { SectionErrorBoundary } from '@/components/global/ErrorBoundary';
+import { LazyRulerStory, retryRulerStory } from './RulerStory.lazy';
+
+/**
+ * What the Ruler tab shows while the story's chunk loads: the header's height
+ * (ProvinceDrawerContent.module.css) in the ruler's colour, so the story does
+ * not push the panel down when it arrives, and no visible text, so nothing
+ * shows in another language first. A screen reader gets a status of its own.
+ * An unsafe colour is dropped by the browser and the block keeps the header's
+ * fallback colour.
+ */
+const StoryPlaceholder: React.FC<{ color: string }> = ({ color }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      className={styles['storyPlaceholder']}
+      style={{ backgroundColor: color }}
+      role="status"
+      data-testid="ruler-story-placeholder"
+    >
+      <span className={styles['srOnly']}>{t('story.loading')}</span>
+    </div>
+  );
+};
 
 export interface ProvinceDrawerContentProps {
   /** Province ID (name) */
@@ -51,6 +83,11 @@ export interface ProvinceDrawerContentProps {
    * ruler again, other renders keep it. Without it, a new `provinceId` does.
    */
   selection?: number;
+  /**
+   * The ruler of a shared story link (issue #116): a selection keeps it instead
+   * of the province's ruler, if the metadata has it.
+   */
+  storyRulerId?: string;
 }
 
 /** The ruler the ruler tab shows for a selection (see the comment on top). */
@@ -112,19 +149,25 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
   provinceData,
   metadata,
   selection,
+  storyRulerId,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabId>('ruler');
 
   // The ruler of the selection; replaced while rendering, so no frame shows the other one
   const currentRulerId = provinceData[0];
-  const [pin, setPin] = useState<RulerPin>({ selection, provinceId, rulerId: currentRulerId });
+  // A shared story link names the ruler to keep; otherwise the province's ruler
+  const selectedRulerId =
+    storyRulerId !== undefined && hasOwnKey(metadata?.ruler, storyRulerId)
+      ? storyRulerId
+      : currentRulerId;
+  const [pin, setPin] = useState<RulerPin>({ selection, provinceId, rulerId: selectedRulerId });
   const repin =
     pin.selection !== selection ||
     pin.provinceId !== provinceId ||
     (pin.rulerId !== currentRulerId && !hasOwnKey(metadata?.ruler, pin.rulerId));
-  if (repin) setPin({ selection, provinceId, rulerId: currentRulerId });
-  const rulerId = repin ? currentRulerId : pin.rulerId;
+  if (repin) setPin({ selection, provinceId, rulerId: selectedRulerId });
+  const rulerId = repin ? selectedRulerId : pin.rulerId;
 
   const [, , religionId, , population] = provinceData;
   const formattedPopulation = formatPopulation(population);
@@ -166,20 +209,7 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
       </div>
     );
 
-    // A ruler with metadata gets its story (issue #17); one without keeps the article only
-    if (cfg.id === 'ruler' && hasOwnKey(metadata?.ruler, entityId)) {
-      return (
-        <RulerStory
-          key={entityId}
-          entityId={entityId}
-          entry={entry}
-          details={<div className={styles['provinceDetails']}>{provinceRow}</div>}
-          wikiUrl={wiki}
-        />
-      );
-    }
-
-    return (
+    const plainPanel = (
       <>
         <section
           className={styles['entitySection']}
@@ -202,6 +232,32 @@ export const ProvinceDrawerContent: React.FC<ProvinceDrawerContentProps> = ({
         </section>
       </>
     );
+
+    // A ruler with metadata gets its story (issue #17); one without keeps the article only.
+    // A story that fails (its chunk did not load, an error while rendering) leaves the
+    // tab with the article; another ruler, or the drawer opened again, tries again.
+    if (cfg.id === 'ruler' && hasOwnKey(metadata?.ruler, entityId)) {
+      return (
+        <SectionErrorBoundary
+          name="ruler story"
+          resetKey={entityId}
+          fallback={plainPanel}
+          onError={retryRulerStory}
+        >
+          <Suspense fallback={<StoryPlaceholder color={entry.color} />}>
+            <LazyRulerStory
+              key={entityId}
+              entityId={entityId}
+              entry={entry}
+              details={<div className={styles['provinceDetails']}>{provinceRow}</div>}
+              wikiUrl={wiki}
+            />
+          </Suspense>
+        </SectionErrorBoundary>
+      );
+    }
+
+    return plainPanel;
   };
 
   return (
