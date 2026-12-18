@@ -271,8 +271,7 @@
     width: 100% !important;
     min-width: unset;
     max-width: none;
-    height: 62vh;
-    height: 62dvh;
+    height: var(--phone-sheet-height);
     border-radius: 14px 14px 0 0;
     overflow: hidden;
     box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);

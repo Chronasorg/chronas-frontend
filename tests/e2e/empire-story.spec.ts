@@ -21,6 +21,11 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import type { Map as LibreMap, GeoJSONSource } from 'maplibre-gl';
+import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson';
+
+type MapWindow = Window & { __chronasMap?: LibreMap };
+
 const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/empire-story');
 const INFLUENCE = readFileSync(join(FIXTURE_DIR, 'byz-influence.json'), 'utf8');
 const LINKED = readFileSync(join(FIXTURE_DIR, 'byz-linked.json'), 'utf8');
@@ -396,13 +401,33 @@ test.describe('Empire story (fixtures)', () => {
     expect(new Set(areaReads).size).toBe(areaReads.length);
   });
 
-  test('Pause stops the play where it is', async ({ page }) => {
+  test('Pause stops the play and restores only the markers of the paused year', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.endsWith('/v1/markers') && !url.searchParams.has('types'),
+      (route) => {
+        const year = Number(new URL(route.request().url()).searchParams.get('year'));
+        return route.fulfill({
+          json: [{ _id: String(year), name: 'Test city', type: 'c', year, coo: [28, 41] }],
+        });
+      }
+    );
+    const markerIds = () =>
+      page.evaluate(async () => {
+        const source = (window as MapWindow).__chronasMap?.getSource<GeoJSONSource>('markers');
+        const data = await source?.getData();
+        return data?.type === 'FeatureCollection'
+          ? data.features.map((f) => f.properties?.['id'])
+          : null;
+      });
     await openStory(page);
+    await expect.poll(markerIds).toEqual(['1025']);
     const slider = page.getByTestId('story-chart');
     await page.getByRole('button', { name: 'Play its history: Byzantine Empire' }).click();
     await expect(slider).not.toHaveAttribute('aria-valuenow', '1025', { timeout: 5_000 });
+    await expect.poll(markerIds).toEqual([]);
     await page.getByRole('button', { name: 'Pause the history of Byzantine Empire' }).click();
     const paused = await slider.getAttribute('aria-valuenow');
+    await expect.poll(markerIds).toEqual([paused]);
     await page.waitForTimeout(1_500);
     await expect(slider).toHaveAttribute('aria-valuenow', paused ?? '');
     await expect(
@@ -613,6 +638,44 @@ test.describe('Empire story on a phone (fixtures)', () => {
     expect(point.x).toBeLessThan(375);
     expect(point.y).toBeGreaterThan(0);
     expect(point.y).toBeLessThan(sheetTop);
+  });
+});
+
+test.describe('Mongol Empire on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+  test('Play fits every 1259 province above the sheet', async ({ page }) => {
+    await openStory(page, '/#/?year=1259&type=area&value=Altai');
+    await expect(page.getByTestId('story-header')).toContainText('Mongol Empire');
+    // Keep the actual start-year geometry in the browser while the map advances.
+    const vertices = await page.waitForFunction(async () => {
+      const source = (window as MapWindow).__chronasMap?.getSource<GeoJSONSource>('provinces');
+      const data = (await source?.getData()) as
+        FeatureCollection<Polygon | MultiPolygon> | undefined;
+      const provinces = data?.features.filter((f) => f.properties?.['r'] === 'KHA');
+      if (!provinces?.length) return false;
+      return provinces.flatMap(({ geometry }) =>
+        geometry.type === 'Polygon' ? geometry.coordinates.flat() : geometry.coordinates.flat(2)
+      );
+    });
+    await page.getByTestId('story-play').click();
+    await expect(page.getByTestId('story-chart')).not.toHaveAttribute('aria-valuenow', '1259');
+    await expect
+      .poll(() =>
+        vertices.evaluate((points) => {
+          const map = (window as MapWindow).__chronasMap;
+          const sheet = document.querySelector('[data-testid="right-drawer"]');
+          if (!points || !map || map.isMoving() || !sheet) return false;
+          const rect = map.getContainer().getBoundingClientRect();
+          const bottom = Math.min(rect.height, sheet.getBoundingClientRect().top - rect.top);
+          return points.every(([lng, lat]) => {
+            if (lng === undefined || lat === undefined) return false;
+            const { x, y } = map.project([lng, lat]);
+            return x >= 0 && x <= rect.width && y >= 0 && y <= bottom;
+          });
+        })
+      )
+      .toBe(true);
   });
 });
 

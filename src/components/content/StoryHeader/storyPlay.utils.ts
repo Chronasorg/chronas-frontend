@@ -70,10 +70,10 @@ const TILE_SIZE = 512;
 
 /**
  * The zoom of a view is kept in this range (a whole continent to a small
- * realm). The map's own minimum (`viewport.minZoom`, 2 by default) is passed
+ * realm). The map's own minimum (`viewport.minZoom`, 0 by default) is passed
  * to viewOfBox: MapLibre would clamp a lower zoom anyway.
  */
-export const FIT_MIN_ZOOM = 1;
+export const FIT_MIN_ZOOM = 0;
 export const FIT_MAX_ZOOM = 7;
 
 /** The space left free around the provinces, in pixels. */

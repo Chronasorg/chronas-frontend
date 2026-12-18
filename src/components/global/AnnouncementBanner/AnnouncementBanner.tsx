@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { trackEvent } from '@/analytics/trackEvent';
-import { useIsMobile } from '@/hooks/useIsMobile';
 import { useMapStore } from '@/stores/mapStore';
-import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 import { useUIStore } from '../../../stores/uiStore';
 
 /** Height of the visible banner, for layers that start at the top edge. */
@@ -28,7 +26,6 @@ export const AnnouncementBanner: React.FC = () => {
   const bannerVisible = useUIStore((s) => s.bannerVisible);
   const toggleBanner = useUIStore((s) => s.toggleBanner);
   const flyTo = useMapStore((s) => s.flyTo);
-  const isMobile = useIsMobile();
 
   const bannerRef = useRef<HTMLDivElement>(null);
 
@@ -70,8 +67,6 @@ export const AnnouncementBanner: React.FC = () => {
           flyTo({
             ...STORY_DEMO_PLACE,
             duration: 2000,
-            // On phones the drawer is a bottom sheet over the lower half
-            ...(isMobile ? { offset: mobileFlyOffset(window.innerHeight) } : {}),
           });
         }}
       >

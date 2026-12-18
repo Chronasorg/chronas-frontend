@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { LinkedPicture, LinkedVideo } from '@/api/types';
 import { ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from '@/components/content/AtThisTime/AtThisTime';
-import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
@@ -398,7 +397,7 @@ describe('StoryPictures', () => {
       fireEvent.click(screen.getByRole('button', { name: /^Basil II/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Show on the map' }));
       expect(flyTo).toHaveBeenCalledWith(
-        expect.objectContaining({ offset: mobileFlyOffset(window.innerHeight) })
+        expect.objectContaining({ zoom: ROW_FLY_ZOOM })
       );
       expect(useUIStore.getState().sheetCollapseRequest).toBe(requests + 1);
     });

@@ -69,7 +69,7 @@ describe('mapStore', () => {
   describe('initial state', () => {
     /**
      * Requirement 2.2: THE MapStore SHALL initialize viewport with default values
-     * (latitude: 37, longitude: 37, zoom: 2.5, minZoom: 2, bearing: 0, pitch: 0)
+     * (latitude: 37, longitude: 37, zoom: 2.5, minZoom: 0, bearing: 0, pitch: 0)
      */
     it('should initialize with default viewport values', () => {
       const state = useMapStore.getState();
@@ -77,7 +77,7 @@ describe('mapStore', () => {
       expect(state.viewport.latitude).toBe(37);
       expect(state.viewport.longitude).toBe(37);
       expect(state.viewport.zoom).toBe(2.5);
-      expect(state.viewport.minZoom).toBe(2);
+      expect(state.viewport.minZoom).toBe(0);
       expect(state.viewport.bearing).toBe(0);
       expect(state.viewport.pitch).toBe(0);
     });
@@ -221,8 +221,8 @@ describe('mapStore', () => {
       act(() => {
         useMapStore.getState().setViewport({ zoom: -5 });
       });
-      // Should be clamped to minZoom (2)
-      expect(useMapStore.getState().viewport.zoom).toBe(2);
+      // The full globe fits on a narrow phone at zoom 0.
+      expect(useMapStore.getState().viewport.zoom).toBe(0);
 
       act(() => {
         useMapStore.getState().setViewport({ zoom: 30 });
@@ -1306,7 +1306,7 @@ describe('defaultViewport', () => {
     expect(defaultViewport.latitude).toBe(37);
     expect(defaultViewport.longitude).toBe(37);
     expect(defaultViewport.zoom).toBe(2.5);
-    expect(defaultViewport.minZoom).toBe(2);
+    expect(defaultViewport.minZoom).toBe(0);
     expect(defaultViewport.bearing).toBe(0);
     expect(defaultViewport.pitch).toBe(0);
   });

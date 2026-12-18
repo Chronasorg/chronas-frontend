@@ -28,7 +28,7 @@
  * when that year's area data is cached, else once it arrives; when the entity
  * has none there, of the first year of the play whose area data has some.
  * On phones it collapses an expanded sheet and centres the provinces above
- * the half-open one (`mobileFlyOffset`); with `prefers-reduced-motion` the
+ * the half-open one; with `prefers-reduced-motion` the
  * map jumps there.
  */
 
@@ -38,7 +38,6 @@ import type { StoryDimension } from '@/api/types';
 import { useMapStore, type AreaData } from '@/stores/mapStore';
 import { clampYear, useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
-import { mobileFlyOffset, MOBILE_SHEET_SHARE } from '@/utils/mobileFlyOffset';
 import type { Lifetime } from './StoryHeader.utils';
 import {
   PLAY_MAX_TOTAL_WAIT_MS,
@@ -97,23 +96,16 @@ function showProvinces(
   const rect = container?.getBoundingClientRect();
   const width = rect && rect.width > 0 ? rect.width : window.innerWidth;
   const height = rect && rect.height > 0 ? rect.height : window.innerHeight;
-  // On phones only the strip above the half-open sheet shows the map; on wider
-  // screens the timeline covers the bottom of the map (on phones it hides
-  // while the drawer is open)
+  // The phone map ends at the sheet. On desktop the timeline overlays the map.
   const timeline = isMobile ? 0 : timelineHeight();
-  const freeHeight = isMobile
-    ? height - window.innerHeight * MOBILE_SHEET_SHARE
-    : height - timeline;
-  const view = viewOfBox(box, width, freeHeight, viewport.minZoom);
+  const view = viewOfBox(box, width, height - timeline, viewport.minZoom);
   if (!view) return false;
   flyTo({
     ...view,
+    pitch: 0,
+    bearing: 0,
     duration: prefersReducedMotion() ? 0 : PLAY_FIT_DURATION_MS,
-    ...(isMobile
-      ? { offset: mobileFlyOffset(window.innerHeight) }
-      : timeline > 0
-        ? { offset: [0, -Math.round(timeline / 2)] as [number, number] }
-        : {}),
+    ...(timeline > 0 ? { offset: [0, -Math.round(timeline / 2)] as [number, number] } : {}),
   });
   return true;
 }

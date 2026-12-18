@@ -58,7 +58,6 @@ import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
 import { isShown } from '@/utils/focusable';
-import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 import { wikimediaSources } from '@/utils/wikimediaImage';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import styles from './StoryPictures.module.css';
@@ -607,7 +606,7 @@ export function StoryPictures({
     if (!viewing?.record.coordinates) return;
     const [longitude, latitude] = viewing.record.coordinates;
     if (viewing.record.year !== undefined) setYear(viewing.record.year);
-    // An expanded sheet covers the whole map; the offset is for the half-height one
+    // Reveal the map above the sheet before flying to the place.
     if (isMobile) collapseSheet();
     trackEvent('story_show_on_map', {
       entity_id: entityId,
@@ -619,7 +618,6 @@ export function StoryPictures({
       latitude,
       zoom: ROW_FLY_ZOOM,
       duration: ROW_FLY_DURATION_MS,
-      ...(isMobile ? { offset: mobileFlyOffset(window.innerHeight) } : {}),
     });
     // The map is what the visitor wants to see now: both overlays close
     restoreFocus.current = opener.current ?? fallbackFocus();

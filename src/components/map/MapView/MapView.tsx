@@ -233,6 +233,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   const metadata = useMapStore((state) => state.metadata);
   const provincesGeoJSON = useMapStore((state) => state.provincesGeoJSON);
   const markers = useMapStore((state) => state.markers);
+  const markersYear = useMapStore((state) => state.markersYear);
   const markerFilters = useMapStore((state) => state.markerFilters);
   const labelData = useMapStore((state) => state.labelData);
   const labelLineData = useMapStore((state) => state.labelLineData);
@@ -456,7 +457,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
    * Requirement 6.4: WHEN markers are fetched, THE MapView SHALL apply the current filter
    */
   const markersGeoJSON = useMemo(() => {
-    const filteredMarkers = getFilteredMarkers();
+    const filteredMarkers = markersYear === selectedYear ? getFilteredMarkers() : [];
     const geojson = markersToGeoJSON(filteredMarkers, selectedYear);
     
     // Debug logging for marker visibility issues
@@ -470,7 +471,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
     });
     
     return geojson;
-  }, [markers, markerFilters, getFilteredMarkers, clusterMarkers, selectedYear]);
+  }, [markers, markersYear, markerFilters, getFilteredMarkers, clusterMarkers, selectedYear]);
 
   /**
    * Historical city labels (issue #69): every city that existed in the

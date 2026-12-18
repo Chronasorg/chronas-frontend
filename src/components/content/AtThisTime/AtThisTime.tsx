@@ -27,7 +27,6 @@ import { useYearWhileShown } from '@/hooks/useYearWhileShown';
 import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
-import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 import { formatYearForDisplay } from '@/utils/yearUtils';
 import styles from './AtThisTime.module.css';
 import {
@@ -78,7 +77,7 @@ export function AtThisTime({
     stopAutoplay();
     if (isEvent(item)) setYear(item.year);
     if (item.coordinates) {
-      // An expanded sheet covers the whole map; the offset is for the half-height one
+      // Reveal the map above the sheet before flying to the place.
       if (isMobile) collapseSheet();
       trackEvent('story_show_on_map', {
         entity_id: entityId,
@@ -90,7 +89,6 @@ export function AtThisTime({
         latitude: item.coordinates[1],
         zoom: ROW_FLY_ZOOM,
         duration: ROW_FLY_DURATION_MS,
-        ...(isMobile ? { offset: mobileFlyOffset(window.innerHeight) } : {}),
       });
     }
   };

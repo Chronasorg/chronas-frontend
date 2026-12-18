@@ -29,15 +29,46 @@ interface RulerStoryModule {
 let loaded: RulerStoryModule | null = null;
 let loading: Promise<RulerStoryModule> | null = null;
 
-/** Fetches the story's chunk once; a failed fetch is tried again on the next call. */
-export function loadRulerStory(): Promise<RulerStoryModule> {
-  loading ??= import('./RulerStory').then(
-    (module) => (loaded = { default: module.RulerStory }),
-    (error: unknown) => {
-      loading = null;
-      throw error;
+// Vite remembers preload URLs even after a stylesheet request fails. Retry
+// that link explicitly before importing the component again.
+let failedStylesheet: HTMLLinkElement | undefined;
+
+async function fetchStory(): Promise<RulerStoryModule> {
+  if (failedStylesheet) {
+    const failed = failedStylesheet;
+    const retry = failed.cloneNode() as HTMLLinkElement;
+    await new Promise<void>((resolve, reject) => {
+      retry.onload = () => resolve();
+      retry.onerror = () => {
+        retry.remove();
+        reject(new Error(`Could not reload story stylesheet: ${failed.href}`));
+      };
+      failed.after(retry);
+    });
+    failed.remove();
+    failedStylesheet = undefined;
+  }
+  try {
+    const module = await import('./RulerStory');
+    loaded = { default: module.RulerStory };
+    return loaded;
+  } catch (error) {
+    // Match the link reported by Vite, including its build-specific hash.
+    if (error instanceof Error) {
+      failedStylesheet = Array.from(
+        document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
+      ).find((link) => error.message === `Unable to preload CSS for ${link.href}`);
     }
-  );
+    throw error;
+  }
+}
+
+/** Cache the complete load, including the production build's CSS preloader. */
+export function loadRulerStory(): Promise<RulerStoryModule> {
+  loading ??= fetchStory().catch((error: unknown) => {
+    loading = null;
+    throw error;
+  });
   return loading;
 }
 

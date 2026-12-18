@@ -9,6 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import type { FeatureCollection } from 'geojson';
 import type * as MapViewUtils from './MapView.utils';
 
 const mapStub = vi.hoisted(() => {
@@ -47,7 +48,12 @@ vi.mock('react-map-gl/maplibre', async () => {
   return {
     default: Map,
     Map,
-    Source: ({ children }: { children?: ReactNode }) => <>{children}</>,
+    Source: ({ id, data, children }: { id: string; data: FeatureCollection; children?: ReactNode }) => (
+      <>
+        {id === 'markers' && <output data-testid="marker-count">{data.features.length}</output>}
+        {children}
+      </>
+    ),
     Layer: () => null,
   };
 });
@@ -192,6 +198,27 @@ describe('MapView during a story play (issue #116)', () => {
     step({}, 300);
     expect(markerYears()).toEqual([1000, 1054]);
     expect(areaYears()).toEqual([1000, 1018, 1036, 1054]);
+  });
+
+  it('hides old markers through playback and pause until the matching data arrives', () => {
+    useMapStore.setState({
+      markersYear: 1000,
+      markers: [{ _id: 'start', name: 'Start', type: 'c', year: 1000, coo: [20, 40] }],
+    });
+    render(<MapView />);
+    const count = screen.getByTestId('marker-count');
+    expect(count).toHaveTextContent('1');
+    step({ selectedYear: 1018, isStoryPlayActive: true });
+    expect(count).toHaveTextContent('0');
+    step({ isStoryPlayActive: false });
+    expect(count).toHaveTextContent('0');
+    act(() => {
+      useMapStore.setState({
+        markersYear: 1018,
+        markers: [{ _id: 'paused', name: 'Paused', type: 'c', year: 1018, coo: [30, 45] }],
+      });
+    });
+    expect(count).toHaveTextContent('1');
   });
 
   it('reads the markers of the year a paused play stays on', () => {

@@ -129,6 +129,7 @@ afterEach(() => {
   useTimelineStore.getState().stopAutoplay();
   flushBundledEvents();
   useMapStore.setState({
+    viewport: initialMap.viewport,
     provincesGeoJSON: initialMap.provincesGeoJSON,
     areaDataCache: new Map(),
     currentAreaData: null,
@@ -198,7 +199,7 @@ describe('storyPlay.utils', () => {
   it("keeps the zoom at the map's minimum, and wraps the centre of a box across 180", () => {
     // A realm wider than the map at the minimum zoom, as on a phone above the sheet
     expect(viewOfBox([-20, 30, 150, 70], 375, 300, 2)?.zoom).toBe(2);
-    expect(viewOfBox([-20, 30, 150, 70], 375, 300)?.zoom).toBe(FIT_MIN_ZOOM);
+    expect(viewOfBox([-20, 30, 150, 70], 375, 300)?.zoom).toBeLessThan(1);
     expect(viewOfBox([20, 35, 40, 45], 800, 600, 2)?.zoom).toBeGreaterThan(2);
     // [170, 190]: across the antimeridian, centred on it
     expect(Math.abs(viewOfBox([170, 50, 190, 70], 800, 600)?.longitude ?? 0)).toBe(180);
@@ -633,9 +634,7 @@ describe('StoryHeader: Play its history', () => {
       stubMedia({ phone: true });
       renderHeader();
       fireEvent.click(playButton());
-      const offset = useMapStore.getState().flyToTarget?.offset;
-      expect(offset?.[0]).toBe(0);
-      expect(offset?.[1]).toBeLessThan(0);
+      expect(useMapStore.getState().flyToTarget?.offset).toBeUndefined();
     });
 
     it('waits for the area data of the start year, not of the year before it', () => {
@@ -685,7 +684,7 @@ describe('StoryHeader: Play its history', () => {
 
     it("fits within the map's own minimum zoom", () => {
       stubMedia({});
-      const minZoom = useMapStore.getState().viewport.minZoom;
+      useMapStore.setState({ viewport: { ...useMapStore.getState().viewport, minZoom: 2 } });
       const world = Object.assign(Object.create(null) as AreaData, {
         Thrace: ['BYZ', 'greek', 'orthodox', null, 1],
         Wide: ['BYZ', 'greek', 'orthodox', null, 1],
@@ -699,7 +698,7 @@ describe('StoryHeader: Play its history', () => {
       });
       renderHeader();
       fireEvent.click(playButton());
-      expect(useMapStore.getState().flyToTarget?.zoom).toBe(minZoom);
+      expect(useMapStore.getState().flyToTarget?.zoom).toBe(2);
     });
 
     it('leaves the map when the entity has no provinces there', () => {

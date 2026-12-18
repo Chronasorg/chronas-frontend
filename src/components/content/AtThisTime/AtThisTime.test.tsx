@@ -15,7 +15,6 @@ import { useMapStore } from '@/stores/mapStore';
 import { useTimelineStore } from '@/stores/timelineStore';
 import { useUIStore } from '@/stores/uiStore';
 import { AtThisTime, ROW_FLY_DURATION_MS, ROW_FLY_ZOOM } from './AtThisTime';
-import { mobileFlyOffset } from '@/utils/mobileFlyOffset';
 
 const viewport = vi.hoisted(() => ({ mobile: false }));
 vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => viewport.mobile }));
@@ -237,9 +236,7 @@ describe('AtThisTime', () => {
       latitude: 41.3,
       zoom: ROW_FLY_ZOOM,
       duration: ROW_FLY_DURATION_MS,
-      offset: mobileFlyOffset(window.innerHeight),
     });
-    // The offset is for the half-height sheet; an expanded one would cover the whole map
     expect(useUIStore.getState().sheetCollapseRequest).toBe(requests + 1);
   });
 
