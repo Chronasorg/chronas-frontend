@@ -9,7 +9,12 @@ import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { describe, it, expect } from 'vitest';
 import { readMonitoringConfig } from '../lib/config';
-import { ALARM_NAMES, CANARY_NAME, MonitoringStack } from '../lib/monitoring-stack';
+import {
+  ALARM_NAMES,
+  CANARY_NAME,
+  CANARY_RUNTIME_VERSION,
+  MonitoringStack,
+} from '../lib/monitoring-stack';
 import { buildCanary } from '../scripts/build-canary';
 
 const EMAIL = 'alerts@example.org';
@@ -54,11 +59,12 @@ function alarm(name: string): Record<string, unknown> {
 }
 
 describe('MonitoringStack', () => {
-  it('has one canary on the current CDK Playwright runtime, every 10 minutes, with the test flag off', () => {
+  it('has one canary on the pinned Playwright runtime, every 10 minutes, with the test flag off', () => {
+    expect(CANARY_RUNTIME_VERSION).toBe('syn-nodejs-playwright-9.1');
     template.resourceCountIs('AWS::Synthetics::Canary', 1);
     template.hasResourceProperties('AWS::Synthetics::Canary', {
       Name: CANARY_NAME,
-      RuntimeVersion: Match.stringLikeRegexp('^syn-nodejs-playwright-'),
+      RuntimeVersion: CANARY_RUNTIME_VERSION,
       Schedule: { Expression: 'rate(10 minutes)' },
       StartCanaryAfterCreation: true,
       Code: Match.objectLike({ Handler: 'index.handler' }),

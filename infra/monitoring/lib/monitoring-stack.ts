@@ -36,6 +36,13 @@ export const ALARM_NAMES = {
   slowLoad: 'chronas-map-slow-load',
   providerDown: 'chronas-basemap-provider-down',
 } as const;
+/**
+ * The newest Synthetics Playwright runtime (`aws synthetics
+ * describe-runtime-versions`). CDK's constants stop at 6.0, which went out of
+ * date and raised an account alert, so the version is named here. Raise it
+ * when AWS releases a newer one.
+ */
+export const CANARY_RUNTIME_VERSION = 'syn-nodejs-playwright-9.1';
 /** One data point per run. */
 export const RUN_INTERVAL = Duration.minutes(10);
 export const ARTIFACT_RETENTION_DAYS = 14;
@@ -161,7 +168,7 @@ export class MonitoringStack extends Stack {
     this.canary = new synthetics.Canary(this, 'MapHealthCanary', {
       canaryName: CANARY_NAME,
       role,
-      runtime: synthetics.Runtime.SYNTHETICS_NODEJS_PLAYWRIGHT_6_0,
+      runtime: new synthetics.Runtime(CANARY_RUNTIME_VERSION, synthetics.RuntimeFamily.NODEJS),
       test: synthetics.Test.custom({
         code: synthetics.Code.fromAsset(props.canaryAssetDir),
         handler: 'index.handler',
