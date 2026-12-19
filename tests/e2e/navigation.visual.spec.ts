@@ -120,6 +120,7 @@ test.describe('Navigation Visual Regression', () => {
 
       const drawer = page.getByTestId('menu-drawer');
       await expect(drawer).toBeVisible();
+      await page.mouse.move(0, 0);
       await expect(drawer).toHaveScreenshot('drawer-layers-light.png', {
         mask: drawerOverlays(page),
         ...DRAWER_TEXT_TOLERANCE,

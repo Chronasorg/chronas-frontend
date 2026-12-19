@@ -577,6 +577,10 @@ test.describe('Epic Items Visual Regression Tests', () => {
   });
 
   test('should capture right drawer with epic content', async ({ page }) => {
+    // Fix the linked place for the camera snapshot; the live catalogue changes.
+    await page.route('**/metadata/links/getLinked?*', (route) =>
+      route.fulfill({ json: { map: [{ geometry: { type: 'Point', coordinates: [9.5, 52] } }] } })
+    );
     await loadAppWithEpics(page);
 
     const epic = await clickEpicItem(page);

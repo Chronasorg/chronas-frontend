@@ -193,8 +193,8 @@ function isColoredPixel(color: { r: number; g: number; b: number }): boolean {
   return !isGray;
 }
 
-// Configure tests to run serially to avoid race conditions
-test.describe.configure({ mode: 'serial' });
+// Run one map at a time in this file. Each test starts with its own page.
+test.describe.configure({ mode: 'default' });
 
 // ============================================================================
 // PROVINCE COLORING TESTS
@@ -525,13 +525,12 @@ test.describe('Entity Labels Visual Tests', () => {
   });
 
   test('should display labels at territory centroids', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
+    // Use a reproducible camera for the label comparison. Scroll-wheel zoom
+    // remains covered by the map interaction tests.
+    await page.goto(`${BASE_URL}/#/?year=1000&pos=37,37,3`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
-    
-    // Zoom in to see labels more clearly
-    await zoomInWithWheel(page, -150);
-    await page.waitForTimeout(1500);
-    
+    await waitForMapIdle(page);
+
     await expect(page).toHaveScreenshot('labels-zoomed.png', {
       fullPage: false,
       maxDiffPixelRatio: 0.15,
@@ -719,7 +718,9 @@ test.describe('Province Interactions Visual Tests', () => {
     await clickMapAt(page, 0.7, 0.6);
     
     await waitForAreaDrawer(page);
-    await page.waitForTimeout(1000);
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Lower Sind');
+    await page.getByTestId('story-view-article').click();
+    await expect(page.getByTestId('article-iframe')).toBeVisible();
     
     await expect(page).toHaveScreenshot('province-selected.png', {
       fullPage: false,
