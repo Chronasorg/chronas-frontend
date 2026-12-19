@@ -193,8 +193,8 @@ function isColoredPixel(color: { r: number; g: number; b: number }): boolean {
   return !isGray;
 }
 
-// Configure tests to run serially to avoid race conditions
-test.describe.configure({ mode: 'serial' });
+// Run one map at a time in this file. Each test starts with its own page.
+test.describe.configure({ mode: 'default' });
 
 // ============================================================================
 // PROVINCE COLORING TESTS
@@ -718,7 +718,9 @@ test.describe('Province Interactions Visual Tests', () => {
     await clickMapAt(page, 0.7, 0.6);
     
     await waitForAreaDrawer(page);
-    await page.waitForTimeout(1000);
+    await expect(page.getByTestId('right-drawer-title')).toHaveText('Lower Sind');
+    await page.getByTestId('story-view-article').click();
+    await expect(page.getByTestId('article-iframe')).toBeVisible();
     
     await expect(page).toHaveScreenshot('province-selected.png', {
       fullPage: false,
