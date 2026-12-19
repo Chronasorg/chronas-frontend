@@ -525,13 +525,12 @@ test.describe('Entity Labels Visual Tests', () => {
   });
 
   test('should display labels at territory centroids', async ({ page }) => {
-    await page.goto(`${BASE_URL}/#/?year=1000`, { waitUntil: 'networkidle' });
+    // Use a reproducible camera for the label comparison. Scroll-wheel zoom
+    // remains covered by the map interaction tests.
+    await page.goto(`${BASE_URL}/#/?year=1000&pos=37,37,3`, { waitUntil: 'networkidle' });
     await waitForMapLoad(page);
-    
-    // Zoom in to see labels more clearly
-    await zoomInWithWheel(page, -150);
-    await page.waitForTimeout(1500);
-    
+    await waitForMapIdle(page);
+
     await expect(page).toHaveScreenshot('labels-zoomed.png', {
       fullPage: false,
       maxDiffPixelRatio: 0.15,
