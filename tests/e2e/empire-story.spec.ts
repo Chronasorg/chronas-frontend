@@ -450,6 +450,7 @@ test.describe('Empire story (fixtures)', () => {
 
     const link = await page.evaluate(() => navigator.clipboard.readText());
     const copied = new URL(link);
+    expect(copied.pathname).toBe('/s/BYZ-1025-v1.html');
     expect(copied.origin).toBe(new URL(page.url()).origin);
     const query = new URLSearchParams(copied.hash.split('?')[1] ?? '');
     expect(query.get('year')).toBe('1025');

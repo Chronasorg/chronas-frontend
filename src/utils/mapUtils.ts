@@ -7,6 +7,8 @@
  */
 
 import type { ViewportState } from '../stores/mapStore';
+import { phoneStoryPosition } from './storyPreview';
+import { MOBILE_MEDIA_QUERY } from '../hooks/useIsMobile';
 import { replaceUrl } from './historyUrl';
 import { getForeignSearch } from './urlStateUtils';
 
@@ -224,7 +226,17 @@ export function updatePositionInURL(viewport: Partial<ViewportState>): void {
  */
 export function getPositionFromURL(): Partial<ViewportState> {
   const posParam = getQueryStringParameter('pos');
-  return parsePositionFromURL(posParam);
+  const position = parsePositionFromURL(posParam);
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(MOBILE_MEDIA_QUERY).matches &&
+    getQueryStringParameter('type') === 'area' &&
+    (position.zoom === undefined || position.zoom <= 1)
+  ) {
+    return phoneStoryPosition(getQueryStringParameter('story'), getYearFromURL()) ?? position;
+  }
+  return position;
 }
 
 /**

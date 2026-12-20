@@ -50,6 +50,15 @@ export default tseslint.config(
     },
   },
 
+  {
+    files: ['public/s/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      globals: globals.browser,
+    },
+  },
+
   // React and TypeScript configuration for source files
   {
     files: ['**/*.{ts,tsx}'],

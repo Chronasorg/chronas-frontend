@@ -36,12 +36,13 @@ const HTML = `<!doctype html><html><head>
 </head><body><div id="root"></div></body></html>`;
 const OLD_HTML = HTML.replace('index-AAAA.js', 'index-OLD0.js');
 
+const file = (type: string, cache: string, size = 100): HttpAnswer => ({
+  status: 200,
+  headers: { 'content-type': type, 'cache-control': cache, 'content-length': String(size) },
+});
+
 /** The deployed files as `scripts/deploy.ts` uploads them. */
 function goodOrigin(): Map<string, HttpAnswer> {
-  const file = (type: string, cache: string, size = 100): HttpAnswer => ({
-    status: 200,
-    headers: { 'content-type': type, 'cache-control': cache, 'content-length': String(size) },
-  });
   return new Map([
     ['/assets/index-AAAA.js', file('application/javascript', YEAR)],
     ['/assets/vendor-BBBB.js', file('application/javascript', YEAR)],
@@ -184,6 +185,15 @@ describe('the asset contract', () => {
     expect(await check(files)).toEqual([
       '/styles/liberty.json: HTTP 403 (the file is not in the bucket)',
     ]);
+  });
+
+  it('accepts HTML only for versioned story cards and checks their cache policy', () => {
+    const card = { path: '/s/KHA-1263-v1.html' };
+    const response = file('text/html', YEAR);
+    expect(assetProblems(card, response)).toEqual([]);
+    expect(assetProblems(card, file('text/html', NO_CACHE))).not.toEqual([]);
+    expect(assetProblems(card, file('text/plain', YEAR))).not.toEqual([]);
+    expect(assetProblems({ path: '/s/unexpected.html' }, response)).not.toEqual([]);
   });
 
   it('fails when a file is answered with index.html (the old SPA fallback)', async () => {
