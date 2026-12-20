@@ -2,7 +2,7 @@ import { SUPPORTED_LANGUAGES } from '../i18n/languages.ts';
 
 // The build emits a localized HTML file per entry and language. Older shared
 // URLs are immutable, so keep previous versions available when updating cards.
-export const cards = [
+export const catalogueCards = [
   {
     ruler: 'KHA',
     year: 1263,
@@ -53,6 +53,15 @@ export const cards = [
   },
 ] as const;
 
+// The Golden Horde is reached from playback, outside the two-column catalogue.
+export const goldenHorde = {
+  ruler: 'GLH',
+  year: 1300,
+  province: 'Sarai',
+  position: { latitude: 49, longitude: 48, zoom: 2.4 },
+} as const;
+
+export const cards = [...catalogueCards, goldenHorde] as const;
 export type StoryCard = (typeof cards)[number];
 export type CardLanguage = (typeof SUPPORTED_LANGUAGES)[number]['code'];
 

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { previewPages } from '../../scripts/storyCards';
 import { SUPPORTED_LANGUAGES } from '../../src/i18n/languages';
@@ -11,6 +12,9 @@ describe('localized preview files', () => {
   it.each(SUPPORTED_LANGUAGES)(
     'serves complete $code metadata and a working fallback without JS',
     ({ code }) => {
+      const locale = JSON.parse(readFileSync(`src/i18n/locales/${code}.json`, 'utf8')) as {
+        nav: { empires: { GLH: string } };
+      };
       for (const { ruler, year, province } of cards) {
         const url = new URL(storyShareUrl('https://chronas.org/#/?type=area', ruler, year, code));
         const html = pages.get(url.pathname);
@@ -22,6 +26,9 @@ describe('localized preview files', () => {
           doc.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.getAttribute('content');
         expect(meta('og:url')).toBe(url.origin + url.pathname);
         expect(meta('og:title')).toContain(String(year));
+        if (ruler === 'GLH') {
+          expect(meta('og:title')).toBe(`${locale.nav.empires.GLH} · 1300 · Chronas`);
+        }
         expect(meta('twitter:title')).toBe(meta('og:title'));
         expect(meta('og:description')).toBeTruthy();
         expect(meta('twitter:description')).toBe(meta('og:description'));

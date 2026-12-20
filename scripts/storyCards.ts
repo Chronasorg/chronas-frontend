@@ -8,6 +8,7 @@ import { cards, cardPath, type CardLanguage, type StoryCard } from '../src/utils
 type Copy = Record<StoryCard['ruler'], string> & { description: string };
 const copy: Record<CardLanguage, Copy> = {
   en: {
+    GLH: 'Golden Horde',
     KHA: 'Mongol Empire',
     BYZ: 'Byzantine Empire',
     ROM: 'Roman Empire',
@@ -15,6 +16,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Explore the interactive map and watch the empire change over time.',
   },
   de: {
+    GLH: 'Goldene Horde',
     KHA: 'Mongolisches Reich',
     BYZ: 'Byzantinisches Reich',
     ROM: 'Römisches Reich',
@@ -23,6 +25,7 @@ const copy: Record<CardLanguage, Copy> = {
       'Entdecke auf der interaktiven Karte, wie sich das Reich im Laufe der Zeit veränderte.',
   },
   fr: {
+    GLH: 'Horde d’or',
     KHA: 'Empire mongol',
     BYZ: 'Empire byzantin',
     ROM: 'Empire romain',
@@ -30,6 +33,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Découvrez l’évolution de cet empire au fil du temps sur la carte interactive.',
   },
   es: {
+    GLH: 'Horda de Oro',
     KHA: 'Imperio mongol',
     BYZ: 'Imperio bizantino',
     ROM: 'Imperio romano',
@@ -37,6 +41,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Explora el mapa interactivo y descubre cómo cambió el imperio con el tiempo.',
   },
   it: {
+    GLH: 'Orda d’Oro',
     KHA: 'Impero mongolo',
     BYZ: 'Impero bizantino',
     ROM: 'Impero romano',
@@ -44,6 +49,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Esplora la mappa interattiva e scopri come è cambiato l’impero nel tempo.',
   },
   pt: {
+    GLH: 'Horda de Ouro',
     KHA: 'Império Mongol',
     BYZ: 'Império Bizantino',
     ROM: 'Império Romano',
@@ -51,6 +57,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Explora o mapa interativo e descobre como o império mudou ao longo do tempo.',
   },
   nl: {
+    GLH: 'Gouden Horde',
     KHA: 'Mongoolse Rijk',
     BYZ: 'Byzantijnse Rijk',
     ROM: 'Romeinse Rijk',
@@ -58,6 +65,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Ontdek op de interactieve kaart hoe het rijk door de eeuwen heen veranderde.',
   },
   pl: {
+    GLH: 'Złota Orda',
     KHA: 'Imperium Mongolskie',
     BYZ: 'Cesarstwo Bizantyjskie',
     ROM: 'Cesarstwo Rzymskie',
@@ -65,6 +73,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Odkryj na interaktywnej mapie, jak zmieniało się imperium na przestrzeni lat.',
   },
   sv: {
+    GLH: 'Gyllene horden',
     KHA: 'Mongolväldet',
     BYZ: 'Bysantinska riket',
     ROM: 'Romerska riket',
@@ -72,6 +81,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Utforska den interaktiva kartan och se hur riket förändrades med tiden.',
   },
   ru: {
+    GLH: 'Золотая Орда',
     KHA: 'Монгольская империя',
     BYZ: 'Византийская империя',
     ROM: 'Римская империя',
@@ -79,6 +89,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Проследите на интерактивной карте, как менялась империя с течением времени.',
   },
   el: {
+    GLH: 'Χρυσή Ορδή',
     KHA: 'Μογγολική Αυτοκρατορία',
     BYZ: 'Βυζαντινή Αυτοκρατορία',
     ROM: 'Ρωμαϊκή Αυτοκρατορία',
@@ -86,6 +97,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Δείτε στον διαδραστικό χάρτη πώς άλλαξε η αυτοκρατορία με το πέρασμα του χρόνου.',
   },
   tr: {
+    GLH: 'Altın Orda',
     KHA: 'Moğol İmparatorluğu',
     BYZ: 'Bizans İmparatorluğu',
     ROM: 'Roma İmparatorluğu',
@@ -93,6 +105,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Etkileşimli haritada imparatorluğun zaman içinde nasıl değiştiğini keşfedin.',
   },
   ar: {
+    GLH: 'القبيلة الذهبية',
     KHA: 'الإمبراطورية المغولية',
     BYZ: 'الإمبراطورية البيزنطية',
     ROM: 'الإمبراطورية الرومانية',
@@ -100,6 +113,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'استكشف الخريطة التفاعلية واكتشف كيف تغيّرت الإمبراطورية عبر الزمن.',
   },
   hi: {
+    GLH: 'गोल्डन होर्ड',
     KHA: 'मंगोल साम्राज्य',
     BYZ: 'बीजान्टिन साम्राज्य',
     ROM: 'रोमन साम्राज्य',
@@ -107,6 +121,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'इंटरैक्टिव मानचित्र पर देखें कि समय के साथ साम्राज्य कैसे बदला।',
   },
   ja: {
+    GLH: 'ジョチ・ウルス',
     KHA: 'モンゴル帝国',
     BYZ: '東ローマ帝国',
     ROM: 'ローマ帝国',
@@ -114,6 +129,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'インタラクティブな地図で、時代とともに移り変わる帝国の姿をたどりましょう。',
   },
   zh: {
+    GLH: '金帐汗国',
     KHA: '蒙古帝国',
     BYZ: '拜占庭帝国',
     ROM: '罗马帝国',
@@ -121,6 +137,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: '在互动地图上探索帝国如何随时间变迁。',
   },
   vi: {
+    GLH: 'Kim Trướng hãn quốc',
     KHA: 'Đế quốc Mông Cổ',
     BYZ: 'Đế quốc Đông La Mã',
     ROM: 'Đế quốc La Mã',
@@ -128,6 +145,7 @@ const copy: Record<CardLanguage, Copy> = {
     description: 'Khám phá bản đồ tương tác để xem đế quốc thay đổi như thế nào qua thời gian.',
   },
   ca: {
+    GLH: 'Horda d’Or',
     KHA: 'Imperi Mongol',
     BYZ: 'Imperi Romà d’Orient',
     ROM: 'Imperi Romà',
