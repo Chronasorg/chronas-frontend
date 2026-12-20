@@ -12,7 +12,7 @@ describe('story preview links', () => {
   });
 
   it('only replaces the path, retaining language, search, camera and story', () => {
-    expect(storyShareUrl(link, 'KHA', 1263)).toBe(link.replace('/?', '/s/KHA-1263-v1.html?'));
+    expect(storyShareUrl(link, 'KHA', 1263, 'de')).toBe(link.replace('/?', '/s/de/KHA-1263-v2.html?'));
     expect(storyShareUrl(link, 'KHA', 1262)).toBe(link);
     expect(storyShareUrl(link, '__proto__', 1263)).toBe(link);
     expect(storyShareUrl(link, undefined, 1263)).toBe(link);

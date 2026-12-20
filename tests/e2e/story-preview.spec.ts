@@ -42,3 +42,36 @@ for (const [id, year, province, name] of [
     expect(box?.y).toBeGreaterThan(220);
   });
 }
+
+test.describe('localized Share URLs', () => {
+  test.use({ locale: 'de-DE', viewport: { width: 375, height: 812 } });
+  for (const [id, year, province] of [
+    ['ROM', '117', 'Roma'],
+    ['TUR', '1683', 'Thrace'],
+  ] as const) {
+    test(`${id} opens without a hash and shares in the interface language`, async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'share', {
+          value: (data: ShareData) => {
+            document.body.dataset['shared'] = data.url;
+            return Promise.resolve();
+          },
+        });
+      });
+      // Start on a different language's card. It must not change the app language.
+      await page.goto(`/s/fr/${id}-${year}-v2.html`);
+      await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', year, {
+        timeout: 30000,
+      });
+      const button = page.getByTestId('story-share');
+      await expect(button).toHaveText('Teilen');
+      await button.click();
+      const link = new URL((await page.locator('body').getAttribute('data-shared')) ?? '');
+      expect(link.pathname).toBe(`/s/de/${id}-${year}-v2.html`);
+      const params = new URLSearchParams(link.hash.split('?')[1]);
+      expect(params.get('story')).toBe(id);
+      expect(params.get('value')).toBe(province);
+      expect(params.get('year')).toBe(year);
+    });
+  }
+});

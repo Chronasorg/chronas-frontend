@@ -197,7 +197,7 @@ export function assetProblems(file: DeployFile, answer: HttpAnswer): string[] {
   const problems: string[] = [];
   const type = (answer.headers['content-type'] ?? '').toLowerCase();
   const expected = CONTENT_TYPES[extensionOf(path)];
-  const preview = /^\/s\/[A-Z]+-\d+-v\d+\.html$/.test(path);
+  const preview = /^\/s\/(?:[a-z]{2}\/)?[A-Z]+-\d+-v\d+\.html$/.test(path);
   if (type.startsWith('text/html') && !preview) {
     problems.push(`${path}: served as text/html (index.html instead of the file)`);
   } else if (expected !== undefined && !expected.test(type)) {

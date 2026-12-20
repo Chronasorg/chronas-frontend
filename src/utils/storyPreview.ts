@@ -1,16 +1,77 @@
-// Versioned public files use the same immutable caching as other static assets.
-// Publish a new filename when changing a card. Unlisted pairs stay on the SPA.
-const cards = [
-  { ruler: 'KHA', year: 1263, position: { latitude: 43, longitude: 104, zoom: 1.95 } },
-  { ruler: 'BYZ', year: 1025, position: { latitude: 39, longitude: 33, zoom: 3.05 } },
-];
+import { SUPPORTED_LANGUAGES } from '../i18n/languages.ts';
 
-export function storyShareUrl(link: string, ruler: string | undefined, year: number): string {
+// The build emits a localized HTML file per entry and language. Older shared
+// URLs are immutable, so keep previous versions available when updating cards.
+export const cards = [
+  {
+    ruler: 'KHA',
+    year: 1263,
+    province: 'Altai',
+    position: { latitude: 43, longitude: 104, zoom: 1.95 },
+  },
+  {
+    ruler: 'KHA',
+    year: 1259,
+    province: 'Altai',
+    position: { latitude: 44, longitude: 85, zoom: 1.65 },
+  },
+  {
+    ruler: 'BYZ',
+    year: 1025,
+    province: 'Thrace',
+    position: { latitude: 39, longitude: 33, zoom: 3.05 },
+  },
+  {
+    ruler: 'BYZ',
+    year: 1000,
+    province: 'Thrace',
+    position: { latitude: 39, longitude: 33, zoom: 3.05 },
+  },
+  {
+    ruler: 'ROM',
+    year: 117,
+    province: 'Roma',
+    position: { latitude: 39, longitude: 17, zoom: 1.95 },
+  },
+  {
+    ruler: 'ROM',
+    year: 200,
+    province: 'Roma',
+    position: { latitude: 39, longitude: 17, zoom: 1.95 },
+  },
+  {
+    ruler: 'TUR',
+    year: 1520,
+    province: 'Thrace',
+    position: { latitude: 36, longitude: 35, zoom: 2.45 },
+  },
+  {
+    ruler: 'TUR',
+    year: 1683,
+    province: 'Thrace',
+    position: { latitude: 37, longitude: 33, zoom: 2.3 },
+  },
+] as const;
+
+export type StoryCard = (typeof cards)[number];
+export type CardLanguage = (typeof SUPPORTED_LANGUAGES)[number]['code'];
+
+export function cardPath(card: StoryCard, language: CardLanguage): string {
+  return `/s/${language}/${card.ruler}-${String(card.year)}-v2.html`;
+}
+
+export function storyShareUrl(
+  link: string,
+  ruler: string | undefined,
+  year: number,
+  language = 'en'
+): string {
   const card = cards.find((c) => c.ruler === ruler && c.year === year);
   if (!card) return link;
   const url = new URL(link);
   if (url.pathname !== '/' || !url.hash.startsWith('#/?')) return link;
-  url.pathname = `/s/${card.ruler}-${String(year)}-v1.html`;
+  const code = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.code ?? 'en';
+  url.pathname = cardPath(card, code);
   return url.href;
 }
 

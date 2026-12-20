@@ -191,6 +191,8 @@ describe('the asset contract', () => {
     const card = { path: '/s/KHA-1263-v1.html' };
     const response = file('text/html', YEAR);
     expect(assetProblems(card, response)).toEqual([]);
+    expect(assetProblems({ path: '/s/de/ROM-117-v2.html' }, response)).toEqual([]);
+    expect(assetProblems({ path: '/s/de/index.html' }, response)).not.toEqual([]);
     expect(assetProblems(card, file('text/html', NO_CACHE))).not.toEqual([]);
     expect(assetProblems(card, file('text/plain', YEAR))).not.toEqual([]);
     expect(assetProblems({ path: '/s/unexpected.html' }, response)).not.toEqual([]);

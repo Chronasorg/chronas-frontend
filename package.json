@@ -21,7 +21,7 @@
     "deploy": "tsx scripts/deploy.ts",
     "deploy:staging": "tsx scripts/deploy.ts staging",
     "deploy:prod": "tsx scripts/deploy.ts production",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -b",
     "ci": "npm run lint && npm run test && npm run build",
     "ci:full": "npm run lint && npm run test && npm run test:e2e && npm run build",
     "verify": "npm run lint && npm run test && npm run build"

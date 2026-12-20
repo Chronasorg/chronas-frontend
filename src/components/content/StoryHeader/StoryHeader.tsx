@@ -161,7 +161,7 @@ interface StoryShareProps {
 
 /** The share button: opens native sharing on supported phones, otherwise copies the link of the current view and confirms it. */
 function StoryShare({ name, dimension, entityId }: StoryShareProps): React.ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mounted = useRef(true);
@@ -185,7 +185,12 @@ function StoryShare({ name, dimension, entityId }: StoryShareProps): React.React
       // Only a `story` the receiving app reads; else the link leaves it out.
       const story = dimension === 'ruler' && isValidStoryParam(entityId) ? entityId : undefined;
       const year = useTimelineStore.getState().selectedYear;
-      const url = storyShareUrl(getShareableURL({ year, story }), story, year);
+      const url = storyShareUrl(
+        getShareableURL({ year, story }),
+        story,
+        year,
+        i18n.resolvedLanguage
+      );
       if (native) {
         setCopied(false);
         try {

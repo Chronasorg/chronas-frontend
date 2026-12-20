@@ -1,3 +1,4 @@
+import { storyCards } from './scripts/storyCards.ts';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
@@ -7,7 +8,7 @@ export default defineConfig({
   define: {
     __BUILD_TIMESTAMP__: JSON.stringify(new Date().toISOString()),
   },
-  plugins: [react()],
+  plugins: [react(), storyCards()],
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, './src'),
