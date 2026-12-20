@@ -365,6 +365,7 @@
       "pauseLabel": "Pausa: historia de {{name}}"
     },
     "share": {
+      "button": "Compartir",
       "label": "Copiar el enlace a la historia de {{name}}",
       "title": "Copiar el enlace a esta historia",
       "copied": "Enlace a esta historia copiado"

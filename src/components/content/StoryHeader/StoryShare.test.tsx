@@ -31,7 +31,9 @@ function renderHeader(): ReturnType<typeof render> {
 }
 
 function shareButton(): HTMLElement {
-  return screen.getByRole('button', { name: 'Copy the link to the story of Byzantine Empire' });
+  return screen.getByRole('button', {
+    name: 'Share · Copy the link to the story of Byzantine Empire',
+  });
 }
 
 /** Clicks the button and lets the clipboard promise settle. */
@@ -190,6 +192,54 @@ describe('StoryHeader share', () => {
     await clickShare();
     unmount();
     expect(vi.getTimerCount()).toBe(0);
+  });
+  describe('phone sharing', () => {
+    const share = vi.fn<Navigator['share']>();
+    beforeEach(() => {
+      share.mockReset();
+      vi.stubGlobal('matchMedia', () => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'share');
+      vi.unstubAllGlobals();
+    });
+
+    it('copies the current story when Web Share is unavailable', async () => {
+      Reflect.deleteProperty(navigator, 'share');
+      renderHeader();
+      await clickShare();
+      expect(writeText).toHaveBeenCalledWith(LINK);
+      expect(shareEvents('story_share_copy')).toEqual([{ entity_type: 'ruler', entity_id: 'byz' }]);
+    });
+
+    it.each(['success', 'cancel', 'failure'])('handles %s', async (outcome) => {
+      if (outcome !== 'success') {
+        share.mockRejectedValue(
+          new DOMException('', outcome === 'cancel' ? 'AbortError' : 'NotAllowedError')
+        );
+      }
+      useTimelineStore.setState({ selectedYear: 1263 });
+      renderHeader();
+      const button = screen.getByRole('button', { name: 'Share · Byzantine Empire' });
+      expect(button).toHaveTextContent('Share');
+      await act(async () => {
+        fireEvent.click(button);
+        await Promise.resolve();
+      });
+      expect(urlStateUtils.getShareableURL).toHaveBeenCalledWith({ year: 1263, story: 'byz' });
+      expect(share).toHaveBeenCalledWith({ title: 'Byzantine Empire', url: LINK });
+      const copies = outcome === 'failure' ? 1 : 0;
+      expect(writeText).toHaveBeenCalledTimes(copies);
+      expect(shareEvents('story_share_copy')).toHaveLength(copies);
+      expect(screen.getByRole('status').textContent).toBe(
+        copies ? 'Link to this story copied' : ''
+      );
+    });
   });
 });
 

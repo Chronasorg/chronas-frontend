@@ -365,6 +365,7 @@
       "pauseLabel": "Duraklat: {{name}}"
     },
     "share": {
+      "button": "Paylaş",
       "label": "{{name}} tarihinin bağlantısını kopyala",
       "title": "Bu tarihin bağlantısını kopyala",
       "copied": "Bu tarihin bağlantısı kopyalandı"

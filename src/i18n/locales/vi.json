@@ -365,6 +365,7 @@
       "pauseLabel": "Tạm dừng: {{name}}"
     },
     "share": {
+      "button": "Chia sẻ",
       "label": "Sao chép liên kết đến lịch sử của {{name}}",
       "title": "Sao chép liên kết đến lịch sử này",
       "copied": "Đã sao chép liên kết đến lịch sử này"
