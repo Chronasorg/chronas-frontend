@@ -7,6 +7,7 @@
     "discover": "Relatos",
     "storiesTitle": "Historia de los imperios",
     "empires": {
+      "GLH": "Horda de Oro",
       "KHA": "Imperio mongol",
       "BYZ": "Imperio bizantino",
       "ROM": "Imperio romano",
@@ -356,6 +357,7 @@
     "emailHint": "Escríbenos directamente por correo: pasa el cursor sobre el icono de correo junto a cada desarrollador para ver su dirección."
   },
   "story": {
+    "next": "Siguiente historia",
     "chartLabel": "Año en la historia de {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "de <year>{{first}}</year> a <year>{{last}}</year>",

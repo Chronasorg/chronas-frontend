@@ -37,6 +37,8 @@ export type AnalyticsEvent =
   | 'story_view_change'
   | 'story_show_on_map'
   | 'story_play'
+  | 'story_complete'
+  | 'story_next_click'
   | 'story_share_copy';
 
 /**

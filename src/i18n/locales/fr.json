@@ -7,6 +7,7 @@
     "discover": "Récits",
     "storiesTitle": "Histoire des empires",
     "empires": {
+      "GLH": "Horde d’or",
       "KHA": "Empire mongol",
       "BYZ": "Empire byzantin",
       "ROM": "Empire romain",
@@ -356,6 +357,7 @@
     "emailHint": "Écrivez-nous directement par e-mail — survolez l'icône d'e-mail à côté de chaque développeur pour afficher son adresse."
   },
   "story": {
+    "next": "Histoire suivante",
     "chartLabel": "Année dans l’histoire de {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "de <year>{{first}}</year> à <year>{{last}}</year>",

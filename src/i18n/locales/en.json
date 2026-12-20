@@ -7,6 +7,7 @@
     "discover": "Stories",
     "storiesTitle": "Empire stories",
     "empires": {
+      "GLH": "Golden Horde",
       "KHA": "Mongol Empire",
       "BYZ": "Byzantine Empire",
       "ROM": "Roman Empire",
@@ -356,6 +357,7 @@
     "emailHint": "Send us an email directly — hover over the email icon next to each developer to reveal their email address."
   },
   "story": {
+    "next": "Next story",
     "chartLabel": "Year in the history of {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "<year>{{first}}</year> to <year>{{last}}</year>",

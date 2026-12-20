@@ -7,7 +7,7 @@
  * A play sets the app's year as the timeline's autoplay does: directly, not
  * through `setYear`, so no `year_change` per step (and no URL write of its
  * own; MapView writes the year and reads the area data of each year as it
- * does for autoplay). It is reported once, as `story_play`.
+ * does for autoplay). A start reports `story_play`, reaching the final year reports `story_complete`.
  *
  * A step lasts PLAY_STEP_MS, or until the area data of its year is there if
  * that takes longer (at most PLAY_MAX_WAIT_MS more, and all steps together at
@@ -67,6 +67,7 @@ export interface StoryPlayOptions {
 
 export interface StoryPlay {
   playing: boolean;
+  completed: boolean;
   /** Starts a play, or pauses the running one. */
   toggle: () => void;
   /** Stops a running play (a year the visitor picks). */
@@ -117,6 +118,18 @@ export function useStoryPlay({
   isMobile,
 }: StoryPlayOptions): StoryPlay {
   const [playing, setPlaying] = useState(false);
+  const [completion, setCompletion] = useState<{
+    id: string;
+    year: number;
+    dimension: StoryDimension;
+  } | null>(null);
+  // A visit to the last year via a link, Back or the slider isn't a completion.
+  useEffect(() => {
+    if (!completion) return;
+    return useTimelineStore.subscribe((state) => {
+      if (state.selectedYear !== completion.year || state.isAutoplayActive) setCompletion(null);
+    });
+  }, [completion]);
   /** Ends the running play; null while none runs. */
   const endRef = useRef<(() => void) | null>(null);
 
@@ -127,11 +140,13 @@ export function useStoryPlay({
   const start = useCallback(() => {
     if (!lifetime) return;
     endRef.current?.();
+    setCompletion(null);
     useTimelineStore.getState().stopAutoplay();
 
     const last = clampYear(lifetime.last);
     const step = playStep(lifetime);
     let year = clampYear(playStartYear(lifetime, useTimelineStore.getState().selectedYear));
+    const from = year;
     trackEvent('story_play', {
       entity_type: dimension,
       entity_id: entityId,
@@ -174,8 +189,20 @@ export function useStoryPlay({
       stepCleanup = null;
       year = nextPlayYear(year, step, last);
       useTimelineStore.setState({ selectedYear: year });
-      if (year >= last) end();
-      else schedule();
+      if (year < last) {
+        schedule();
+        return;
+      }
+      end();
+      if (last === lifetime.last && from < last) {
+        setCompletion({ id: entityId, dimension, year: last });
+        trackEvent('story_complete', {
+          entity_type: dimension,
+          entity_id: entityId,
+          from_year: from,
+          to_year: last,
+        });
+      }
     };
     /** What is left of PLAY_MAX_TOTAL_WAIT_MS for this play. */
     let waitLeft = PLAY_MAX_TOTAL_WAIT_MS;
@@ -256,5 +283,9 @@ export function useStoryPlay({
     [dimension, entityId]
   );
 
-  return { playing, toggle, stop };
+  const completed =
+    completion?.id === entityId &&
+    completion.dimension === dimension &&
+    completion.year === lifetime?.last;
+  return { playing, completed, toggle, stop };
 }

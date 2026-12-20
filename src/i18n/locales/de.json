@@ -7,6 +7,7 @@
     "discover": "Stories",
     "storiesTitle": "Geschichten der Reiche",
     "empires": {
+      "GLH": "Goldene Horde",
       "KHA": "Mongolisches Reich",
       "BYZ": "Byzantinisches Reich",
       "ROM": "Römisches Reich",
@@ -356,6 +357,7 @@
     "emailHint": "Schreiben Sie uns direkt eine E-Mail – fahren Sie mit der Maus über das E-Mail-Symbol neben einem Entwickler, um die Adresse zu sehen."
   },
   "story": {
+    "next": "Nächste Geschichte",
     "chartLabel": "Jahr in der Geschichte von {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "<year>{{first}}</year> bis <year>{{last}}</year>",

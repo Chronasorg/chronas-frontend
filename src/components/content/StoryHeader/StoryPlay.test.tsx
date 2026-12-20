@@ -574,6 +574,66 @@ describe('StoryHeader: Play its history', () => {
       delete window.gtag;
     });
 
+    it('reports completion exactly once, clears the suggestion on replay and on leaving the year', () => {
+      renderHeader();
+      fireEvent.click(playButton());
+      advance(25);
+      expect(events('story_complete')).toEqual([
+        { entity_type: 'ruler', entity_id: 'BYZ', from_year: 1025, to_year: 1454 },
+      ]);
+      const next = screen.getByTestId('story-next');
+      expect(next).toHaveTextContent('Ottoman Empire');
+      expect(next.getAttribute('href')).toContain('year=1520&type=area&value=Thrace&story=TUR');
+      expect(events('story_next_click')).toEqual([]);
+      fireEvent.click(playButton());
+      expect(screen.queryByTestId('story-next')).toBeNull();
+      advance(65);
+      expect(events('story_complete')).toHaveLength(2);
+      expect(screen.getByTestId('story-next')).toBeVisible();
+      act(() => {
+        useTimelineStore.setState({ selectedYear: 1430 });
+      });
+      act(() => {
+        useTimelineStore.setState({ selectedYear: 1454 });
+      });
+      expect(screen.queryByTestId('story-next')).toBeNull();
+    });
+
+    it('does not count a pause or manual jump to the final year', () => {
+      renderHeader();
+      fireEvent.click(playButton());
+      advance(2);
+      fireEvent.click(playButton());
+      act(() => {
+        useTimelineStore.setState({ selectedYear: 1454 });
+      });
+      advance(80);
+      expect(events('story_complete')).toEqual([]);
+      expect(screen.queryByTestId('story-next')).toBeNull();
+    });
+
+    it.each([
+      ['KHA', 'GLH', 1300],
+      ['ROM', 'BYZ', 1000],
+      ['GLH', 'TUR', 1520],
+      ['TUR', 'BYZ', 1025],
+    ] as const)('offers a curated link after %s', (entityId, target, year) => {
+      renderHeader({ entityId, influence: SHORT });
+      fireEvent.click(playButton());
+      advance(31);
+      const href = screen.getByTestId('story-next').getAttribute('href');
+      expect(href).toContain('story=' + target);
+      expect(href).toContain('year=' + String(year));
+    });
+
+    it('never invents a target for an unmapped ruler', () => {
+      renderHeader({ entityId: 'constructor' });
+      fireEvent.click(playButton());
+      advance(30);
+      expect(events('story_complete')).toHaveLength(1);
+      expect(screen.queryByTestId('story-next')).toBeNull();
+    });
+
     it('sends one story_play on start and no year_change per step', () => {
       renderHeader();
       fireEvent.click(playButton());

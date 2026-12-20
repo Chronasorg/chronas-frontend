@@ -328,3 +328,37 @@
   padding: 4px 10px 4px 9px;
   font-size: 12px;
 }
+
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.2);
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.header[data-tone='light'] .next {
+  background: rgb(0 0 0 / 0.18);
+}
+
+.nextLabel {
+  display: block;
+  font-size: 12px;
+}
+
+.next > span:last-child {
+  font-size: 22px;
+}
+
+.next:hover, .next:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}

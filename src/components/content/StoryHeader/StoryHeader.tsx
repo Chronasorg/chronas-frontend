@@ -65,6 +65,8 @@ import {
   textInkFor,
   type TextInk,
 } from '@/utils/colorContrast';
+import { storyLink } from '@/components/navigation/StoriesContent/storyLink';
+import { nextStory } from './nextStory';
 import { storyShareUrl } from '@/utils/storyPreview';
 import { getShareableURL, isValidStoryParam } from '@/utils/urlStateUtils';
 import { wikimediaSources } from '@/utils/wikimediaImage';
@@ -440,6 +442,7 @@ export function StoryHeader({
   const phase = lifetimePhase(lifetime, year);
   const play = useStoryPlay({ lifetime, dimension, entityId, isMobile: compact });
 
+  const next = play.completed && dimension === 'ruler' ? nextStory(entityId) : undefined;
   const colors = useMemo(() => {
     const { tone, ink, surface } = headerInk(entity.color);
     const alpha = (wanted: number): string => String(legibleAlpha(ink, surface, wanted));
@@ -537,6 +540,30 @@ export function StoryHeader({
           </button>
         )}
       </p>
+      <div aria-live="polite">
+        {next && (
+          <a
+            className={styles['next']}
+            data-testid="story-next"
+            {...storyLink(next, compact, () => {
+              trackEvent('story_next_click', {
+                entity_type: dimension,
+                entity_id: entityId,
+                next_entity_id: next.ruler,
+                to_year: next.year,
+              });
+            })}
+          >
+            <span>
+              <span className={styles['nextLabel']}>{t('story.next')}</span>
+              <strong>
+                {t(`nav.empires.${next.ruler}`)} · {next.year}
+              </strong>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+      </div>
     </header>
   );
 }
