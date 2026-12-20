@@ -46,6 +46,7 @@ for (const [id, year, province, name] of [
 test.describe('localized Share URLs', () => {
   test.use({ locale: 'de-DE', viewport: { width: 375, height: 812 } });
   for (const [id, year, province] of [
+    ['GLH', '1300', 'Sarai'],
     ['ROM', '117', 'Roma'],
     ['TUR', '1683', 'Thrace'],
   ] as const) {
