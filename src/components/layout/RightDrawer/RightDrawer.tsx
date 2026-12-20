@@ -16,6 +16,7 @@ import { MarkerDrawerContent } from '@/components/content/MarkerDrawerContent/Ma
 import { ArticleIframe } from '@/components/content/ArticleIframe/ArticleIframe';
 import { SectionErrorBoundary } from '@/components/global/ErrorBoundary';
 import { useIsMobile } from '@/hooks/useIsMobile';
+import { getOwn } from '@/utils/ownProperty';
 import { isShown } from '@/utils/focusable';
 import styles from './RightDrawer.module.css';
 
@@ -252,6 +253,9 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
   }, [isOpen]);
 
   const title = getDrawerTitle(content);
+  const storyName = isMobile && content?.type === 'area' && content.storyRulerId
+    ? getOwn(metadata?.ruler, content.storyRulerId)?.name
+    : undefined;
 
   // Safe CSS class access
   const drawerClass = styles['drawer'] ?? '';
@@ -314,7 +318,8 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
         onPointerUp={handleSheetPointerUp}
       >
         <h2 className={titleClass} data-testid="right-drawer-title">
-          {title}
+          {storyName ?? title}
+          {storyName && <small className={styles['province']}>{title}</small>}
         </h2>
         <button
           ref={closeButtonRef}

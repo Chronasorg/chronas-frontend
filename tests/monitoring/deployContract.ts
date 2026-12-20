@@ -11,7 +11,7 @@
  *    instead of passing every later check with the previous build.
  * 2. **Asset contract:** every file of `dist/` except `index.html`, plus every
  *    `/assets/*` file the deployed `index.html` names, answers a HEAD with 200,
- *    the content type of its extension (never `text/html`) and, where the size
+ *    the content type of its extension (HTML only for preview cards) and, where the size
  *    is known, the size of the built file. A file missing from the bucket gets
  *    S3's 403; in the past (#52) it got index.html with 200, which only the
  *    content type could tell apart.
@@ -125,6 +125,7 @@ export function encodePath(path: string): string {
  * entry (a unit test checks it), so a new kind of file can't ship unchecked.
  */
 export const CONTENT_TYPES: Readonly<Record<string, RegExp>> = {
+  html: /^text\/html\b/,
   js: /^(application|text)\/javascript\b/,
   mjs: /^(application|text)\/javascript\b/,
   css: /^text\/css\b/,
@@ -196,7 +197,8 @@ export function assetProblems(file: DeployFile, answer: HttpAnswer): string[] {
   const problems: string[] = [];
   const type = (answer.headers['content-type'] ?? '').toLowerCase();
   const expected = CONTENT_TYPES[extensionOf(path)];
-  if (type.startsWith('text/html')) {
+  const preview = /^\/s\/[A-Z]+-\d+-v\d+\.html$/.test(path);
+  if (type.startsWith('text/html') && !preview) {
     problems.push(`${path}: served as text/html (index.html instead of the file)`);
   } else if (expected !== undefined && !expected.test(type)) {
     problems.push(`${path}: content type "${type || 'none'}" does not match .${extensionOf(path)}`);

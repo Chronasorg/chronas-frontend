@@ -65,6 +65,7 @@ import {
   textInkFor,
   type TextInk,
 } from '@/utils/colorContrast';
+import { storyShareUrl } from '@/utils/storyPreview';
 import { getShareableURL, isValidStoryParam } from '@/utils/urlStateUtils';
 import { wikimediaSources } from '@/utils/wikimediaImage';
 import { formatYearForDisplay } from '@/utils/yearUtils';
@@ -183,10 +184,8 @@ function StoryShare({ name, dimension, entityId }: StoryShareProps): React.React
       // pause), and the ruler: the province may have another one in that year.
       // Only a `story` the receiving app reads; else the link leaves it out.
       const story = dimension === 'ruler' && isValidStoryParam(entityId) ? entityId : undefined;
-      const url = getShareableURL({
-        year: useTimelineStore.getState().selectedYear,
-        story,
-      });
+      const year = useTimelineStore.getState().selectedYear;
+      const url = storyShareUrl(getShareableURL({ year, story }), story, year);
       if (native) {
         setCopied(false);
         try {

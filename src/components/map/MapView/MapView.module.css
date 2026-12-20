@@ -30,6 +30,19 @@
   .container[data-right-drawer-open='true'] {
     bottom: var(--phone-sheet-height);
   }
+
+  /* The sheet hides the timeline and controls. Keep the credits on the
+     visible canvas, clear of the centre and the rail toggle. */
+  .container[data-right-drawer-open='true'] :global(.maplibregl-ctrl-bottom-right) {
+    bottom: 0 !important;
+    max-width: 100%;
+    transition: none;
+  }
+
+  .container[data-right-drawer-open='true'] :global(.maplibregl-ctrl-attrib) {
+    margin: 0;
+    max-width: 100%;
+  }
 }
 
 /* Blur filter for non-interactive routes */

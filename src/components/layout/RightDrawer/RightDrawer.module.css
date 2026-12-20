@@ -353,3 +353,11 @@
 [data-theme='luther'] .sheetHandle {
   background-color: var(--color-surface, #ebe4d4);
 }
+
+.province {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
