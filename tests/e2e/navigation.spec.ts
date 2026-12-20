@@ -52,7 +52,7 @@ test.describe('Navigation', () => {
       const discover = page.getByTestId('nav-item-discover');
       await expect(discover).toHaveAccessibleName('Stories');
       await discover.press('Enter');
-      await expect(page.getByTestId('stories-content').getByRole('link')).toHaveCount(8);
+      await expect(page.getByTestId('stories-content').getByRole('link')).toHaveCount(9);
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('menu-drawer')).toBeHidden();
       await expect(page).not.toHaveURL(/\/discover/);

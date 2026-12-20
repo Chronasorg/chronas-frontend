@@ -81,6 +81,8 @@ test.describe('Stories in the sidebar', () => {
   for (const [width, height, ruler, year, province] of [
     [375, 812, 'KHA', 1263, 'Altai'],
     [1280, 800, 'BYZ', 1025, 'Thrace'],
+    [375, 812, 'GLH', 1300, 'Sarai'],
+    [1280, 800, 'GLH', 1300, 'Sarai'],
   ] as const) {
     test(`opens ${ruler} from the catalogue at ${String(width)}px`, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -92,8 +94,8 @@ test.describe('Stories in the sidebar', () => {
       await expect(compass).toHaveText('Stories');
       await compass.click();
       const catalogue = page.getByTestId('stories-content');
-      await expect(catalogue.getByRole('link')).toHaveCount(8);
-      await expect(catalogue.getByRole('heading')).toHaveCount(4);
+      await expect(catalogue.getByRole('link')).toHaveCount(9);
+      await expect(catalogue.getByRole('heading')).toHaveCount(5);
       const entry = page.getByTestId(`story-entry-${ruler}-${String(year)}`);
       if (width === 375) await entry.click();
       else await entry.press('Enter');
