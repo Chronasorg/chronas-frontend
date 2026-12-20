@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Couches",
-    "discover": "Découvrir",
+    "discover": "Récits",
+    "storiesTitle": "Histoire des empires",
+    "empires": {
+      "KHA": "Empire mongol",
+      "BYZ": "Empire byzantin",
+      "ROM": "Empire romain",
+      "TUR": "Empire ottoman"
+    },
     "random": "Article aléatoire",
     "search": "Recherche",
     "configuration": "Configuration",

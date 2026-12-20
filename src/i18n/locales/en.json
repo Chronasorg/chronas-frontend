@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Layers",
-    "discover": "Discover",
+    "discover": "Stories",
+    "storiesTitle": "Empire stories",
+    "empires": {
+      "KHA": "Mongol Empire",
+      "BYZ": "Byzantine Empire",
+      "ROM": "Roman Empire",
+      "TUR": "Ottoman Empire"
+    },
     "random": "Random Article",
     "search": "Search",
     "configuration": "Configuration",

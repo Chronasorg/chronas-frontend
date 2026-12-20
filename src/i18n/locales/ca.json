@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Capes",
-    "discover": "Descobrir",
+    "discover": "Relats",
+    "storiesTitle": "Història dels imperis",
+    "empires": {
+      "KHA": "Imperi Mongol",
+      "BYZ": "Imperi Romà d’Orient",
+      "ROM": "Imperi Romà",
+      "TUR": "Imperi Otomà"
+    },
     "random": "Article aleatori",
     "search": "Cerca",
     "configuration": "Configuració",

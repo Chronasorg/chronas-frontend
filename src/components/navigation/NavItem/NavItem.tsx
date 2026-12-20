@@ -20,6 +20,7 @@ export interface NavItemProps {
   icon: ReactNode;
   /** Tooltip text (also used for aria-label) */
   label: string;
+  showLabel?: boolean;
   /** Navigation path */
   to?: string | undefined;
   /** Click handler for action items */
@@ -45,6 +46,7 @@ export interface NavItemProps {
 export function NavItem({
   icon,
   label,
+  showLabel = false,
   to,
   onClick,
   isActive,
@@ -61,6 +63,7 @@ export function NavItem({
 
   const itemClasses = [
     styles['nav-item'] ?? '',
+    showLabel ? styles['captioned'] ?? '' : '',
     active ? styles['nav-item--active'] ?? '' : '',
     isHighlighted ? styles['nav-item--highlighted'] ?? '' : '',
     disabled ? styles['nav-item--disabled'] ?? '' : '',
@@ -69,6 +72,7 @@ export function NavItem({
   const content = (
     <>
       <span className={styles['nav-item__icon'] ?? ''}>{icon}</span>
+      {showLabel && <span>{label}</span>}
       {badge !== undefined && (
         <span className={styles['nav-item__badge'] ?? ''} data-testid={testId ? `${testId}-badge` : undefined}>
           {badge}
@@ -106,7 +110,7 @@ export function NavItem({
   );
 
   return (
-    <Tooltip content={label} position="right" disabled={disabled}>
+    <Tooltip content={label} position="right" disabled={disabled || showLabel}>
       {element}
     </Tooltip>
   );

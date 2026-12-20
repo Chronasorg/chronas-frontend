@@ -12,13 +12,14 @@
 
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { DrawerContent } from '../../../stores/navigationStore';
 import styles from './MenuDrawer.module.css';
 
 export interface MenuDrawerProps {
   /** Whether the drawer is open */
   isOpen: boolean;
   /** Content type to display */
-  contentType: 'layers' | 'collections' | 'settings' | 'search' | null;
+  contentType: DrawerContent | null;
   /** Callback when close is requested */
   onClose: () => void;
   /** Children to render in the content area */
@@ -34,6 +35,7 @@ const TITLE_KEYS: Record<string, { key: string; fallback: string }> = {
   layers: { key: 'nav.layers', fallback: 'Layers' },
   collections: { key: 'nav.collections', fallback: 'Collections' },
   settings: { key: 'nav.configuration', fallback: 'Configuration' },
+  stories: { key: 'nav.storiesTitle', fallback: 'Empire stories' },
   search: { key: 'nav.search', fallback: 'Search' },
 };
 
@@ -55,7 +57,7 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
 
   // Determine if using light theme (for Layers, Settings, Search)
   const isLightTheme =
-    contentType === 'layers' || contentType === 'settings' || contentType === 'search';
+    contentType === 'stories' || contentType === 'layers' || contentType === 'settings' || contentType === 'search';
   // Hide header for Layers and Search (their content has its own header); Settings shows header
   const hideHeader = contentType === 'layers' || contentType === 'search';
 

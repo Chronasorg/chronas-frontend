@@ -12,7 +12,7 @@ import { create } from 'zustand';
 /**
  * Drawer content types
  */
-export type DrawerContent = 'layers' | 'collections' | 'settings' | 'search';
+export type DrawerContent = 'layers' | 'collections' | 'settings' | 'search' | 'stories';
 
 /**
  * Navigation state interface

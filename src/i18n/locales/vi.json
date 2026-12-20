@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Lớp",
-    "discover": "Khám phá",
+    "discover": "Lịch sử",
+    "storiesTitle": "Lịch sử các đế quốc",
+    "empires": {
+      "KHA": "Đế quốc Mông Cổ",
+      "BYZ": "Đế quốc Đông La Mã",
+      "ROM": "Đế quốc La Mã",
+      "TUR": "Đế quốc Ottoman"
+    },
     "random": "Bài viết ngẫu nhiên",
     "search": "Tìm kiếm",
     "configuration": "Cấu hình",

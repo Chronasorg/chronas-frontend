@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Lager",
-    "discover": "Upptäck",
+    "discover": "Riken",
+    "storiesTitle": "Imperiernas historia",
+    "empires": {
+      "KHA": "Mongolväldet",
+      "BYZ": "Bysantinska riket",
+      "ROM": "Romerska riket",
+      "TUR": "Osmanska riket"
+    },
     "random": "Slumpmässig artikel",
     "search": "Sök",
     "configuration": "Konfiguration",

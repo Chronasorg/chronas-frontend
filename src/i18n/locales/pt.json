@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Camadas",
-    "discover": "Descobrir",
+    "discover": "História",
+    "storiesTitle": "História dos impérios",
+    "empires": {
+      "KHA": "Império Mongol",
+      "BYZ": "Império Bizantino",
+      "ROM": "Império Romano",
+      "TUR": "Império Otomano"
+    },
     "random": "Artigo aleatório",
     "search": "Pesquisar",
     "configuration": "Configuração",

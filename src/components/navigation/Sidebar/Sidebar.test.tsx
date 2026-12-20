@@ -264,10 +264,10 @@ describe('Sidebar', () => {
         </MemoryRouter>
       );
 
-      for (const id of ['discover', 'random', 'collections']) {
+      for (const id of ['random', 'collections']) {
         expect(screen.queryByTestId(`nav-item-${id}`)).not.toBeInTheDocument();
       }
-      for (const id of ['layers', 'search', 'settings', 'support', 'play', 'help']) {
+      for (const id of ['layers', 'discover', 'search', 'settings', 'support', 'play', 'help']) {
         expect(screen.getByTestId(`nav-item-${id}`)).toBeEnabled();
       }
     });
@@ -286,7 +286,7 @@ describe('Sidebar', () => {
     });
 
     // The bottom sheet lies above the menu drawer and would cover its lower half.
-    it.each(['layers', 'search', 'settings'] as const)(
+    it.each(['layers', 'discover', 'search', 'settings'] as const)(
       'closes the bottom sheet and clears its URL params when %s opens',
       (id) => {
         stubRightDrawer(true);
@@ -299,7 +299,7 @@ describe('Sidebar', () => {
         fireEvent.click(screen.getByTestId(`nav-item-${id}`));
         expect(closeRightDrawer).toHaveBeenCalledTimes(1);
         expect(clearURLParams).toHaveBeenCalledWith(['type', 'value']);
-        expect(mockToggleDrawer).toHaveBeenCalledWith(id);
+        expect(mockToggleDrawer).toHaveBeenCalledWith(id === 'discover' ? 'stories' : id);
       }
     );
 

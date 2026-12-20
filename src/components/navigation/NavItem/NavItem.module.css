@@ -193,3 +193,15 @@
   color: #011c31;
   border-color: #011c31;
 }
+
+.nav-item.captioned {
+  flex-direction: column;
+  gap: 1px;
+  color: #745314;
+  font: 600 10px/1.1 'Inter', sans-serif;
+  white-space: nowrap;
+}
+[data-theme='dark'] .nav-item.captioned,
+[data-theme='luther'] .nav-item.captioned {
+  color: #f3d994;
+}

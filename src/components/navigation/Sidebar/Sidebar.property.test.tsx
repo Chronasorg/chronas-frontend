@@ -49,7 +49,7 @@ const mockUseNavigationStore = useNavigationStore as unknown as ReturnType<typeo
  */
 const REQUIRED_NAV_ITEMS = [
   { id: 'layers', label: 'Layers' },
-  { id: 'discover', label: 'Discover' },
+  { id: 'discover', label: 'Stories' },
   { id: 'random', label: 'Random Article' },
   { id: 'search', label: 'Search' },
   { id: 'settings', label: 'Configuration' },

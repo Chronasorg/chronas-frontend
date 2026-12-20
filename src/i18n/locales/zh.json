@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "图层",
-    "discover": "发现",
+    "discover": "历史",
+    "storiesTitle": "帝国历史",
+    "empires": {
+      "KHA": "蒙古帝国",
+      "BYZ": "拜占庭帝国",
+      "ROM": "罗马帝国",
+      "TUR": "奥斯曼帝国"
+    },
     "random": "随机文章",
     "search": "搜索",
     "configuration": "配置",
