@@ -36,7 +36,7 @@
  * A year picked on the chart stops it.
  *
  * "Share" (issue #116, `StoryShare`): a button at the end of the name line
- * copies the link of the current view (`getShareableURL()`, as Settings does)
+ * opens native sharing on supported phones, otherwise copies the link of the current view (`getShareableURL()`, as Settings does)
  * with the year the header shows (the URL gets it only after the map's pause)
  * and `story=<ruler>`: with the drawer's `type=area&value=` it opens the same
  * story, also in a year the province had another ruler or no data (see
@@ -158,7 +158,7 @@ interface StoryShareProps {
   entityId: string;
 }
 
-/** The share button: copies the link of the current view and confirms it. */
+/** The share button: opens native sharing on supported phones, otherwise copies the link of the current view and confirms it. */
 function StoryShare({ name, dimension, entityId }: StoryShareProps): React.ReactElement {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -174,7 +174,10 @@ function StoryShare({ name, dimension, entityId }: StoryShareProps): React.React
     };
   }, []);
 
-  const copy = async (): Promise<void> => {
+  const mobile = useIsMobile();
+  const native = mobile && typeof navigator.share === 'function';
+
+  const share = async (): Promise<void> => {
     try {
       // The year the header shows (the map writes it into the URL only after a
       // pause), and the ruler: the province may have another one in that year.
@@ -184,6 +187,23 @@ function StoryShare({ name, dimension, entityId }: StoryShareProps): React.React
         year: useTimelineStore.getState().selectedYear,
         story,
       });
+      if (native) {
+        setCopied(false);
+        try {
+          await navigator.share({ title: name, url });
+          return;
+        } catch (error) {
+          // Dismissing the sheet must never overwrite the clipboard.
+          if (
+            typeof error === 'object' &&
+            error !== null &&
+            'name' in error &&
+            error.name === 'AbortError'
+          ) {
+            return;
+          }
+        }
+      }
       // Without a clipboard (an insecure origin) this throws as a refusal does
       await navigator.clipboard.writeText(url);
     } catch (err) {
@@ -206,15 +226,20 @@ function StoryShare({ name, dimension, entityId }: StoryShareProps): React.React
         type="button"
         className={styles['shareButton']}
         onClick={() => {
-          void copy();
+          void share();
         }}
-        aria-label={t('story.share.label', { name })}
-        title={t('story.share.title')}
+        aria-label={
+          native
+            ? `${t('story.share.button')} · ${name}`
+            : `${t('story.share.button')} · ${t('story.share.label', { name })}`
+        }
+        title={native ? name : t('story.share.title')}
         data-testid="story-share"
       >
         <svg className={styles['shareIcon']} viewBox="0 0 20 20" aria-hidden="true">
           <path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1" />
         </svg>
+        {t('story.share.button')}
       </button>
       {/* Always there, so screen readers announce the text when it appears */}
       <span className={styles['shareStatus']} role="status" data-testid="story-share-status">

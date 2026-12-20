@@ -442,7 +442,7 @@ test.describe('Empire story (fixtures)', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openStory(page);
     const share = page.getByRole('button', {
-      name: 'Copy the link to the story of Byzantine Empire',
+      name: 'Share · Copy the link to the story of Byzantine Empire',
     });
     await share.click();
     await expect(page.getByTestId('story-share-status')).toHaveText('Link to this story copied');
@@ -497,7 +497,7 @@ test.describe('Empire story (fixtures)', () => {
     await page.keyboard.press('ArrowRight');
     // At once, before the map writes the year into the URL (after a pause)
     await page
-      .getByRole('button', { name: 'Copy the link to the story of Byzantine Empire' })
+      .getByRole('button', { name: 'Share · Copy the link to the story of Byzantine Empire' })
       .click();
     await expect(page.getByTestId('story-share-status')).toHaveText('Link to this story copied');
     await expect(slider).toHaveAttribute('aria-valuenow', '1030');

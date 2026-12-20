@@ -68,16 +68,20 @@
 }
 
 .shareButton {
-  width: 32px;
   height: 32px;
-  padding: 0;
+  padding: 0 7px;
   border: 0;
-  border-radius: 50%;
-  background: none;
+  border-radius: 16px;
+  background: rgb(var(--story-ink) / 0.1);
   color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
 }
 
 .shareButton:hover {
@@ -309,7 +313,7 @@
 }
 
 .header[data-compact] .shareButton {
-  width: 44px;
+  min-width: 44px;
   height: 44px;
 }
 

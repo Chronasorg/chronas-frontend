@@ -365,6 +365,7 @@
       "pauseLabel": "暂停：{{name}}"
     },
     "share": {
+      "button": "分享",
       "label": "复制{{name}}历史的链接",
       "title": "复制此历史的链接",
       "copied": "已复制此历史的链接"
