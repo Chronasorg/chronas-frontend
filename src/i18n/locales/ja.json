@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "レイヤー",
-    "discover": "発見",
+    "discover": "歴史",
+    "storiesTitle": "帝国の歴史",
+    "empires": {
+      "KHA": "モンゴル帝国",
+      "BYZ": "東ローマ帝国",
+      "ROM": "ローマ帝国",
+      "TUR": "オスマン帝国"
+    },
     "random": "ランダム記事",
     "search": "検索",
     "configuration": "設定",

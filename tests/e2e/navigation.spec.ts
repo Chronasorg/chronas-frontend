@@ -48,12 +48,13 @@ test.describe('Navigation', () => {
       await expect(page).not.toHaveURL(/\/info/);
     });
 
-    test('should keep Discover disabled and not navigate when it is clicked', async ({ page }) => {
-      // Discover is not implemented yet: navConfig.tsx marks it `disabled`
+    test('opens the story catalogue from the compass and closes it with Escape', async ({ page }) => {
       const discover = page.getByTestId('nav-item-discover');
-      await expect(discover).toBeDisabled();
-
-      await discover.click({ force: true });
+      await expect(discover).toHaveAccessibleName('Stories');
+      await discover.press('Enter');
+      await expect(page.getByTestId('stories-content').getByRole('link')).toHaveCount(8);
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('menu-drawer')).toBeHidden();
       await expect(page).not.toHaveURL(/\/discover/);
     });
 
@@ -147,7 +148,7 @@ test.describe('Navigation', () => {
 
     test('should have aria-labels on navigation items', async ({ page }) => {
       await expect(page.getByTestId('nav-item-layers')).toHaveAttribute('aria-label', 'Layers');
-      await expect(page.getByTestId('nav-item-discover')).toHaveAttribute('aria-label', 'Discover');
+      await expect(page.getByTestId('nav-item-discover')).toHaveAttribute('aria-label', 'Stories');
       await expect(page.getByTestId('nav-item-settings')).toHaveAttribute('aria-label', 'Configuration');
     });
 

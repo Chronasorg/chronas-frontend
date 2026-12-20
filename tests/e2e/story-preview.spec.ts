@@ -75,3 +75,37 @@ test.describe('localized Share URLs', () => {
     });
   }
 });
+
+test.describe('Stories in the sidebar', () => {
+  for (const [width, height, ruler, year, province] of [
+    [375, 812, 'KHA', 1263, 'Altai'],
+    [1280, 800, 'BYZ', 1025, 'Thrace'],
+  ] as const) {
+    test(`opens ${ruler} from the catalogue at ${String(width)}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/?utm_source=stories#/?year=1000');
+      await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
+        timeout: 30000,
+      });
+      const compass = page.getByTestId('nav-item-discover');
+      await expect(compass).toHaveText('Stories');
+      await compass.click();
+      const catalogue = page.getByTestId('stories-content');
+      await expect(catalogue.getByRole('link')).toHaveCount(8);
+      await expect(catalogue.getByRole('heading')).toHaveCount(4);
+      const entry = page.getByTestId(`story-entry-${ruler}-${String(year)}`);
+      if (width === 375) await entry.click();
+      else await entry.press('Enter');
+      await expect(catalogue).toBeHidden();
+      await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', String(year), {
+        timeout: 30000,
+      });
+      await expect(page.getByTestId('right-drawer-title')).toContainText(province);
+      await expect(page).toHaveURL(new RegExp('story=' + ruler));
+      expect(new URL(page.url()).searchParams.get('utm_source')).toBe('stories');
+      await page.goBack();
+      await expect(page.getByTestId('right-drawer')).toHaveAttribute('aria-hidden', 'true');
+      await expect(page).toHaveURL(/year=1000/);
+    });
+  }
+});

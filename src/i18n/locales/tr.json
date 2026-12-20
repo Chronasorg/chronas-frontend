@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Katmanlar",
-    "discover": "Keşfet",
+    "discover": "Tarih",
+    "storiesTitle": "İmparatorluk tarihleri",
+    "empires": {
+      "KHA": "Moğol İmparatorluğu",
+      "BYZ": "Bizans İmparatorluğu",
+      "ROM": "Roma İmparatorluğu",
+      "TUR": "Osmanlı İmparatorluğu"
+    },
     "random": "Rastgele makale",
     "search": "Ara",
     "configuration": "Yapılandırma",

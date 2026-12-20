@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Warstwy",
-    "discover": "Odkrywaj",
+    "discover": "Dzieje",
+    "storiesTitle": "Dzieje imperiów",
+    "empires": {
+      "KHA": "Imperium Mongolskie",
+      "BYZ": "Cesarstwo Bizantyjskie",
+      "ROM": "Cesarstwo Rzymskie",
+      "TUR": "Imperium Osmańskie"
+    },
     "random": "Losowy artykuł",
     "search": "Szukaj",
     "configuration": "Konfiguracja",

@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Lagen",
-    "discover": "Ontdekken",
+    "discover": "Rijken",
+    "storiesTitle": "Wereldrijken",
+    "empires": {
+      "KHA": "Mongoolse Rijk",
+      "BYZ": "Byzantijnse Rijk",
+      "ROM": "Romeinse Rijk",
+      "TUR": "Ottomaanse Rijk"
+    },
     "random": "Willekeurig artikel",
     "search": "Zoeken",
     "configuration": "Configuratie",

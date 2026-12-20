@@ -60,14 +60,14 @@ test.describe('Navigation Sidebar', () => {
     // Issue #20: 'play' is now enabled and opens the autoplay menu.
     // Issue #53: 'support' opens the Patreon support page.
     // Issue #24: 'search' opens the place search drawer.
-    for (const id of ['layers', 'search', 'settings', 'play', 'support', 'help']) {
+    for (const id of ['layers', 'discover', 'search', 'settings', 'play', 'support', 'help']) {
       await expect(page.getByTestId(`nav-item-${id}`)).toBeVisible();
       await expect(page.getByTestId(`nav-item-${id}`)).toBeEnabled();
     }
   });
 
   test('renders disabled nav items', async ({ page }) => {
-    for (const id of ['discover', 'random', 'collections']) {
+    for (const id of ['random', 'collections']) {
       await expect(page.getByTestId(`nav-item-${id}`)).toBeVisible();
       await expect(page.getByTestId(`nav-item-${id}`)).toBeDisabled();
     }

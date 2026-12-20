@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Ebenen",
-    "discover": "Entdecken",
+    "discover": "Stories",
+    "storiesTitle": "Geschichten der Reiche",
+    "empires": {
+      "KHA": "Mongolisches Reich",
+      "BYZ": "Byzantinisches Reich",
+      "ROM": "Römisches Reich",
+      "TUR": "Osmanisches Reich"
+    },
     "random": "Zufälliger Artikel",
     "search": "Suche",
     "configuration": "Konfiguration",

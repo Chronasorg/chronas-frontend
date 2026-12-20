@@ -34,6 +34,7 @@ import {
  * Action types for navigation items that don't navigate to a route.
  */
 export type NavAction =
+  | 'stories'
   | 'layers'
   | 'collections'
   | 'random'
@@ -82,9 +83,9 @@ export const NAV_ITEMS: NavItemConfig[] = [
   {
     id: 'discover',
     icon: <DiscoverIcon />,
-    label: 'Discover',
+    label: 'Stories',
+    action: 'stories',
     section: 'top',
-    disabled: true,
   },
   {
     id: 'random',

@@ -92,6 +92,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           case 'settings':
             toggleMenuDrawer('settings');
             break;
+          case 'stories':
+            toggleMenuDrawer('stories');
+            break;
           case 'search':
             toggleMenuDrawer('search');
             break;
@@ -145,19 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
    * Determine if a navigation item is active (drawer open with matching content).
    */
   const isItemActive = (item: NavItemConfig): boolean => {
-    if (item.action === 'layers' && drawerOpen && drawerContent === 'layers') {
-      return true;
-    }
-    if (item.action === 'collections' && drawerOpen && drawerContent === 'collections') {
-      return true;
-    }
-    if (item.action === 'settings' && drawerOpen && drawerContent === 'settings') {
-      return true;
-    }
-    if (item.action === 'search' && drawerOpen && drawerContent === 'search') {
-      return true;
-    }
-    return false;
+    return drawerOpen && item.action === drawerContent;
   };
 
   /**
@@ -170,11 +161,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       return null;
     }
 
+    const label = t(`nav.${item.id}`, item.label);
     return (
       <React.Fragment key={item.id}>
         <NavItem
           icon={item.icon}
-          label={t(`nav.${item.id}`, item.label)}
+          showLabel={item.action === 'stories'}
+          label={label}
           to={item.disabled ? undefined : item.to}
           onClick={item.action && !item.disabled ? () => handleItemClick(item) : undefined}
           isActive={isItemActive(item)}

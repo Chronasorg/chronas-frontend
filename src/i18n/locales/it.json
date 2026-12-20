@@ -4,7 +4,14 @@
   },
   "nav": {
     "layers": "Livelli",
-    "discover": "Scopri",
+    "discover": "Storie",
+    "storiesTitle": "Storie degli imperi",
+    "empires": {
+      "KHA": "Impero mongolo",
+      "BYZ": "Impero bizantino",
+      "ROM": "Impero romano",
+      "TUR": "Impero ottomano"
+    },
     "random": "Articolo casuale",
     "search": "Cerca",
     "configuration": "Configurazione",
