@@ -7,6 +7,7 @@
     "discover": "Dzieje",
     "storiesTitle": "Dzieje imperiów",
     "empires": {
+      "GLH": "Złota Orda",
       "KHA": "Imperium Mongolskie",
       "BYZ": "Cesarstwo Bizantyjskie",
       "ROM": "Cesarstwo Rzymskie",
@@ -356,6 +357,7 @@
     "emailHint": "Napisz do nas e-mail: najedź kursorem na ikonę poczty obok twórcy, aby zobaczyć jego adres."
   },
   "story": {
+    "next": "Następna historia",
     "chartLabel": "Rok w historii: {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "od <year>{{first}}</year> do <year>{{last}}</year>",

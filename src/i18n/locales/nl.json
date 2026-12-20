@@ -7,6 +7,7 @@
     "discover": "Rijken",
     "storiesTitle": "Wereldrijken",
     "empires": {
+      "GLH": "Gouden Horde",
       "KHA": "Mongoolse Rijk",
       "BYZ": "Byzantijnse Rijk",
       "ROM": "Romeinse Rijk",
@@ -356,6 +357,7 @@
     "emailHint": "Stuur ons rechtstreeks een e-mail: houd de muisaanwijzer op het e-mailpictogram naast een ontwikkelaar om het adres te zien."
   },
   "story": {
+    "next": "Volgend verhaal",
     "chartLabel": "Jaar in de geschiedenis van {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "<year>{{first}}</year> tot <year>{{last}}</year>",

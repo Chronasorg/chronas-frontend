@@ -7,6 +7,7 @@
     "discover": "Relats",
     "storiesTitle": "Història dels imperis",
     "empires": {
+      "GLH": "Horda d’Or",
       "KHA": "Imperi Mongol",
       "BYZ": "Imperi Romà d’Orient",
       "ROM": "Imperi Romà",
@@ -356,6 +357,7 @@
     "emailHint": "Escriviu-nos directament per correu: passeu el cursor per sobre de la icona de correu que hi ha al costat de cada desenvolupador per veure'n l'adreça."
   },
   "story": {
+    "next": "Història següent",
     "chartLabel": "Any en la història de {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "de <year>{{first}}</year> a <year>{{last}}</year>",

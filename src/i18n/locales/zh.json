@@ -7,6 +7,7 @@
     "discover": "历史",
     "storiesTitle": "帝国历史",
     "empires": {
+      "GLH": "金帐汗国",
       "KHA": "蒙古帝国",
       "BYZ": "拜占庭帝国",
       "ROM": "罗马帝国",
@@ -356,6 +357,7 @@
     "emailHint": "欢迎直接给我们发送电子邮件——将鼠标悬停在每位开发者旁边的邮件图标上，即可查看其邮箱地址。"
   },
   "story": {
+    "next": "下一个故事",
     "chartLabel": "{{name}}历史中的年份",
     "chartValue": "{{year}}年，{{provinces}}",
     "lifetime": "<year>{{first}}</year>年至<year>{{last}}</year>年",

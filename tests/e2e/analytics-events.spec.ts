@@ -643,6 +643,45 @@ test.describe('Analytics events of the ruler story (issue #17)', () => {
     ]);
   });
 
+  test('story_complete and story_next_click follow playback and the explicit choice', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openApp(page, '/?utm_source=test#/?year=1271&type=area&value=Altai&story=KHA');
+    const next = page.getByTestId('story-next');
+    const play = page.getByTestId('story-play');
+    await expect(play).toBeVisible({ timeout: 30000 });
+    await expect(next).toHaveCount(0);
+    await play.click();
+    await expect(next).toHaveAccessibleName(/Next story.*Golden Horde.*1300/);
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1272');
+    await expect(page).toHaveURL(/year=1272/);
+    expect((await trackedEvents(page, 'story_complete')).map((e) => e.params)).toEqual([
+      { entity_type: 'ruler', entity_id: 'KHA', from_year: 1271, to_year: 1272 },
+    ]);
+    expect(await trackedEvents(page, 'story_next_click')).toEqual([]);
+    await next.click();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1300', {
+      timeout: 30000,
+    });
+    await expect(page.getByTestId('story-header')).toContainText('Golden Horde');
+    await expect(page.getByTestId('story-play')).not.toHaveAttribute('data-playing', 'true');
+    const url = new URL(page.url());
+    expect(url.searchParams.get('utm_source')).toBe('test');
+    const params = new URLSearchParams(url.hash.slice(3));
+    expect(params.get('story')).toBe('GLH');
+    expect(params.get('value')).toBe('Sarai');
+    expect((await trackedEvents(page, 'story_next_click')).map((e) => e.params)).toEqual([
+      { entity_type: 'ruler', entity_id: 'KHA', next_entity_id: 'GLH', to_year: 1300 },
+    ]);
+    await page.goBack();
+    await expect(page.getByTestId('story-chart')).toHaveAttribute('aria-valuenow', '1272');
+    await expect(next).toHaveCount(0);
+    expect(await trackedEvents(page, 'story_complete')).toHaveLength(1);
+    expect(await trackedEvents(page, 'story_next_click')).toHaveLength(1);
+    expect(await trackedEvents(page, 'story_play')).toHaveLength(1);
+  });
+
   test('story_play once per start, none for Pause or the steps, again for a new start (#116)', async ({
     page,
   }) => {

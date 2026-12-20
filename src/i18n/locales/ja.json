@@ -7,6 +7,7 @@
     "discover": "歴史",
     "storiesTitle": "帝国の歴史",
     "empires": {
+      "GLH": "ジョチ・ウルス",
       "KHA": "モンゴル帝国",
       "BYZ": "東ローマ帝国",
       "ROM": "ローマ帝国",
@@ -356,6 +357,7 @@
     "emailHint": "メールで直接ご連絡ください。各開発者の横にあるメールアイコンにカーソルを合わせると、メールアドレスが表示されます。"
   },
   "story": {
+    "next": "次の物語",
     "chartLabel": "{{name}}の歴史の年",
     "chartValue": "{{year}}年、{{provinces}}",
     "lifetime": "<year>{{first}}</year>年～<year>{{last}}</year>年",

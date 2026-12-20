@@ -7,6 +7,7 @@
     "discover": "Tarih",
     "storiesTitle": "İmparatorluk tarihleri",
     "empires": {
+      "GLH": "Altın Orda",
       "KHA": "Moğol İmparatorluğu",
       "BYZ": "Bizans İmparatorluğu",
       "ROM": "Roma İmparatorluğu",
@@ -356,6 +357,7 @@
     "emailHint": "Bize doğrudan e-posta gönderin: adresini görmek için geliştiricinin yanındaki e-posta simgesinin üzerine gelin."
   },
   "story": {
+    "next": "Sonraki hikâye",
     "chartLabel": "{{name}} tarihinde yıl",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "<year>{{first}}</year> - <year>{{last}}</year>",

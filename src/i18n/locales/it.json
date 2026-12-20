@@ -7,6 +7,7 @@
     "discover": "Storie",
     "storiesTitle": "Storie degli imperi",
     "empires": {
+      "GLH": "Orda d’Oro",
       "KHA": "Impero mongolo",
       "BYZ": "Impero bizantino",
       "ROM": "Impero romano",
@@ -356,6 +357,7 @@
     "emailHint": "Scrivici direttamente via e-mail: passa il puntatore sull'icona dell'e-mail accanto a ogni sviluppatore per vedere l'indirizzo."
   },
   "story": {
+    "next": "Storia successiva",
     "chartLabel": "Anno nella storia di {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "dal <year>{{first}}</year> al <year>{{last}}</year>",

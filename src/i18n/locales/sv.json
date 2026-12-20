@@ -7,6 +7,7 @@
     "discover": "Riken",
     "storiesTitle": "Imperiernas historia",
     "empires": {
+      "GLH": "Gyllene horden",
       "KHA": "Mongolväldet",
       "BYZ": "Bysantinska riket",
       "ROM": "Romerska riket",
@@ -356,6 +357,7 @@
     "emailHint": "Skicka e-post direkt till oss: håll muspekaren över e-postikonen bredvid en utvecklare för att se adressen."
   },
   "story": {
+    "next": "Nästa berättelse",
     "chartLabel": "År i historien om {{name}}",
     "chartValue": "{{year}}, {{provinces}}",
     "lifetime": "<year>{{first}}</year> till <year>{{last}}</year>",
