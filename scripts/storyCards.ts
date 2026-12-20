@@ -1,0 +1,228 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Plugin } from 'vite';
+import { SUPPORTED_LANGUAGES } from '../src/i18n/languages.ts';
+import { cards, cardPath, type CardLanguage, type StoryCard } from '../src/utils/storyPreview.ts';
+
+// Build-only copy, separate from the interactive app's language bundles.
+type Copy = Record<StoryCard['ruler'], string> & { description: string };
+const copy: Record<CardLanguage, Copy> = {
+  en: {
+    KHA: 'Mongol Empire',
+    BYZ: 'Byzantine Empire',
+    ROM: 'Roman Empire',
+    TUR: 'Ottoman Empire',
+    description: 'Explore the interactive map and watch the empire change over time.',
+  },
+  de: {
+    KHA: 'Mongolisches Reich',
+    BYZ: 'Byzantinisches Reich',
+    ROM: 'Römisches Reich',
+    TUR: 'Osmanisches Reich',
+    description:
+      'Entdecke auf der interaktiven Karte, wie sich das Reich im Laufe der Zeit veränderte.',
+  },
+  fr: {
+    KHA: 'Empire mongol',
+    BYZ: 'Empire byzantin',
+    ROM: 'Empire romain',
+    TUR: 'Empire ottoman',
+    description: 'Découvrez l’évolution de cet empire au fil du temps sur la carte interactive.',
+  },
+  es: {
+    KHA: 'Imperio mongol',
+    BYZ: 'Imperio bizantino',
+    ROM: 'Imperio romano',
+    TUR: 'Imperio otomano',
+    description: 'Explora el mapa interactivo y descubre cómo cambió el imperio con el tiempo.',
+  },
+  it: {
+    KHA: 'Impero mongolo',
+    BYZ: 'Impero bizantino',
+    ROM: 'Impero romano',
+    TUR: 'Impero ottomano',
+    description: 'Esplora la mappa interattiva e scopri come è cambiato l’impero nel tempo.',
+  },
+  pt: {
+    KHA: 'Império Mongol',
+    BYZ: 'Império Bizantino',
+    ROM: 'Império Romano',
+    TUR: 'Império Otomano',
+    description: 'Explora o mapa interativo e descobre como o império mudou ao longo do tempo.',
+  },
+  nl: {
+    KHA: 'Mongoolse Rijk',
+    BYZ: 'Byzantijnse Rijk',
+    ROM: 'Romeinse Rijk',
+    TUR: 'Ottomaanse Rijk',
+    description: 'Ontdek op de interactieve kaart hoe het rijk door de eeuwen heen veranderde.',
+  },
+  pl: {
+    KHA: 'Imperium Mongolskie',
+    BYZ: 'Cesarstwo Bizantyjskie',
+    ROM: 'Cesarstwo Rzymskie',
+    TUR: 'Imperium Osmańskie',
+    description: 'Odkryj na interaktywnej mapie, jak zmieniało się imperium na przestrzeni lat.',
+  },
+  sv: {
+    KHA: 'Mongolväldet',
+    BYZ: 'Bysantinska riket',
+    ROM: 'Romerska riket',
+    TUR: 'Osmanska riket',
+    description: 'Utforska den interaktiva kartan och se hur riket förändrades med tiden.',
+  },
+  ru: {
+    KHA: 'Монгольская империя',
+    BYZ: 'Византийская империя',
+    ROM: 'Римская империя',
+    TUR: 'Османская империя',
+    description: 'Проследите на интерактивной карте, как менялась империя с течением времени.',
+  },
+  el: {
+    KHA: 'Μογγολική Αυτοκρατορία',
+    BYZ: 'Βυζαντινή Αυτοκρατορία',
+    ROM: 'Ρωμαϊκή Αυτοκρατορία',
+    TUR: 'Οθωμανική Αυτοκρατορία',
+    description: 'Δείτε στον διαδραστικό χάρτη πώς άλλαξε η αυτοκρατορία με το πέρασμα του χρόνου.',
+  },
+  tr: {
+    KHA: 'Moğol İmparatorluğu',
+    BYZ: 'Bizans İmparatorluğu',
+    ROM: 'Roma İmparatorluğu',
+    TUR: 'Osmanlı İmparatorluğu',
+    description: 'Etkileşimli haritada imparatorluğun zaman içinde nasıl değiştiğini keşfedin.',
+  },
+  ar: {
+    KHA: 'الإمبراطورية المغولية',
+    BYZ: 'الإمبراطورية البيزنطية',
+    ROM: 'الإمبراطورية الرومانية',
+    TUR: 'الدولة العثمانية',
+    description: 'استكشف الخريطة التفاعلية واكتشف كيف تغيّرت الإمبراطورية عبر الزمن.',
+  },
+  hi: {
+    KHA: 'मंगोल साम्राज्य',
+    BYZ: 'बीजान्टिन साम्राज्य',
+    ROM: 'रोमन साम्राज्य',
+    TUR: 'उस्मानी साम्राज्य',
+    description: 'इंटरैक्टिव मानचित्र पर देखें कि समय के साथ साम्राज्य कैसे बदला।',
+  },
+  ja: {
+    KHA: 'モンゴル帝国',
+    BYZ: '東ローマ帝国',
+    ROM: 'ローマ帝国',
+    TUR: 'オスマン帝国',
+    description: 'インタラクティブな地図で、時代とともに移り変わる帝国の姿をたどりましょう。',
+  },
+  zh: {
+    KHA: '蒙古帝国',
+    BYZ: '拜占庭帝国',
+    ROM: '罗马帝国',
+    TUR: '奥斯曼帝国',
+    description: '在互动地图上探索帝国如何随时间变迁。',
+  },
+  vi: {
+    KHA: 'Đế quốc Mông Cổ',
+    BYZ: 'Đế quốc Đông La Mã',
+    ROM: 'Đế quốc La Mã',
+    TUR: 'Đế quốc Ottoman',
+    description: 'Khám phá bản đồ tương tác để xem đế quốc thay đổi như thế nào qua thời gian.',
+  },
+  ca: {
+    KHA: 'Imperi Mongol',
+    BYZ: 'Imperi Romà d’Orient',
+    ROM: 'Imperi Romà',
+    TUR: 'Imperi Otomà',
+    description:
+      'Explora el mapa interactiu i descobreix com va canviar l’imperi al llarg del temps.',
+  },
+};
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+}
+
+function render(card: StoryCard, code: CardLanguage, image: string): string {
+  const { ruler, year, province, position } = card;
+  const { latitude, longitude, zoom } = position;
+  const translation = copy[code];
+  const title = escapeHtml(`${translation[ruler]} · ${String(year)} · Chronas`);
+  const description = escapeHtml(translation.description);
+  const query = new URLSearchParams({
+    year: String(year),
+    type: 'area',
+    value: province,
+    story: ruler,
+    pos: [latitude, longitude, zoom].join(','),
+  });
+  return `<!doctype html>
+<html lang="${code}" dir="${code === 'ar' ? 'rtl' : 'ltr'}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:url" content="https://chronas.org${cardPath(card, code)}">
+  <meta property="og:image" content="https://chronas.org${image}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${title}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${title}">
+  <meta name="twitter:description" content="${description}">
+  <meta name="twitter:image" content="https://chronas.org${image}">
+  <meta name="twitter:image:alt" content="${title}">
+  <script defer src="/s/open-v1.js"></script>
+</head>
+<body>
+  <main><a href="/#/?${escapeHtml(query.toString())}">${title}</a><p>${description}</p></main>
+  <footer dir="ltr"><a href="https://chronas.org/">Chronas</a> · Wikipedia ·
+    <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> ·
+    Natural Earth · OpenFreeMap · OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+  </footer>
+</body>
+</html>\n`;
+}
+
+export function previewPages(): Map<string, string> {
+  const pages = new Map<string, string>();
+  for (const card of cards) {
+    const image = `/s/${card.ruler}-${String(card.year)}-v2.jpg`;
+    for (const { code } of SUPPORTED_LANGUAGES) {
+      pages.set(cardPath(card, code), render(card, code, image));
+    }
+  }
+  return pages;
+}
+
+export function storyCards(): Plugin {
+  const pages = previewPages();
+  return {
+    name: 'chronas-story-cards',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const html = pages.get(req.url?.split('?')[0] ?? '');
+        if (!html) {
+          next();
+          return;
+        }
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(html);
+      });
+    },
+    generateBundle() {
+      for (const card of cards) {
+        const image = `s/${card.ruler}-${String(card.year)}-v2.jpg`;
+        if (!existsSync(resolve('public', image))) this.error(`Missing story map: ${image}`);
+      }
+      for (const [path, source] of pages) {
+        this.emitFile({ type: 'asset', fileName: path.slice(1), source });
+      }
+    },
+  };
+}
