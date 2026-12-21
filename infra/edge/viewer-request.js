@@ -60,6 +60,12 @@ function handler(event) {
       headers: { allow: { value: 'GET, HEAD' }, 'cache-control': { value: 'no-store' } },
     };
   }
+  // This static origin uses CloudFront's own S3 signing. Viewer S3 options
+  // must not change the representation served under a shared cache key.
+  Object.keys(request.headers).forEach((name) => {
+    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- CloudFront supplies a mutable header dictionary with arbitrary S3 keys.
+    if (name.indexOf('x-amz-') === 0) delete request.headers[name];
+  });
   delete request.headers['range'];
   delete request.headers['if-range'];
   var last = request.uri.substring(request.uri.lastIndexOf('/') + 1);

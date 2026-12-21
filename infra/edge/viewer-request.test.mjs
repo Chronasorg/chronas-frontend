@@ -355,3 +355,28 @@ describe('wwwPageChecks (what verify requests on www.chronas.org)', () => {
     }
   );
 });
+
+describe('static origin request headers', () => {
+  for (const method of ['GET', 'HEAD']) {
+    it.each(['/', '/de/', '/assets/app.js', '/app.css', '/flag.svg', '/api/statistics.json'])(
+      method + ' %s keeps browser headers and drops viewer S3 options',
+      (uri) => {
+        const browser = {
+          host: { value: 'chronas.org' },
+          'accept-encoding': { value: 'gzip, br' },
+          'if-none-match': { value: '"abc"' },
+          'x-amzn-trace-id': { value: 'test' },
+        };
+        const headers = {
+          ...browser,
+          'x-amz-checksum-mode': { value: 'ENABLED' },
+          'x-amz-transfer-encoding': { value: 'test' },
+          'x-amz-example': { value: 'a', multiValue: [{ value: 'a' }, { value: 'b' }] },
+        };
+        expect(handler(viewerRequest({ method, uri, headers }))).toEqual(
+          handler(viewerRequest({ method, uri, headers: { ...browser } }))
+        );
+      }
+    );
+  }
+});
