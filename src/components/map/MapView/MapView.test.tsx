@@ -7,7 +7,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { checkWebGLSupport, normalizeFeatureProperties } from './MapView.utils';
+import { checkWebGLSupport, normalizeFeatureProperties, isInteractiveHit } from './MapView.utils';
 import { MapErrorBoundary } from './MapErrorBoundary';
 
 // Note: MapView component tests that require react-map-gl are skipped
@@ -483,5 +483,28 @@ describe('Error Handling UI', () => {
       // Should not show "no data" when data is available
       expect(state.currentAreaData).not.toBeNull();
     });
+  });
+});
+
+describe('map interaction order', () => {
+  it.each([
+    ['ruler-fill', 'provinces', { name: 'Roma' }],
+    ['culture-fill', 'provinces', { name: 'Roma' }],
+    ['religion-fill', 'provinces', { name: 'Roma' }],
+    ['religionGeneral-fill', 'provinces', { name: 'Roma' }],
+    ['population-fill', 'provinces', { name: 'Roma' }],
+    ['area-labels-layer', 'area-label-lines', { n: 'Empire', entityId: 'BYZ' }],
+    ['area-labels-points', 'area-labels', { name: 'Empire', entityId: 'BYZ' }],
+    ['markers-layer', 'markers', { id: 'm1' }],
+    ['clusters', 'markers', { cluster_id: 0 }],
+  ] as const)('uses the first complete %s hit from %s', (id, source, properties) => {
+    const hit = { layer: { id }, source, properties, geometry: { type: 'Point', coordinates: [0, 0] } };
+    const others = [
+      { ...hit, source: 'other' },
+      { ...hit, layer: { id: 'unknown' } },
+      { ...hit, properties: {} },
+    ];
+    expect(others.find(isInteractiveHit)).toBeUndefined();
+    expect([...others, hit, { ...hit }].find(isInteractiveHit)).toBe(hit);
   });
 });

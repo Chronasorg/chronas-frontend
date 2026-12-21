@@ -33,7 +33,7 @@ import { ProvinceTooltip } from '../ProvinceTooltip/ProvinceTooltip';
 import type { ProvinceFeatureProperties } from '../ProvinceTooltip/ProvinceTooltip.utils';
 import styles from './MapView.module.css';
 import { isSafeColor } from '../../../api/sanitize';
-import { guardBasemapRequest } from '../../../config/basemapGuard';
+import { guardBasemapRequest, interactiveSources } from '../../../config/basemapGuard';
 import { createDictionary, getOwn } from '../../../utils/ownProperty';
 import {
   type MapExpression,
@@ -58,6 +58,7 @@ import {
   checkWebGLSupport,
   markersToGeoJSON,
   normalizeFeatureProperties,
+  isInteractiveHit,
   textFieldReferencesName,
   buildLocalizedNameExpression,
   resolveLocalGlyphUrl,
@@ -1132,22 +1133,8 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
     setCursorPosition({ x: event.originalEvent.clientX, y: event.originalEvent.clientY });
     
     // Check if we have features under the cursor
-    const features = event.features;
-    
-    if (features && features.length > 0) {
-      const feature = features[0];
-      if (!feature) {
-        setHoverInfo(null);
-        setHoveredProvince(null);
-        setHoveredMarker(null);
-        setHoveredLabel(null);
-        return;
-      }
-      
-      // MapLibre GL returns feature.properties as a null-prototype object.
-      // Normalize to a plain-prototype object so downstream consumers (e.g.
-      // react-map-gl's deepEqual, which calls `.hasOwnProperty` when diffing
-      // the area-hover <Source> data) don't crash the map. See issue #38.
+    const feature = event.features?.find(isInteractiveHit);
+    if (feature && feature.layer.id !== 'clusters') {
       const properties = normalizeFeatureProperties(feature.properties);
       const layerId = feature.layer.id;
 
@@ -1206,6 +1193,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       setHoveredProvince(provinceId ?? null);
     } else {
       // No features under cursor, clear hover state
+      setHoveredLabel(null);
       setHoverInfo(null);
       setHoveredProvince(null);
       setHoveredMarker(null);
@@ -1237,15 +1225,8 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
    */
   const handleClick = useCallback((event: MapMouseEvent) => {
     // Check if we have features under the cursor
-    const features = event.features;
-    
-    if (features && features.length > 0) {
-      const feature = features[0];
-      if (!feature) {
-        return;
-      }
-      
-      // Normalize null-prototype properties from MapLibre GL (see issue #38).
+    const feature = event.features?.find(isInteractiveHit);
+    if (feature) {
       const properties = normalizeFeatureProperties(feature.properties);
       const layerId = feature.layer.id;
 
@@ -1639,7 +1620,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         onClick={handleClick}
-        interactiveLayerIds={['area-fill', 'provinces-fill', 'ruler-fill', 'culture-fill', 'religion-fill', 'religionGeneral-fill', 'population-fill', 'markers-layer', 'clusters', 'area-labels-layer', 'area-labels-points']}
+        interactiveLayerIds={Array.from(interactiveSources.keys())}
         attributionControl={ATTRIBUTION_OPTIONS}
         reuseMaps
         // Requirement 5.3: WHEN the user hovers over a marker, THE Cursor SHALL change to a pointer

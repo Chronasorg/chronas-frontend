@@ -1954,3 +1954,23 @@ test.describe('Basemap: globe projection', () => {
     expect(projection, 'positron now declares a projection').toBeUndefined();
   });
 });
+
+test('keeps overlays through style changes and falls back once on a conflicting style', async ({ page }) => {
+  await gotoMap(page);
+  for (const style of ['satellite', 'none', 'light', 'topographic'] as const) {
+    await swapBasemapStyleOnly(page, style);
+    await waitForOwnLayers(page);
+  }
+  let loads = 0;
+  await page.route('https://tiles.openfreemap.org/styles/*', async (route) => {
+    loads++;
+    await route.fulfill({ json: {
+      version: 8, sources: {}, layers: [{ id: 'clusters', type: 'background' }],
+    } });
+  });
+  await page.getByTestId('basemap-select').selectOption('light');
+  await expect.poll(() => loads).toBe(1);
+  await expect.poll(async () => BASEMAP_SIGNATURES.none(await readStyleFacts(page))).toBe(true);
+  await waitForOwnLayers(page);
+  expect(loads).toBe(1);
+});
