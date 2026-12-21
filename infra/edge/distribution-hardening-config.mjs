@@ -561,6 +561,8 @@ export const FUNCTION_TESTS = [
         ...HOST,
         ...ACCEPT_ENCODING,
         range: { value: 'bytes=0-99' },
+        'x-amz-checksum-mode': { value: 'ENABLED' },
+        'x-amz-transfer-encoding': { value: 'test' },
         'if-range': { value: '"0a1b2c3d"' },
       },
     }),
