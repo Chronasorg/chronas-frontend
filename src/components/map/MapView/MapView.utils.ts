@@ -1,3 +1,4 @@
+import { interactiveSources } from '../../../config/basemapGuard';
 /**
  * MapView Utility Functions
  *
@@ -422,4 +423,35 @@ export function resolveLocalGlyphUrl(
     url: `/fonts/${local}/${range}.pbf`,
     droppedFonts: fonts.filter((font) => font !== local),
   };
+}
+
+interface MapHit {
+  layer: { id: string };
+  source: string;
+  properties: Record<string, unknown> | null;
+  geometry: { type: string; coordinates?: unknown };
+  id?: string | number | undefined;
+}
+
+function hasText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+/** MapLibre returns hits in drawing order. Ignore incomplete hits above a valid one. */
+export function isInteractiveHit({ layer, source, properties: p, geometry, id }: MapHit): boolean {
+  if (!p || !source || interactiveSources.get(layer.id) !== source) return false;
+  switch (layer.id) {
+    case 'clusters':
+      return Number.isSafeInteger(p['cluster_id']) && Number(p['cluster_id']) >= 0 &&
+        geometry.type === 'Point' && Array.isArray(geometry.coordinates) &&
+        geometry.coordinates.length >= 2 && geometry.coordinates.every(Number.isFinite);
+    case 'markers-layer':
+      return hasText(p['id']);
+    case 'area-labels-layer':
+    case 'area-labels-points':
+      return hasText(p['n'] ?? p['name']) && hasText(p['entityId']);
+    default:
+      return hasText(p['name'] ?? p['id'] ?? p['provinceId'] ?? id) ||
+        (p['name'] == null && p['id'] == null && p['provinceId'] == null && Number.isFinite(id));
+  }
 }

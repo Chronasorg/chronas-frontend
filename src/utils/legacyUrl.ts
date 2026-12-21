@@ -15,7 +15,7 @@
  * query string, and it starts after this translation.
  */
 
-import { getForeignSearch, isAppParam } from './urlStateUtils';
+import { getForeignSearch, isAppParam, mapHash } from './urlStateUtils';
 
 /** Legacy parameter name → the name this app reads. The values have the same format. */
 const RENAMED_PARAMS: Record<string, string> = {
@@ -131,12 +131,14 @@ export function getLegacyLocaleParam(
  * they load (i18n.ts reads `locale`, timelineStore reads `year`).
  */
 export function migrateLegacyUrl(): void {
-  const url = translateLegacyUrl(window.location);
-  if (url === null) return;
+  const url = translateLegacyUrl(window.location) ?? window.location.href;
   try {
     // Written as an absolute URL, like replaceUrl in historyUrl.ts. main.tsx has
     // given a path that starts with `//` a single slash before (collapseLeadingSlashes).
-    const absolute = new URL(url, window.location.href).href;
+    const target = new URL(url, window.location.href);
+    target.hash = mapHash(target.hash);
+    const absolute = target.href;
+    if (absolute === window.location.href) return;
     window.history.replaceState(window.history.state, '', absolute);
   } catch (error) {
     // The app still starts: it reads the year and the language before this runs

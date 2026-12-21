@@ -39,6 +39,7 @@
  */
 
 import type { AddProtocolAction, GetResourceResponse, RequestParameters } from 'maplibre-gl';
+import { OWN_SOURCE_IDS, PROVINCE_LAYERS } from '../components/map/MapView/MapView.constants';
 import { escapeHtml } from '../utils/escapeHtml';
 
 /** Hosts the map may load basemap content from (CSP `connect-src`, see above). */
@@ -386,6 +387,21 @@ function sanitizeSource(value: unknown): JsonRecord | null {
 // Stylesheet
 // ---------------------------------------------------------------------------
 
+export const interactiveSources = new Map<string, string>([
+  ...PROVINCE_LAYERS.map(({ id }): [string, string] => [id, 'provinces']),
+  ['markers-layer', 'markers'],
+  ['clusters', 'markers'],
+  ['area-labels-layer', 'area-label-lines'],
+  ['area-labels-points', 'area-labels'],
+]);
+
+const reservedLayers = new Set([
+  ...interactiveSources.keys(),
+  'province-borders', 'provinces-outline', 'area-hover-highlight',
+  'cluster-count', 'markers-label', 'historical-cities-dot',
+  'historical-cities-capital-label', 'historical-cities-label', 'entity-outline-layer',
+]);
+
 const LAYER_TYPES = new Set([
   'background',
   'fill',
@@ -431,7 +447,7 @@ function sanitizeLayer(value: unknown, sourceIds: ReadonlySet<string>): JsonReco
   if (!isRecord(value)) return null;
   const { id, type, source, minzoom, maxzoom, filter, layout, paint } = value;
   const sourceLayer = value['source-layer'];
-  if (!isId(id) || typeof type !== 'string' || !LAYER_TYPES.has(type)) return null;
+  if (!isId(id) || reservedLayers.has(id) || typeof type !== 'string' || !LAYER_TYPES.has(type)) return null;
 
   const layer: JsonRecord = { id, type };
   if (type !== 'background') {
@@ -505,7 +521,7 @@ export function sanitizeStyle(value: unknown): JsonRecord | null {
   const cleanSources: JsonRecord = {};
   for (const [id, source] of sourceEntries) {
     const clean = sanitizeSource(source);
-    if (!isId(id, 128) || !clean) return null;
+    if (!isId(id, 128) || OWN_SOURCE_IDS.has(id) || !clean) return null;
     cleanSources[id] = clean;
   }
 

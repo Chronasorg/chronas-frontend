@@ -161,3 +161,30 @@ test.describe('Legacy links', () => {
     });
   }
 });
+
+test('keeps the destination year across a malformed route and history traversal', async ({ page }) => {
+  await page.goto('/#/?year=1025');
+  await waitForMap(page);
+  const year = page.locator('button[title="Click to select exact year"]');
+  await expect(year).toContainText('1025');
+  const length = await page.evaluate(() => history.length);
+  await page.evaluate(() => { location.hash = '/%ZZ?year=1789'; });
+  await expect(page).toHaveURL(/#\/\?year=1789/);
+  await expect(year).toContainText('1789');
+  expect(await page.evaluate(() => history.length)).toBe(length + 1);
+  await page.goBack();
+  await expect(year).toContainText('1025');
+  await page.goForward();
+  await expect(year).toContainText('1789');
+  await page.reload();
+  await expect(year).toContainText('1789');
+});
+
+test('opens the map on non-routing fragments without losing selection', async ({ page }) => {
+  for (const fragment of ['.', '/%0a', '/%0D', '/%E2%80%A8']) {
+    await page.goto('/#' + fragment + '?year=1789&type=area&value=France');
+    await expect(page).toHaveURL(/#\/\?year=1789/);
+    await waitForMap(page);
+    await expect(page.getByTestId('right-drawer-title')).toContainText('France');
+  }
+});

@@ -31,7 +31,7 @@ describe('AppRoutes', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/?year=1000');
   });
 
-  it.each(['/article', '/discover', '/configuration', '/no-such-route'])(
+  it.each(['/article', '/discover', '/configuration', '/no-such-route', '/%ZZ', '/%E0%A4'])(
     'redirects %s to the map and keeps the query',
     (path) => {
       renderAt(`${path}?year=1789&type=area&value=France`);

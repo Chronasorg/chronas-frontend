@@ -756,3 +756,13 @@ describe('protocol handlers', () => {
     expect(addProtocol).toHaveBeenCalledWith(TILEJSON_PROTOCOL, loadGuardedTileJSON);
   });
 });
+
+it('keeps the basemap and map overlay namespaces separate', () => {
+  const tile = { type: 'vector', url: 'https://tiles.openfreemap.org/planet' };
+  for (const id of ['markers', 'area-labels', 'provinces', 'area-label-lines', 'entity-outline']) {
+    expect(sanitizeStyle({ version: 8, sources: { [id]: tile }, layers: [] })).toBeNull();
+  }
+  for (const id of ['markers-layer', 'clusters', 'area-labels-points', 'ruler-fill', 'cluster-count']) {
+    expect(sanitizeStyle({ version: 8, sources: {}, layers: [{ id, type: 'background' }] })).toBeNull();
+  }
+});

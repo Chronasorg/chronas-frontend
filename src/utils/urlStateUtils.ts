@@ -352,3 +352,11 @@ export function getShareableURL(overrides?: {
     return window.location.href;
   }
 }
+
+/** Only the map is routed. Leave query bytes (including story IDs) untouched. */
+export function mapHash(hash: string): string {
+  const query = hash.indexOf('?');
+  const route = query < 0 ? hash : hash.slice(0, query);
+  if (!route || route === '#/' || route === '#') return hash;
+  return '#/' + (query < 0 ? '' : hash.slice(query));
+}
