@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import {
+  mapHash,
   updateURLState,
   clearURLParams,
   parseURLState,
@@ -220,4 +221,14 @@ describe('parseURLState story', () => {
     window.history.replaceState({}, '', `/#/?type=area&value=Thrace&story=${'x'.repeat(201)}`);
     expect(parseURLState().story).toBeUndefined();
   });
+});
+
+it('corrects the route once without decoding the query', () => {
+  const query = '?year=1789&pos=1,2,3&type=area&value=A%252FB&story=BYZ';
+  for (const route of ['#.', '#/%0a', '#/%0D', '#/%E2%80%A8', '#/%', '#article', '#//old', '#/']) {
+    const next = mapHash(route + query);
+    expect(next).toBe('#/' + query);
+    expect(mapHash(next)).toBe(next);
+  }
+  expect(mapHash('')).toBe('');
 });

@@ -175,7 +175,7 @@ describe('migrateLegacyUrl', () => {
     migrateLegacyUrl();
 
     expect(window.location.search).toBe('');
-    expect(window.location.hash.startsWith('#/article?')).toBe(true);
+    expect(window.location.hash.startsWith('#/?')).toBe(true);
     expect(parseURLState()).toEqual({
       year: 1789,
       type: 'area',

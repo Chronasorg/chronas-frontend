@@ -31,6 +31,9 @@ registerMapWorker();
 // before anything renders. The imports above have already read what they need
 // from the original URL (i18n.ts the `locale`, timelineStore the `year`).
 migrateLegacyUrl();
+// Run before HashRouter on history traversal and fragment navigation. Otherwise
+// the redirect remounts MapView and writes the previous year into the new entry.
+window.addEventListener('popstate', migrateLegacyUrl);
 
 // Map position of a shared link (`pos=lat,lng,zoom`). The map reads its start
 // position once, when it mounts, so the store must have it before React renders:
