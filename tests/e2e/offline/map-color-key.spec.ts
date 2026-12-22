@@ -3,6 +3,10 @@ import { expect, test } from '@playwright/test';
 // A synthetic province around the default camera. Keep MapLibre rendering and
 // hit testing real, without contacting the API, basemap or article providers.
 test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (error) => { console.error(error.message); });
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.error(message.text().slice(0, 280));
+  });
   await page.route('**/styles/liberty.json', (route) =>
     route.fulfill({ path: 'public/styles/empty.json', contentType: 'application/json' })
   );
@@ -73,7 +77,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 1280, height: 720 
       await page.getByTestId('lock-toggle').click({ trial: true });
       await expect(page.getByText('Local tradition', { exact: true })).toBeVisible();
       await expect(page.getByText('Wider family', { exact: true })).toBeVisible();
-      const label = page.getByRole('columnheader', { name: 'Beschriftung' });
+      const label = page.getByRole('columnheader', { name: 'Beschriftung', exact: true });
       await expect(label).toBeInViewport({ ratio: 1 });
       const heading = await label.evaluate((el) => ({ inner: el.clientWidth, full: el.scrollWidth }));
       expect(heading.full).toBeLessThanOrEqual(heading.inner + 1);
@@ -110,10 +114,14 @@ test.describe('Arabic phone layout', () => {
 
   test('shows the shared dimension and keeps both controls visible', async ({ page }) => {
     await page.goto('/#/?year=1000&color=culture');
+    await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
+      timeout: 30_000,
+    });
     const key = page.getByTestId('map-color-key');
     await expect(key).toBeVisible({ timeout: 30_000 });
     await expect(key).toContainText('الثقافة');
     await key.tap();
+    await page.getByTestId('lock-toggle').click({ trial: true });
     await expect(page.getByTestId('area-radio-culture')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('label-radio-culture')).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId('area-radio-population')).toBeInViewport({ ratio: 1 });
