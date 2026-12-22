@@ -272,7 +272,7 @@ const DimensionRow: React.FC<DimensionRowProps> = ({
         <RadioButton
           selected={isActiveColor}
           onClick={onColorSelect}
-          ariaLabel={label}
+          ariaLabel={`${t('layers.color')} ${label}`}
           testId={`area-radio-${config.dimension}`}
           groupName="area-color"
         />
@@ -287,7 +287,7 @@ const DimensionRow: React.FC<DimensionRowProps> = ({
           <RadioButton
             selected={isActiveLabel}
             onClick={onLabelSelect}
-            ariaLabel={label}
+            ariaLabel={`${t('layers.label')} ${label}`}
             testId={`label-radio-${config.dimension}`}
             groupName="label"
           />

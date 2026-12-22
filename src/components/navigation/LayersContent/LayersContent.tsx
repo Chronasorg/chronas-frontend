@@ -11,6 +11,7 @@ import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './LayersContent.module.css';
 import { LayerToggle } from '../../map/LayerToggle/LayerToggle';
+import { getOwn } from '@/utils/ownProperty';
 import { ToggleSwitch } from '../../ui/ToggleSwitch/ToggleSwitch';
 import { useMapStore, type AreaColorDimension, type BasemapType } from '@/stores/mapStore';
 import { useTimelineStore, EPIC_TYPES, type EpicType } from '@/stores/timelineStore';
@@ -287,6 +288,20 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
   // Map store
   const activeColor = useMapStore((s) => s.activeColor);
   const activeLabel = useMapStore((s) => s.activeLabel);
+  const metadata = useMapStore((s) => s.metadata);
+  // Show a real example of the two religion dimensions in the current locale.
+  // Never infer a parent when the loaded metadata does not supply one.
+  const faithExample = React.useMemo(() => {
+    if (!metadata) return null;
+    for (const religion of Object.values(metadata.religion)) {
+      if (!religion.parent || !religion.name) continue;
+      const faith = getOwn(metadata.religionGeneral, religion.parent);
+      if (faith?.name && faith.name !== religion.name) {
+        return { religion: religion.name, faith: faith.name };
+      }
+    }
+    return null;
+  }, [metadata]);
   const colorLabelLocked = useMapStore((s) => s.colorLabelLocked);
   const markerFilters = useMapStore((s) => s.markerFilters);
   const setActiveColor = useMapStore((s) => s.setActiveColor);
@@ -347,6 +362,13 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
               onToggle={() => setAreaExpanded(!areaExpanded)} testId="area-section">
               <LayerToggle activeColor={activeColor} activeLabel={activeLabel} locked={colorLabelLocked}
                 onColorChange={handleColorChange} onLabelChange={handleLabelChange} onLockChange={handleLockChange} />
+              {faithExample && (
+                <p className={styles['faithExample']}>
+                  {t('map.religion')} · <bdi>{faithExample.religion}</bdi>
+                  <br />
+                  {t('map.religionGeneral')} · <bdi>{faithExample.faith}</bdi>
+                </p>
+              )}
             </ListItem>
             <ListItem icon={ICONS.markers} label={t('layers.markers', 'Markers')} expanded={markersExpanded}
               onToggle={() => setMarkersExpanded(!markersExpanded)} testId="markers-section">

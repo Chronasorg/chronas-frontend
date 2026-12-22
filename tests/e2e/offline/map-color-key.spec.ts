@@ -36,6 +36,8 @@ test.beforeEach(async ({ page }) => {
             },
             ruler: { BYZ: ['Byzantium', '#a05060'] },
             culture: { gr: ['Greek', '#497455'] },
+            religion: { branch: ['Local tradition', '#a05060', '', 'family'] },
+            religionGeneral: { family: ['Wider family', '#bfa459'] },
           },
         });
       }
@@ -68,13 +70,20 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 1280, height: 720 
 
       const close = page.getByTestId('layers-collapse-button');
       await expect(close).toBeFocused();
+      await page.getByTestId('lock-toggle').click({ trial: true });
+      await expect(page.getByText('Local tradition', { exact: true })).toBeVisible();
+      await expect(page.getByText('Wider family', { exact: true })).toBeVisible();
       const label = page.getByRole('columnheader', { name: 'Beschriftung' });
       await expect(label).toBeInViewport({ ratio: 1 });
-      expect(await label.evaluate((header) => header.scrollWidth <= header.clientWidth + 1)).toBe(true);
+      const heading = await label.evaluate((el) => ({ inner: el.clientWidth, full: el.scrollWidth }));
+      expect(heading.full).toBeLessThanOrEqual(heading.inner + 1);
       const grid = page.getByTestId('layer-toggle');
-      expect(await grid.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      const layout = await grid.evaluate((el) => ({ inner: el.clientWidth, full: el.scrollWidth }));
+      expect(layout.full).toBeLessThanOrEqual(layout.inner + 1);
       const lock = page.getByTestId('lock-toggle');
       const culture = page.getByTestId('area-radio-culture');
+      await expect(culture).toHaveAccessibleName('Farbe Kultur');
+      await expect(page.getByTestId('label-radio-culture')).toHaveAccessibleName('Beschriftung Kultur');
       if (phone) {
         await lock.tap();
         await culture.tap();
@@ -95,3 +104,18 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 1280, height: 720 
     });
   });
 }
+
+test.describe('Arabic phone layout', () => {
+  test.use({ viewport: { width: 390, height: 700 }, locale: 'ar', isMobile: true, hasTouch: true });
+
+  test('shows the shared dimension and keeps both controls visible', async ({ page }) => {
+    await page.goto('/#/?year=1000&color=culture');
+    const key = page.getByTestId('map-color-key');
+    await expect(key).toBeVisible({ timeout: 30_000 });
+    await expect(key).toContainText('الثقافة');
+    await key.tap();
+    await expect(page.getByTestId('area-radio-culture')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByTestId('label-radio-culture')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('area-radio-population')).toBeInViewport({ ratio: 1 });
+  });
+});

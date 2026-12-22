@@ -29,9 +29,9 @@ jobs:
 
       - run: npm run typecheck
 
-      - run: npm test
+      - run: npm test -- --reporter=dot --silent=passed-only
 
-      - run: npm run build
+      - run: npm run build -- --logLevel warn
 
       - name: Run offline browser tests in Chromium
         env:

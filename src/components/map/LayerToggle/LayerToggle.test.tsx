@@ -492,24 +492,24 @@ describe('LayerToggle', () => {
       render(<LayerToggle {...defaultProps} locked={true} />);
 
       const cultureAreaRadio = screen.getByTestId('area-radio-culture');
-      expect(cultureAreaRadio).toHaveAttribute('aria-label', 'Culture');
+      expect(cultureAreaRadio).toHaveAttribute('aria-label', 'Color Culture');
     });
 
     it('should have descriptive aria-label on Label radio buttons', () => {
       render(<LayerToggle {...defaultProps} locked={true} />);
 
       const cultureLabelRadio = screen.getByTestId('label-radio-culture');
-      expect(cultureLabelRadio).toHaveAttribute('aria-label', 'Culture');
+      expect(cultureLabelRadio).toHaveAttribute('aria-label', 'Label Culture');
     });
 
     it('should have different aria-label when unlocked', () => {
       render(<LayerToggle {...defaultProps} locked={false} />);
 
       const cultureAreaRadio = screen.getByTestId('area-radio-culture');
-      expect(cultureAreaRadio).toHaveAttribute('aria-label', 'Culture');
+      expect(cultureAreaRadio).toHaveAttribute('aria-label', 'Color Culture');
 
       const cultureLabelRadio = screen.getByTestId('label-radio-culture');
-      expect(cultureLabelRadio).toHaveAttribute('aria-label', 'Culture');
+      expect(cultureLabelRadio).toHaveAttribute('aria-label', 'Label Culture');
     });
 
     it('should have descriptive aria-label on lock toggle', () => {
