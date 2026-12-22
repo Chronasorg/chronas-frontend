@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test';
+
+for (const [start, year, width, height] of [
+  [1000, 1100, 1280, 720],
+  [400, 500, 1280, 720],
+  [1000, 1100, 1366, 800],
+] as const) {
+  test(`mouse selects printed year ${String(year)} and intermediate years at ${String(width)}px (#138)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const requested: number[] = [];
+    // Test the real timeline, URL sync and debounced area loader without live data or tiles.
+    await page.route('https://**', (route) => {
+      const path = new URL(route.request().url()).pathname;
+      const area = /^\/v1\/areas\/(-?\d+)$/.exec(path);
+      if (area) {
+        requested.push(Number(area[1]));
+        return route.fulfill({ json: { Thrace: ['BYZ', 'greek', 'orthodox', '', 100] } });
+      }
+      if (path.startsWith('/v1/')) {
+        return route.fulfill({ json: path === '/v1/metadata' ? {} : [] });
+      }
+      return route.abort();
+    });
+    await page.goto(`/#/?year=${String(start)}`);
+    const marker = page.locator('.vis-custom-time.selectedYear button');
+    await expect(marker).toHaveText(String(start));
+    await expect.poll(() => requested.includes(start)).toBe(true);
+    const tick = page.locator(`.vis-text.vis-minor.vis-year${String(year)}`).first();
+    await expect(tick).toHaveText(String(year).padStart(4, '0'));
+    await page.evaluate(() => document.fonts.ready);
+    const point = await tick.evaluate((label) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const text = range.getBoundingClientRect();
+      return { x: text.left + text.width / 2, y: text.top + text.height / 2 };
+    });
+    requested.length = 0;
+    await page.mouse.click(point.x, point.y);
+    await expect(marker).toHaveText(String(year));
+    await expect(page).toHaveURL(new RegExp(`[?&]year=${String(year)}(?:&|$)`));
+    await expect.poll(() => requested).toEqual([year]);
+
+    // The element spans the whole century. Its midpoint must still select a year near halfway.
+    await tick.click();
+    await expect.poll(() => requested.length).toBe(2);
+    const between = requested[1]!;
+    expect(between).toBeGreaterThanOrEqual(year + 48);
+    expect(between).toBeLessThanOrEqual(year + 52);
+    await expect(marker).toHaveText(String(between));
+    await expect(page).toHaveURL(new RegExp(`[?&]year=${String(between)}(?:&|$)`));
+    expect(requested).toEqual([year, between]);
+  });
+}

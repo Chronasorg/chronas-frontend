@@ -422,6 +422,52 @@ describe('VisTimelineWrapper Component', () => {
   });
 
   describe('Props Handling - Event Handlers', () => {
+    it.each([
+      ['1100', 1100, 1107],
+      ['0500', 500, 507],
+      ['0000', 0, 7],
+      ['-0100', -100, -93],
+    ] as const)('only snaps clicks on the digits of %s', (text, year, rawYear) => {
+      const onTimelineClick = vi.fn();
+      render(<VisTimelineWrapper {...defaultProps} onTimelineClick={onTimelineClick} />);
+      const handler = getLastTimelineInstance()?.on.mock.calls.find(
+        ([name]) => name === 'click'
+      )?.[1];
+      const axis = document.createElement('div');
+      axis.className = 'vis-time-axis';
+      const tick = document.createElement('div');
+      tick.className = `vis-text vis-minor vis-year${String(year)}`;
+      tick.textContent = text;
+      axis.append(tick);
+      screen.getByTestId('vis-timeline').append(axis);
+
+      // jsdom has no layout. Only the text occupies x = 104..130, y = 10..24.
+      const range = document.createRange();
+      range.getBoundingClientRect = () => new DOMRect(104, 10, 26, 14);
+      const createRange = vi.spyOn(document, 'createRange').mockReturnValue(range);
+      const time = new Date(0);
+      time.setFullYear(rawYear, 0, 1);
+      tick.onclick = (event) => {
+        handler({ event, time, item: null });
+      };
+      try {
+        for (const [clientX, clientY, detail] of [
+          [117, 17, 1], // text
+          [225, 17, 1], // whitespace before the next tick
+          [117, 27, 1], // below the text
+          [117, 17, 0], // keyboard
+        ] as const) {
+          tick.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY, detail }));
+        }
+        expect(onTimelineClick.mock.calls.map(([click]) => click.time.getFullYear())).toEqual([
+          year, rawYear, rawYear, rawYear,
+        ]);
+        expect(time.getFullYear()).toBe(rawYear);
+      } finally {
+        createRange.mockRestore();
+      }
+    });
+
     it('accepts onTimelineClick callback without error', () => {
       const onTimelineClick = vi.fn();
 

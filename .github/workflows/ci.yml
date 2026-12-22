@@ -32,3 +32,8 @@ jobs:
       - run: npm test
 
       - run: npm run build
+
+      - name: Check timeline year selection in Chromium
+        run: |
+          npx playwright install --only-shell chromium
+          npx playwright test tests/e2e/timeline-year.spec.ts --reporter=list --retries=0

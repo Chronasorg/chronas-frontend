@@ -8,7 +8,7 @@ import React, { forwardRef, useRef, useEffect, useCallback, useImperativeHandle,
 import { Timeline as VisTimeline } from 'vis-timeline';
 import { DataSet } from 'vis-data';
 import 'vis-timeline/styles/vis-timeline-graph2d.css';
-import { bindTimelineTap } from './timelineTap';
+import { bindTimelineTap, timeForClick } from './timelineTap';
 import styles from './VisTimelineWrapper.module.css';
 
 export const EPIC_ITEM_CLASS = 'epic-item';
@@ -102,7 +102,9 @@ function VisTimelineWrapperComponent(
   const handleClick = useCallback((properties: { event: MouseEvent; time: Date; item: string | null }) => {
     const clickEvent: TimelineClickEvent = { event: properties.event, time: properties.time, item: properties.item };
     if (properties.item && onClick) onClick(clickEvent);
-    else if (!properties.item && onTimelineClick) onTimelineClick(clickEvent);
+    else if (!properties.item && onTimelineClick) {
+      onTimelineClick({ ...clickEvent, time: timeForClick(properties.event, properties.time) });
+    }
   }, [onClick, onTimelineClick]);
 
   const handleMouseMove = useCallback((properties: { time: Date }) => {
@@ -129,7 +131,7 @@ function VisTimelineWrapperComponent(
     const handleRangeChange = () => onRangeChange?.();
     const handleRangeChanged = () => onRangeChanged?.();
     const unbindTap = bindTimelineTap(containerRef.current, timeline, (event, time) => {
-      handleClick({ event, time, item: null });
+      onTimelineClick?.({ event, time, item: null });
     });
     timeline.on('click', handleClick);
     timeline.on('rangechange', handleRangeChange);

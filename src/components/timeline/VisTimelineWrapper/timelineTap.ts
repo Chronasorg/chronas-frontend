@@ -13,6 +13,33 @@ function isTrack(target: EventTarget | null): target is Element {
   );
 }
 
+function yearLabelTime(label: Element, time: Date): Date {
+  const year = /\bvis-year(-?\d+)\b/.exec(label.className)?.[1];
+  if (!year) return time;
+  const selected = new Date(time);
+  selected.setFullYear(Number(year), 0, 1);
+  return selected;
+}
+
+/** vis stretches the label box to the next tick. Only snap mouse clicks on the text. */
+export function timeForClick(event: MouseEvent, time: Date): Date {
+  if (!event.detail || !isTrack(event.target)) return time;
+  const label = event.target.closest('.vis-text.vis-minor');
+  if (!label) return time;
+  const range = label.ownerDocument.createRange();
+  range.selectNodeContents(label);
+  const { left, right, top, bottom } = range.getBoundingClientRect();
+  if (
+    event.clientX < left ||
+    event.clientX >= right ||
+    event.clientY < top ||
+    event.clientY >= bottom
+  ) {
+    return time;
+  }
+  return yearLabelTime(label, time);
+}
+
 /**
  * vis-timeline cancels pointerdown, so WebKit can omit the click. Handle only
  * single-finger taps on the scale/background. Leave vis in charge of gestures.
@@ -60,9 +87,7 @@ export function bindTimelineTap(
     // The label extends to the right of its tick. A tap on "1100" should
     // select 1100, even when its centre maps to 1148 on a narrow phone.
     const label = event.target.closest('.vis-text.vis-minor');
-    const year = label?.className.match(/\bvis-year(-?\d+)\b/)?.[1];
-    if (year) time.setFullYear(Number(year), 0, 1);
-    select(event, time);
+    select(event, label ? yearLabelTime(label, time) : time);
   }
 
   function click(event: MouseEvent) {
