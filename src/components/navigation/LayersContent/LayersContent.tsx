@@ -13,7 +13,7 @@ import styles from './LayersContent.module.css';
 import { LayerToggle } from '../../map/LayerToggle/LayerToggle';
 import { getOwn } from '@/utils/ownProperty';
 import { ToggleSwitch } from '../../ui/ToggleSwitch/ToggleSwitch';
-import { useMapStore, type AreaColorDimension, type BasemapType } from '@/stores/mapStore';
+import { useMapStore, type EntityMetadata, type AreaColorDimension, type BasemapType } from '@/stores/mapStore';
 import { useTimelineStore, EPIC_TYPES, type EpicType } from '@/stores/timelineStore';
 import { trackEvent, trackEventBundled } from '@/analytics/trackEvent';
 
@@ -25,6 +25,19 @@ interface MarkerTypeConfig {
   label: string;
   iconX: number;
   iconY: number;
+}
+
+// Only show a grouping that is actually present in the localized metadata.
+function getFaithExample(metadata: EntityMetadata | null) {
+  if (!metadata) return null;
+  for (const religion of Object.values(metadata.religion)) {
+    if (!religion.parent || !religion.name) continue;
+    const faith = getOwn(metadata.religionGeneral, religion.parent);
+    if (faith?.name && faith.name !== religion.name) {
+      return { religion: religion.name, faith: faith.name };
+    }
+  }
+  return null;
 }
 
 const ICON_WIDTH = 135;
@@ -289,19 +302,7 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
   const activeColor = useMapStore((s) => s.activeColor);
   const activeLabel = useMapStore((s) => s.activeLabel);
   const metadata = useMapStore((s) => s.metadata);
-  // Show a real example of the two religion dimensions in the current locale.
-  // Never infer a parent when the loaded metadata does not supply one.
-  const faithExample = React.useMemo(() => {
-    if (!metadata) return null;
-    for (const religion of Object.values(metadata.religion)) {
-      if (!religion.parent || !religion.name) continue;
-      const faith = getOwn(metadata.religionGeneral, religion.parent);
-      if (faith?.name && faith.name !== religion.name) {
-        return { religion: religion.name, faith: faith.name };
-      }
-    }
-    return null;
-  }, [metadata]);
+  const faithExample = getFaithExample(metadata);
   const colorLabelLocked = useMapStore((s) => s.colorLabelLocked);
   const markerFilters = useMapStore((s) => s.markerFilters);
   const setActiveColor = useMapStore((s) => s.setActiveColor);
