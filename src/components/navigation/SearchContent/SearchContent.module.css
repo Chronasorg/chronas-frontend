@@ -199,6 +199,9 @@
 }
 
 .resultItem {
+  box-sizing: border-box;
+  text-decoration: none;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -292,10 +295,6 @@
     width: 44px;
     height: 44px;
     font-size: 20px;
-  }
-
-  .resultItem {
-    min-height: 44px;
   }
 }
 

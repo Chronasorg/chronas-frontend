@@ -8,6 +8,7 @@
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import type { Marker } from '../api/types';
 import type { AreaData } from '../stores/mapStore';
+import { cityExistsInYear, cityNameInYear } from './cityNames';
 import { hasOwnKey } from './ownProperty';
 
 const MAX_RESULTS_PER_GROUP = 50;
@@ -45,6 +46,7 @@ function scoreMatch(candidate: string, normalizedQuery: string): number | null {
   if (!candidate) return null;
   const normalized = normalizeForSearch(candidate);
   if (!normalized) return null;
+  if (normalized === normalizedQuery) return 2000;
   const idx = normalized.indexOf(normalizedQuery);
   if (idx === -1) return null;
   // Prefix matches rank higher; shorter strings are slightly preferred.
@@ -108,6 +110,24 @@ function hasCoordinates(marker: Marker): boolean {
   const coo = (marker as unknown as { coo?: unknown }).coo;
   return Array.isArray(coo) && coo.length >= 2 &&
     Number.isFinite(coo[0]) && Number.isFinite(coo[1]);
+}
+
+/** Combine the marker window with the same historical cities used for map labels.
+ * A city can occur in both feeds. Keep one destination with its name for this year.
+ * Build once per data/year change, outside the per-keystroke matcher.
+ */
+export function searchableMarkers(
+  markers: readonly Marker[],
+  cities: readonly Marker[],
+  year: number
+): readonly Marker[] {
+  const byId = new Map(markers.map((marker) => [marker._id, marker]));
+  for (const city of cities) {
+    if (!cityExistsInYear(city, year) || !hasCoordinates(city)) continue;
+    const name = cityNameInYear(city, year);
+    byId.set(city._id, name === city.name ? city : { ...city, name });
+  }
+  return [...byId.values()];
 }
 
 /**

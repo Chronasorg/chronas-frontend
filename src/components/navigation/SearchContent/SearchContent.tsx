@@ -8,10 +8,14 @@ import type { Marker } from '../../../api/types';
 import { useIsMobile } from '../../../hooks/useIsMobile';
 import { cancelBundledEvent, trackEvent, trackEventBundled } from '../../../analytics/trackEvent';
 import {
+  normalizeForSearch,
+  searchableMarkers,
   searchProvinces,
   searchMarkers,
   type ProvinceMatch,
 } from '../../../utils/placeSearch';
+import { cards, type StoryCard } from '../../../utils/storyPreview';
+import { storyLink } from '../StoriesContent/storyLink';
 import styles from './SearchContent.module.css';
 
 export interface SearchContentProps {
@@ -59,6 +63,10 @@ export const SearchContent: React.FC<SearchContentProps> = ({
   const provincesGeoJSON = useMapStore((s) => s.provincesGeoJSON);
   const currentAreaData = useMapStore((s) => s.currentAreaData);
   const markers = useMapStore((s) => s.markers);
+  const markersYear = useMapStore((s) => s.markersYear);
+  const cities = useMapStore((s) => s.cities);
+  const citiesLoading = useMapStore((s) => s.citiesStatus === 'loading');
+  const modernLabels = useMapStore((s) => s.labelNameMode === 'modern');
   const selectedYear = useTimelineStore((s) => s.selectedYear);
   const isMobile = useIsMobile();
 
@@ -99,11 +107,34 @@ export const SearchContent: React.FC<SearchContentProps> = ({
     () => searchProvinces(query, features, currentAreaData),
     [query, features, currentAreaData]
   );
-  const markerMatches = useMemo(() => searchMarkers(query, markers), [query, markers]);
+  const destinations = useMemo(
+    () => searchableMarkers(
+      markersYear === selectedYear ? markers : [],
+      modernLabels ? [] : cities,
+      selectedYear
+    ),
+    [markers, markersYear, cities, modernLabels, selectedYear]
+  );
+  const markerMatches = useMemo(() => searchMarkers(query, destinations), [query, destinations]);
+
+  // One explicit destination per empire. Prefer the selected year if curated.
+  const storyQuery = normalizeForSearch(query);
+  const stories = new Map<string, { card: StoryCard; name: string }>();
+  if (storyQuery.length >= 2) {
+    for (const card of cards) {
+      const key = `nav.empires.${card.ruler}`;
+      const name = t(key);
+      const labels = [name, t(key, { lng: 'en' })];
+      if (!labels.some((label) => normalizeForSearch(label).includes(storyQuery))) continue;
+      if (!stories.has(card.ruler) || card.year === selectedYear) {
+        stories.set(card.ruler, { card, name });
+      }
+    }
+  }
 
   // `search` event: one per query the visitor paused on. It carries the length
   // of the query and the number of results, not the text, which can be anything.
-  const resultCount = provinceMatches.length + markerMatches.length;
+  const resultCount = provinceMatches.length + markerMatches.length + stories.size;
   // The count can still change during the pause (markers of the year arrive
   // late), so the event reads it when it is sent.
   const resultCountRef = useRef(resultCount);
@@ -225,10 +256,7 @@ export const SearchContent: React.FC<SearchContentProps> = ({
   const placeholder = t('search.placeholder', 'Search places, cities, regions…');
   const trimmedQuery = query.trim();
   const hasQuery = trimmedQuery.length > 0;
-  const hasAnyMatch =
-    inViewProvinces.length > 0 ||
-    markerMatches.length > 0 ||
-    acrossTimeProvinces.length > 0;
+  const hasAnyMatch = resultCount > 0;
 
   return (
     <div
@@ -306,10 +334,43 @@ export const SearchContent: React.FC<SearchContentProps> = ({
           </p>
         )}
 
-        {hasQuery && !hasAnyMatch && (
+        {hasQuery && citiesLoading && !modernLabels && (
+          <p role="status" className={styles['hint']}>{t('common.loading')}</p>
+        )}
+        {hasQuery && !hasAnyMatch && (!citiesLoading || modernLabels) && (
           <p className={styles['empty']} data-testid="search-empty">
             {t('search.empty', 'No matches found.')}
           </p>
+        )}
+
+        {hasQuery && !hasAnyMatch && modernLabels && (
+          <button
+            type="button"
+            className={styles['resultItem']}
+            onClick={() => useMapStore.getState().setLabelNameMode('historical')}
+          >
+            {t('layers.mapLabels')} → {t('layers.labelModes.historical')}
+          </button>
+        )}
+
+        {stories.size > 0 && (
+          <>
+            <div className={styles['groupTitle']}>{t('nav.storiesTitle')}</div>
+            <ul className={styles['groupList']}>
+              {Array.from(stories.values(), ({ card, name }) => (
+                <li key={card.ruler}>
+                  <a
+                    className={styles['resultItem']}
+                    data-testid={`search-story-${card.ruler}`}
+                    {...storyLink(card, isMobile, () => onClose?.())}
+                  >
+                    <span className={styles['resultName']}>{name}</span>
+                    <span className={styles['resultMeta']}>{card.year} →</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
 
         {inViewProvinces.length + markerMatches.length > 0 && (
@@ -359,7 +420,9 @@ export const SearchContent: React.FC<SearchContentProps> = ({
                     </svg>
                     <span className={styles['resultName']}>{marker.name}</span>
                     <span className={styles['resultMeta']}>
-                      {marker.year ? String(marker.year) : t('search.marker', 'Marker')}
+                      {marker.type === 'c'
+                        ? t('layers.markerTypes.city')
+                        : marker.year ? String(marker.year) : t('search.marker', 'Marker')}
                     </span>
                   </button>
                 </li>
