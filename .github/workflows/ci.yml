@@ -32,3 +32,11 @@ jobs:
       - run: npm test
 
       - run: npm run build
+
+      - name: Run offline browser tests in Chromium
+        env:
+          VITE_API_BASE_URL: /v1
+          VITE_ENVIRONMENT: development
+        run: |
+          npx playwright install --only-shell chromium
+          npx playwright test tests/e2e/offline/ --reporter=github,list --retries=0

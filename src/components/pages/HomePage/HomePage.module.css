@@ -41,3 +41,10 @@
 [data-theme='luther'] .homePage {
   background: var(--chronas-back-1, #011c31);
 }
+
+/* Keep the transient year below the rail tab and colour key on narrow maps. */
+@media (max-width: 1000px) {
+  .homePage .yearNotification {
+    top: calc(var(--banner-height, 0px) + 66px);
+  }
+}

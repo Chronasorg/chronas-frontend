@@ -401,7 +401,7 @@ export const LayerToggle: React.FC<LayerToggleProps> = ({
               <span className={styles['srOnly']}>{t('layers.dimension')}</span>
             </th>
             <th className={styles['areaHeader']} scope="col" role="columnheader">
-              {t('layers.area', 'Area')}
+              {t('layers.color')}
             </th>
             <th className={styles['lockHeader']} scope="col" role="columnheader">
               <LockIcon locked={locked} onClick={handleLockToggle} />

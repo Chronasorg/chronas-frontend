@@ -259,6 +259,12 @@ export interface LayersContentProps {
  */
 export const LayersContent: React.FC<LayersContentProps> = ({ className, testId = 'layers-content', onClose }) => {
   const { t } = useTranslation();
+  const closeButton = React.useRef<HTMLButtonElement>(null);
+  // Layers has its own heading, so MenuDrawer's usual close button is hidden.
+  React.useEffect(() => {
+    closeButton.current?.focus({ preventScroll: true });
+  }, []);
+
   const [areaExpanded, setAreaExpanded] = useState(true);
   const [markersExpanded, setMarkersExpanded] = useState(true);
   const [epicsExpanded, setEpicsExpanded] = useState(true);
@@ -305,7 +311,7 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
         </div>
         {onClose && (
           <div className={styles['layersBannerClose']}>
-            <button type="button" onClick={onClose} aria-label={t('layers.collapsePanel')} data-testid="layers-collapse-button">
+            <button ref={closeButton} type="button" onClick={onClose} aria-label={t('layers.collapsePanel')} data-testid="layers-collapse-button">
               <div>
                 <svg viewBox="0 0 24 24" className={styles['chevronLeft']} aria-hidden="true">
                   <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" />

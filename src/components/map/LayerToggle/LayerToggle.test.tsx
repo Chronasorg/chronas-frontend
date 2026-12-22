@@ -64,10 +64,10 @@ describe('LayerToggle', () => {
       expect(screen.getByText('Population')).toBeInTheDocument();
     });
 
-    it('should render Area and Label column headers', () => {
+    it('should render Color and Label column headers', () => {
       render(<LayerToggle {...defaultProps} />);
 
-      expect(screen.getByText('Area')).toBeInTheDocument();
+      expect(screen.getByText('Color')).toBeInTheDocument();
       expect(screen.getByText('Label')).toBeInTheDocument();
     });
 

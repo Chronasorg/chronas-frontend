@@ -28,6 +28,7 @@ import { updateURLState } from '../../../utils/urlStateUtils';
 import { trackEvent } from '../../../analytics/trackEvent';
 import { trackException } from '../../../analytics/trackExceptions';
 import { useIsMobile } from '../../../hooks/useIsMobile';
+import { MapColorKey } from './MapColorKey';
 import { useMapState } from './useMapState';
 import { ProvinceTooltip } from '../ProvinceTooltip/ProvinceTooltip';
 import type { ProvinceFeatureProperties } from '../ProvinceTooltip/ProvinceTooltip.utils';
@@ -2051,6 +2052,12 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
           />
         </Source>
       </Map>
+
+      {/* A phone detail sheet takes precedence, including on shared destinations.
+          Opening a second drawer there would cover the selected place. */}
+      {mapState === 'ready' && !showNoDataMessage && !isBlurred && !(isMobile && rightDrawerOpen) && (
+        <MapColorKey dimension={activeColor} />
+      )}
 
       {/* Province hover tooltip */}
       {/* Requirement 1.1: WHEN the user hovers over a province, THE Tooltip SHALL appear within 100ms at the cursor position */}
