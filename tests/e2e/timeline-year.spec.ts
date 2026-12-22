@@ -9,6 +9,8 @@ for (const [start, year, width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
     const requested: number[] = [];
     // Test the real timeline, URL sync and debounced area loader without live data or tiles.
     await page.route('https://**', (route) => {
@@ -25,8 +27,9 @@ for (const [start, year, width, height] of [
     });
     await page.goto(`/#/?year=${String(start)}`);
     const marker = page.locator('.vis-custom-time.selectedYear button');
-    await expect(marker).toHaveText(String(start));
-    await expect.poll(() => requested.includes(start)).toBe(true);
+    await expect(marker, 'Initial year on the timeline').toHaveText(String(start));
+    expect(errors).toEqual([]);
+    await expect.poll(() => requested, 'Initial area request').toContain(start);
     const tick = page.locator(`.vis-text.vis-minor.vis-year${String(year)}`).first();
     await expect(tick).toHaveText(String(year).padStart(4, '0'));
     await page.evaluate(() => document.fonts.ready);
@@ -37,13 +40,18 @@ for (const [start, year, width, height] of [
       return { x: text.left + text.width / 2, y: text.top + text.height / 2 };
     });
     requested.length = 0;
+    await expect(tick).toBeInViewport();
     await page.mouse.click(point.x, point.y);
     await expect(marker).toHaveText(String(year));
     await expect(page).toHaveURL(new RegExp(`[?&]year=${String(year)}(?:&|$)`));
     await expect.poll(() => requested).toEqual([year]);
 
     // The element spans the whole century. Its midpoint must still select a year near halfway.
-    await tick.click();
+    const middle = await tick.evaluate((label) => {
+      const rect = label.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    });
+    await page.mouse.click(middle.x, middle.y);
     await expect.poll(() => requested.length).toBe(2);
     const between = requested[1]!;
     expect(between).toBeGreaterThanOrEqual(year + 48);

@@ -34,6 +34,9 @@ jobs:
       - run: npm run build
 
       - name: Check timeline year selection in Chromium
+        env:
+          VITE_API_BASE_URL: https://api.example.invalid/v1
+          VITE_ENVIRONMENT: development
         run: |
           npx playwright install --only-shell chromium
-          npx playwright test tests/e2e/timeline-year.spec.ts --reporter=list --retries=0
+          npx playwright test tests/e2e/timeline-year.spec.ts --reporter=github,list --retries=0
