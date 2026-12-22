@@ -252,7 +252,7 @@ export const SearchContent: React.FC<SearchContentProps> = ({
 
   // Keep the search and its text in place. Only an explicit submission may
   // move the timeline, and a year change must not count as another query.
-  const submitYear = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitYear = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const year = yearRef.current?.valueAsNumber;
     if (year === undefined || !Number.isInteger(year) || !isValidYear(year)) return;
