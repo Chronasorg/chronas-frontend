@@ -268,8 +268,8 @@ test.describe('Map Integration Checks', () => {
     const tokenError = page.locator('text=Token Missing');
     await expect(tokenError).not.toBeVisible();
 
-    // Verify the "WebGL Not Supported" error is NOT displayed
-    const webglError = page.locator('text=WebGL Not Supported');
+    // Verify the "Map could not start" error is NOT displayed
+    const webglError = page.locator('text=Map could not start');
     await expect(webglError).not.toBeVisible();
 
     console.log('   ✅ Map loaded without configuration errors');

@@ -58,6 +58,9 @@ export function hasRenderedProvinces(map: RenderedFeatureSource): boolean {
 
 /** A MapLibre `error` event, as far as the classification reads it. */
 export interface MapErrorLike {
+  // react-map-gl reports constructor failures with target: null, even though
+  // the normal MapLibre event type only models an existing map.
+  target?: unknown;
   sourceId?: string | undefined;
   error?: unknown;
 }
@@ -99,7 +102,7 @@ export function isOwnMapError(
 }
 
 export interface MapStateInputs {
-  /** The stylesheet is parsed (the "Loading map..." overlay is gone). */
+  /** The stylesheet is parsed. The first province render can still be pending. */
   styleLoaded: boolean;
   /** A province layer has rendered features. */
   provincesRendered: boolean;

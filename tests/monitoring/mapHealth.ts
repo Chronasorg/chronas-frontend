@@ -170,7 +170,7 @@ function readDom(): MapDomSnapshot {
     appError !== null
       ? appError.textContent.trim() || 'app error page'
       : (headings.find(
-          (text) => text === 'WebGL Not Supported' || text === 'Something went wrong'
+          (text) => text === 'Map could not start' || text === 'WebGL Not Supported' || text === 'Something went wrong'
         ) ?? null);
   const paragraphs = container ? Array.from(container.querySelectorAll('p')) : [];
   return {

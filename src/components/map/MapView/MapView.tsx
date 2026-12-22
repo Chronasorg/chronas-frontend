@@ -300,7 +300,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   const error = useMapStore((state) => state.error);
   const setError = useMapStore((state) => state.setError);
   // `data-map-state` on the container: the map-ready signal of issue #95.
-  const { mapState, handleRender, handleMapError } = useMapState(isLoaded, error !== null);
+  const { mapState, startupError, handleRender, handleMapError } = useMapState(isLoaded, error !== null);
   const isLoadingAreaData = useMapStore((state) => state.isLoadingAreaData);
   const currentAreaData = useMapStore((state) => state.currentAreaData);
 
@@ -1495,13 +1495,22 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
 
   // Render WebGL not supported fallback
   // Requirement 13.2: THE MapView SHALL display fallback UI if WebGL not supported
-  if (!webGLSupported) {
+  if (!webGLSupported || startupError) {
+    const graphics = !webGLSupported || startupError === 'graphics';
     return (
-      <div className={`${styles['container'] ?? ''} ${className ?? ''}`}>
-        <div className={styles['webglError']}>
-          <h2>{t('map.webglTitle')}</h2>
-          <p>{t('map.webglMessage')}</p>
-          <p>{t('map.webglHint')}</p>
+      <div
+        className={`${styles['container'] ?? ''} ${className ?? ''}`}
+        data-testid="map-container"
+        data-map-state="error"
+        style={{ left: leftOffset, right: rightOffset }}
+      >
+        <div role="alert" className={styles['webglError']}>
+          <h2>{graphics ? t('map.webglTitle') : t('map.errorTitle')}</h2>
+          <p>{graphics ? t('map.webglMessage') : t('map.errorUnexpected')}</p>
+          {graphics && <p>{t('map.webglHint')}</p>}
+          <button type="button" className={styles['retryButton']} onClick={() => window.location.reload()}>
+            {t('common.retry')}
+          </button>
         </div>
       </div>
     );
@@ -1532,9 +1541,9 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         transition: 'left 300ms cubic-bezier(0.4, 0, 0.2, 1), right 300ms cubic-bezier(0.4, 0, 0.2, 1), width 300ms cubic-bezier(0.4, 0, 0.2, 1)',
       }}
     >
-      {/* Loading indicator */}
-      {!isLoaded && (
-        <div className={styles['loading']}>
+      {/* Style readiness alone does not mean the user can select a province. */}
+      {mapState === 'loading' && !showNoDataMessage && (
+        <div role="status" className={styles['loading']}>
           <div className={styles['spinner']} />
           <p>{t('map.loading')}</p>
         </div>

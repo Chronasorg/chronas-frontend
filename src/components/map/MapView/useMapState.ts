@@ -21,6 +21,7 @@ export const READY_CHECK_INTERVAL_MS = 200;
 
 export interface MapStateHandlers {
   mapState: MapState;
+  startupError: 'graphics' | 'map' | null;
   handleRender: (event: { target: RenderedFeatureSource }) => void;
   handleMapError: (event: MapErrorLike) => void;
 }
@@ -31,6 +32,7 @@ export interface MapStateHandlers {
  */
 export function useMapState(styleLoaded: boolean, dataError: boolean): MapStateHandlers {
   const [provincesRendered, setProvincesRendered] = useState(false);
+  const [startupError, setStartupError] = useState<MapStateHandlers['startupError']>(null);
   const [ownMapError, setOwnMapError] = useState(false);
   const renderedRef = useRef(false);
   const mapRef = useRef<RenderedFeatureSource | null>(null);
@@ -61,11 +63,17 @@ export function useMapState(styleLoaded: boolean, dataError: boolean): MapStateH
   const handleMapError = useCallback((event: MapErrorLike) => {
     // react-map-gl logs an error event itself only when no onError is given.
     console.error(event.error);
+    if (event.target === null) {
+      const graphics = event.error instanceof Error && event.error.name === 'GPUInitializationError';
+      setStartupError(graphics ? 'graphics' : 'map');
+      return;
+    }
     if (isOwnMapError(event, window.location.origin)) setOwnMapError(true);
   }, []);
 
   return {
-    mapState: deriveMapState({ styleLoaded, provincesRendered, dataError, ownMapError }),
+    startupError,
+    mapState: startupError ? 'error' : deriveMapState({ styleLoaded, provincesRendered, dataError, ownMapError }),
     handleRender,
     handleMapError,
   };
