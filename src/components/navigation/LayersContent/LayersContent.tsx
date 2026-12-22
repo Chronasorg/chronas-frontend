@@ -262,7 +262,20 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
   const closeButton = React.useRef<HTMLButtonElement>(null);
   // Layers has its own heading, so MenuDrawer's usual close button is hidden.
   React.useEffect(() => {
-    closeButton.current?.focus({ preventScroll: true });
+    // The drawer can still be visibility:hidden on its first animation frame.
+    let frame = 0;
+    let attempts = 0;
+    const focusClose = () => {
+      const button = closeButton.current;
+      if (!button) return;
+      button.focus({ preventScroll: true });
+      if (document.activeElement !== button && attempts < 30) {
+        attempts += 1;
+        frame = requestAnimationFrame(focusClose);
+      }
+    };
+    focusClose();
+    return () => { cancelAnimationFrame(frame); };
   }, []);
 
   const [areaExpanded, setAreaExpanded] = useState(true);
