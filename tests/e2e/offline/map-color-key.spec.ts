@@ -113,7 +113,8 @@ test.describe('Arabic phone layout', () => {
   test.use({ viewport: { width: 390, height: 700 }, locale: 'ar', isMobile: true, hasTouch: true });
 
   test('shows the shared dimension and keeps both controls visible', async ({ page }) => {
-    await page.goto('/#/?year=1000&color=culture');
+    // Chronas intentionally skips Arabic during browser-language detection.
+    await page.goto('/#/?year=1000&color=culture&locale=ar');
     await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
       timeout: 30_000,
     });
