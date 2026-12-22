@@ -64,6 +64,10 @@ describe('SearchContent', () => {
         Rome: ['r1', 'c1', 'rel1', null, 100],
         Athens: ['r2', 'c2', 'rel2', null, 50],
       },
+      markersYear: 1453,
+      cities: [],
+      citiesStatus: 'idle',
+      labelNameMode: 'historical',
       markers: [
         {
           _id: 'm1',
@@ -112,6 +116,69 @@ describe('SearchContent', () => {
     render(<SearchContent />);
     fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'sack' } });
     expect(screen.getByTestId('search-marker-m1')).toBeInTheDocument();
+  });
+
+  it('finds a city after it loads and flies there without changing the year', () => {
+    useMapStore.setState({ citiesStatus: 'loading' });
+    render(<SearchContent />);
+    fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'Paris' } });
+    expect(screen.getByRole('status')).toBeVisible();
+    expect(screen.queryByTestId('search-empty')).toBeNull();
+    act(() => {
+      useMapStore.setState({
+        citiesStatus: 'loaded',
+        cities: [{ _id: 'p', type: 'c', name: 'Paris', year: -200, coo: [2.35, 48.86] }],
+      });
+    });
+    fireEvent.click(screen.getByTestId('search-marker-p'));
+    expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ longitude: 2.35, latitude: 48.86 }));
+    expect(useTimelineStore.getState().selectedYear).toBe(1453);
+  });
+
+  it('uses historical names once per city and removes stale results on year change', () => {
+    const city = {
+      _id: 'city', type: 'c' as const, name: 'New Town', year: 1300,
+      coo: [1, 2] as [number, number],
+    };
+    useMapStore.setState({
+      cities: [{ ...city, names: [[null, 1500, 'Old Town']] }],
+      markers: [city, ...useMapStore.getState().markers],
+    });
+    render(<SearchContent />);
+    const input = screen.getByTestId('search-input');
+    fireEvent.change(input, { target: { value: 'town' } });
+    expect(screen.getByTestId('search-marker-city')).toHaveTextContent('Old Town');
+    act(() => useTimelineStore.setState({ selectedYear: 1500 }));
+    expect(screen.getByTestId('search-marker-city')).toHaveTextContent('New Town');
+    act(() => useTimelineStore.setState({ selectedYear: 1200 }));
+    expect(screen.getByTestId('search-empty')).toBeVisible();
+    fireEvent.change(input, { target: { value: 'sack' } });
+    expect(screen.getByTestId('search-empty')).toBeVisible();
+  });
+
+  it('offers historical labels in modern mode without requesting cities as the user types', () => {
+    const loadCities = vi.spyOn(useMapStore.getState(), 'loadCities');
+    try {
+      useMapStore.setState({ labelNameMode: 'modern' });
+      render(<SearchContent />);
+      fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'Paris' } });
+      expect(loadCities).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: /Historical Names/ }));
+      expect(useMapStore.getState().labelNameMode).toBe('historical');
+    } finally {
+      loadCities.mockRestore();
+    }
+  });
+
+  it('offers one story per matching empire without navigating until activation', () => {
+    render(<SearchContent />);
+    const input = screen.getByTestId('search-input');
+    fireEvent.change(input, { target: { value: 'Mongol Empire' } });
+    expect(screen.getByTestId('search-story-KHA')).toHaveAttribute('href', expect.stringContaining('year=1263'));
+    expect(useTimelineStore.getState().selectedYear).toBe(1453);
+    act(() => useTimelineStore.setState({ selectedYear: 1259 }));
+    expect(screen.getByTestId('search-story-KHA')).toHaveTextContent('1259');
+    expect(flyTo).not.toHaveBeenCalled();
   });
 
   it('flies to a province and selects it WITHOUT opening the right drawer', () => {
@@ -290,8 +357,8 @@ describe('SearchContent', () => {
         vi.advanceTimersByTime(BUNDLE_DELAY_MS);
       });
 
-      // The provinces Rome and Roman Empire and the marker "Sack of Rome"
-      expect(events()).toEqual([['search', { query_length: 3, result_count: 3 }]]);
+      // The provinces Rome and Roman Empire and the marker "Sack of Rome" plus the Roman story
+      expect(events()).toEqual([['search', { query_length: 3, result_count: 4 }]]);
     });
 
     it('never sends the text of the query', () => {

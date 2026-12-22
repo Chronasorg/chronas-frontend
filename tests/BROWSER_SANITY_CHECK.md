@@ -131,6 +131,8 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 - [ ] Clicking a province of the current year flies the map there and outlines its ruler's territory (the entity of the active area colour, as a click on the map does); the right drawer stays closed and the search drawer stays open
 - [ ] Clicking an "Across history" province flies the map there and removes the outline
 - [ ] Clicking a marker result flies the map to it
+- [ ] At year 1000 with historical labels, Rome and Paris appear as cities. Selecting one keeps the year. Typing makes no API requests.
+- [ ] Search for Mongol Empire in German and English. The localized link shows 1263 and opens Altai only when activated.
 - [ ] A query without matches shows "No matches found."; the × button clears the input
 - [ ] Escape, the chevron, or clicking Search again closes the drawer; switching to Layers or Settings replaces the content
 
