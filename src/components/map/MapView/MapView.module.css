@@ -53,35 +53,42 @@
   pointer-events: none;
 }
 
-/* Loading indicator overlay */
+/* Keep the map usable while the province layer catches up. */
 .loading {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  background-color: var(--color-background, #f5f5f5);
+  gap: 8px;
+  width: max-content;
+  max-width: 70%;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: #2b2520;
+  color: #fff;
   z-index: 10;
+  pointer-events: none;
 }
 
 .loading p {
-  margin-top: 16px;
+  margin: 0;
   font-size: 14px;
-  color: var(--color-text-secondary, #666);
 }
 
-/* Loading spinner */
 .spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid var(--color-border, #ddd);
-  border-top-color: var(--color-primary, #1976d2);
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #82755d;
+  border-top-color: #fff;
   border-radius: 50%;
   animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
 }
 
 @keyframes spin {
@@ -95,9 +102,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 32px;
+  height: calc(100% - var(--timeline-height, 110px));
+  overflow: auto;
+  justify-content: safe center;
+  padding: 12px;
   text-align: center;
   background-color: var(--color-background, #f5f5f5);
 }
@@ -271,6 +279,7 @@
 }
 
 .retryButton {
+  min-height: 44px;
   padding: 8px 16px;
   font-size: 14px;
   font-weight: 500;

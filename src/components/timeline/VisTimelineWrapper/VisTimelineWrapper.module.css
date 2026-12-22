@@ -12,6 +12,11 @@
   position: relative;
 }
 
+/* The transparent loading div can remain above a fully drawn time axis. */
+.container :global(.vis-loading-screen) {
+  pointer-events: none !important;
+}
+
 /* Override vis.js default styles for theming - CRITICAL for visibility */
 .container :global(.vis-timeline) {
   border: none;

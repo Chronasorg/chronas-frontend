@@ -103,14 +103,15 @@ describe('MapView data-map-state', () => {
     const container = screen.getByTestId('map-container');
     expect(container).toHaveAttribute('data-map-state', 'loading');
 
-    // The parsed basemap style lifts the "Loading map..." overlay...
+    act(() => useMapStore.setState({ isLoadingAreaData: true }));
+    // The style is parsed before the first province can be selected.
     mapStub.state.layers = [
       { id: 'background', type: 'background' },
       { id: 'ruler-fill', type: 'fill', source: 'provinces' },
       { id: 'provinces-outline', type: 'line', source: 'provinces' },
     ];
     fire('onStyleData');
-    expect(screen.queryByText('Loading map...')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading map...')).toBeVisible();
     // ...but no province is drawn yet.
     fire('onRender');
     act(() => {
@@ -124,6 +125,18 @@ describe('MapView data-map-state', () => {
       vi.advanceTimersByTime(READY_CHECK_INTERVAL_MS);
     });
     expect(container).toHaveAttribute('data-map-state', 'ready');
+    expect(screen.queryByText('Loading map...')).toBeNull();
+  });
+
+  it('replaces loading with a retry action when map canvas creation fails', () => {
+    render(<MapView />);
+    const error = new Error('Failed to create a WebGL 2 context');
+    error.name = 'GPUInitializationError';
+    fire('onError', { target: null, error });
+    expect(screen.getByTestId('map-container')).toHaveAttribute('data-map-state', 'error');
+    expect(screen.getByRole('alert')).toHaveTextContent('WebGL 2');
+    expect(screen.getByRole('button', { name: /retry/i })).toBeVisible();
+    expect(screen.queryByText('Loading map...')).toBeNull();
   });
 
   it('shows error when the area data failed to load', () => {

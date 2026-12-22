@@ -8,6 +8,7 @@ import React, { forwardRef, useRef, useEffect, useCallback, useImperativeHandle,
 import { Timeline as VisTimeline } from 'vis-timeline';
 import { DataSet } from 'vis-data';
 import 'vis-timeline/styles/vis-timeline-graph2d.css';
+import { bindTimelineTap } from './timelineTap';
 import styles from './VisTimelineWrapper.module.css';
 
 export const EPIC_ITEM_CLASS = 'epic-item';
@@ -127,6 +128,9 @@ function VisTimelineWrapperComponent(
     // Store references so off() uses the same function objects as on()
     const handleRangeChange = () => onRangeChange?.();
     const handleRangeChanged = () => onRangeChanged?.();
+    const unbindTap = bindTimelineTap(containerRef.current, timeline, (event, time) => {
+      handleClick({ event, time, item: null });
+    });
     timeline.on('click', handleClick);
     timeline.on('rangechange', handleRangeChange);
     timeline.on('rangechanged', handleRangeChanged);
@@ -140,6 +144,7 @@ function VisTimelineWrapperComponent(
       : new ResizeObserver(() => { timeline.redraw(); });
     resizeObserver?.observe(containerRef.current);
     return () => {
+      unbindTap();
       resizeObserver?.disconnect();
       timeline.off('click', handleClick);
       timeline.off('rangechange', handleRangeChange);

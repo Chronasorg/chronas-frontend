@@ -27,18 +27,16 @@ describe('checkWebGLSupport', () => {
     } as unknown as HTMLCanvasElement);
 
     expect(checkWebGLSupport()).toBe(true);
-    expect(mockGetContext).toHaveBeenCalledWith('webgl');
+    expect(mockGetContext).toHaveBeenCalledWith('webgl2');
   });
 
-  it('should try experimental-webgl if webgl fails', () => {
-    const mockGetContext = vi.fn()
-      .mockReturnValueOnce(null) // webgl returns null
-      .mockReturnValueOnce({}); // experimental-webgl returns context
+  it('rejects WebGL 1 alone because MapLibre requires WebGL 2', () => {
+    const mockGetContext = vi.fn((type: string) => type === 'webgl2' ? null : {})
     vi.spyOn(document, 'createElement').mockReturnValue({
       getContext: mockGetContext,
     } as unknown as HTMLCanvasElement);
 
-    expect(checkWebGLSupport()).toBe(true);
+    expect(checkWebGLSupport()).toBe(false);
   });
 
   it('should return false when WebGL is not supported', () => {

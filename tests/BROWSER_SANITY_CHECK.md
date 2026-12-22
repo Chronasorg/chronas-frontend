@@ -138,6 +138,9 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 
 ## 16. Phone layout (390×844)
 
+- [ ] On a physical iPhone, check Safari and an in-app browser at years 1000, 1805 and 1263. Rotate and background/resume. A tap on a printed year selects it exactly once. Dragging, pinching, cancelling or tapping an epic must not trigger an extra axis selection.
+- [ ] With slow metadata, the compact progress message stays visible until provinces render. It passes taps and pans through. With WebGL 2 unavailable the map offers Retry and keeps the URL.
+
 - [ ] The rail shows only enabled items (Layers, Search, Settings, Support, Play, Help), each a 44px tap target
 - [ ] The tab in the top-left corner collapses the rail; the map and the timeline then use the full width
 - [ ] Layers, Search and Settings open beside the rail and overlay the map (the map keeps its size); the timeline is hidden while a drawer is open
