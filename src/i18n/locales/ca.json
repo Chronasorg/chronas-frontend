@@ -14,7 +14,7 @@
       "TUR": "Imperi Otomà"
     },
     "random": "Article aleatori",
-    "search": "Cerca",
+    "search": "Cerca llocs",
     "configuration": "Configuració",
     "settings": "Configuració",
     "pro": "Versió PRO",
@@ -195,7 +195,7 @@
     "expandTimeline": "Expandir línia temporal",
     "collapseTimeline": "Contraure línia temporal",
     "resetView": "Restablir vista de la línia temporal",
-    "searchEpics": "Cercar epopeies",
+    "searchEpics": "Cerca esdeveniments",
     "autoplay": "Iniciar reproducció automàtica",
     "stopAutoplay": "Aturar reproducció automàtica",
     "autoplayTitle": "REPRODUCCIÓ AUTOMÀTICA",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Velocitat de reproducció",
     "startSlideshowLabel": "Iniciar presentació",
     "epicSearch": {
-      "placeholder": "Cercar epopeies...",
-      "label": "Cercar epopeies",
+      "placeholder": "Cerca esdeveniments…",
+      "label": "Cerca esdeveniments",
       "results": "Resultats de la cerca",
       "noResults": "No s'ha trobat cap epopeia per a «{{query}}»",
       "showingFirst": "Es mostren els primers {{number}} resultats",
@@ -319,6 +319,8 @@
     "refreshPage": "Actualitzar la pàgina"
   },
   "banner": {
+    "clickHint": "Fes clic en un lloc o canvia l’any",
+    "tapHint": "Toca un lloc o canvia l’any",
     "story": "<badge>Nou</badge> Històries d'imperis: <try>proveu-ho</try>",
     "message": "<optional>Us donem la benvinguda a Chronas! </optional>Heu trobat un error<optional> o teniu una idea</optional>?",
     "link": "Feu-nos-ho saber a GitHub",
@@ -333,8 +335,8 @@
       "contact": "Contacte"
     },
     "welcomeTitle": "Us donem la benvinguda a Chronas",
-    "welcomeIntro": "Chronas és una aplicació de mapes històrics amb més de <highlight>50 milions de dades</highlight> que els usuaris poden revisar i ampliar (de manera semblant a Wikipedia).",
-    "welcomeTutorial": "Abans de començar, mireu el breu <tutorial>vídeo tutorial</tutorial> de la secció Com s'utilitza.",
+    "welcomeIntro": "Tria <highlight>un lloc</highlight> al mapa. Canvia l’any a baix per comparar les fronteres.",
+    "welcomeTutorial": "També pots veure el <tutorial>vídeo tutorial</tutorial>.",
     "welcomeContact": "Si teniu cap consulta, comentari o pregunta, utilitzeu la pàgina de <contact>Contacte</contact>.",
     "followTwitter": "Seguiu-nos a Twitter",
     "followFacebook": "Seguiu-nos a Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Seguiu-nos a Reddit",
     "howToUseTitle": "Com s'utilitza, en uns 5 minuts",
     "howToUseVideo": "Chronas - Com s'utilitza",
-    "howToEditTitle": "Com editar les dades, en uns 6 minuts (amb comentaris en anglès)",
-    "howToEditVideo": "Chronas - Com editar les dades",
     "githubTitle": "Compartiu la vostra opinió a GitHub",
     "githubText": "Informeu d'errors, proposeu funcions o contribuïu al desenvolupament de Chronas.",
     "githubButton": "Obrir GitHub",

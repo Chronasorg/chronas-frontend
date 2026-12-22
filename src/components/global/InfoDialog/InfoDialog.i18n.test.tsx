@@ -23,11 +23,11 @@ describe('InfoDialog texts', () => {
       render(<InfoDialog isOpen={true} onClose={vi.fn()} />);
 
       expect(paragraphs(screen.getByTestId('info-panel-welcome'))).toEqual([
-        'Chronas is a history map application with over 50 million data points which users can curate and contribute to (similar to Wikipedia).',
-        'Before you dive in, make sure to watch the short Tutorial Video in the How To section.',
+        'Select a place on the map. Change the year below to compare borders.',
+        'You can also watch the tutorial video.',
         'If you have any inquiries, comments or questions, please use the Contact page.',
       ]);
-      expect(screen.getByTestId('welcome-howto-link')).toHaveTextContent(/^Tutorial Video$/);
+      expect(screen.getByTestId('welcome-howto-link')).toHaveTextContent(/^tutorial video$/);
       expect(screen.getByTestId('welcome-contact-link')).toHaveTextContent(/^Contact$/);
     });
 
@@ -72,8 +72,8 @@ describe('InfoDialog texts', () => {
       ]);
       expect(screen.getByRole('heading', { name: 'Willkommen bei Chronas' })).toBeInTheDocument();
       expect(paragraphs(screen.getByTestId('info-panel-welcome'))).toEqual([
-        'Chronas ist eine Geschichtskarten-Anwendung mit über 50 Millionen Datenpunkten, die Nutzer pflegen und ergänzen können (ähnlich wie Wikipedia).',
-        'Bevor Sie loslegen, sehen Sie sich am besten das kurze Einführungsvideo im Bereich „Anleitung“ an.',
+        'Wählen Sie einen Ort auf der Karte. Ändern Sie unten das Jahr, um Grenzen zu vergleichen.',
+        'Wenn Sie möchten, sehen Sie sich das Einführungsvideo an.',
         'Für Anfragen, Anmerkungen oder Fragen nutzen Sie bitte die Seite Kontakt.',
       ]);
       expect(screen.getByTestId('social-twitter')).toHaveTextContent('Folgen Sie uns auf Twitter');
@@ -94,6 +94,7 @@ describe('InfoDialog texts', () => {
       const howTo = screen.getByTestId('info-panel-howto');
       expect(howTo).toHaveTextContent('Bedienung in etwa 5 Minuten');
       expect(screen.getByTitle('Chronas – Bedienung')).toBeInTheDocument();
+      expect(howTo.querySelectorAll('iframe')).toHaveLength(1);
     });
 
     it('shows the Contact tab in German', async () => {

@@ -107,10 +107,10 @@ describe('Sidebar', () => {
         </MemoryRouter>
       );
 
-      // Production-matching icons: Layers, Discover, Random, Settings, plus Search (issue #24)
+      // Production-matching icons: Layers, Discover, Settings, plus Search (issue #24)
       expect(screen.getByTestId('nav-item-layers')).toBeInTheDocument();
       expect(screen.getByTestId('nav-item-discover')).toBeInTheDocument();
-      expect(screen.getByTestId('nav-item-random')).toBeInTheDocument();
+      expect(screen.queryByTestId('nav-item-random')).not.toBeInTheDocument();
       expect(screen.getByTestId('nav-item-search')).toBeInTheDocument();
       expect(screen.getByTestId('nav-item-settings')).toBeInTheDocument();
     });
@@ -130,13 +130,11 @@ describe('Sidebar', () => {
       expect(idsIn('nav-section-top')).toEqual([
         'nav-item-layers',
         'nav-item-discover',
-        'nav-item-random',
         'nav-item-search',
         'nav-item-settings',
       ]);
       expect(idsIn('nav-section-bottom')).toEqual([
         'nav-item-support',
-        'nav-item-collections',
         'nav-item-play',
         'nav-item-help',
       ]);
@@ -149,9 +147,9 @@ describe('Sidebar', () => {
         </MemoryRouter>
       );
 
-      // Support, Collections, Play, Help. Logout was removed with the login (2026-11).
+      // Support, Play, Help. Logout was removed with the login (2026-11).
       expect(screen.getByTestId('nav-item-support')).toBeInTheDocument();
-      expect(screen.getByTestId('nav-item-collections')).toBeInTheDocument();
+      expect(screen.queryByTestId('nav-item-collections')).not.toBeInTheDocument();
       expect(screen.getByTestId('nav-item-play')).toBeInTheDocument();
       expect(screen.getByTestId('nav-item-help')).toBeInTheDocument();
       expect(screen.queryByTestId('nav-item-logout')).not.toBeInTheDocument();

@@ -14,7 +14,7 @@
       "TUR": "الدولة العثمانية"
     },
     "random": "مقال عشوائي",
-    "search": "بحث",
+    "search": "البحث عن أماكن",
     "configuration": "الإعدادات",
     "settings": "الإعدادات",
     "pro": "النسخة الاحترافية",
@@ -195,7 +195,7 @@
     "expandTimeline": "توسيع الخط الزمني",
     "collapseTimeline": "طي الخط الزمني",
     "resetView": "إعادة تعيين عرض الخط الزمني",
-    "searchEpics": "البحث في الملاحم",
+    "searchEpics": "البحث عن أحداث",
     "autoplay": "بدء التشغيل التلقائي",
     "stopAutoplay": "إيقاف التشغيل التلقائي",
     "autoplayTitle": "التشغيل التلقائي",
@@ -231,8 +231,8 @@
     "playbackSpeed": "سرعة التشغيل",
     "startSlideshowLabel": "بدء العرض التقديمي",
     "epicSearch": {
-      "placeholder": "ابحث في الملاحم...",
-      "label": "البحث في الملاحم",
+      "placeholder": "البحث عن أحداث…",
+      "label": "البحث عن أحداث",
       "results": "نتائج البحث",
       "noResults": "لم يُعثر على ملاحم تطابق «{{query}}»",
       "showingFirst": "عرض أول النتائج: {{number}}",
@@ -319,6 +319,8 @@
     "refreshPage": "تحديث الصفحة"
   },
   "banner": {
+    "clickHint": "انقر على مكان أو غيّر السنة",
+    "tapHint": "المس مكانًا أو غيّر السنة",
     "story": "<badge>جديد</badge> قصص الإمبراطوريات: <try>جرّبها</try>",
     "message": "<optional>مرحبًا بك في Chronas! </optional>وجدت خطأ<optional> أو لديك فكرة</optional>؟",
     "link": "أخبرنا على GitHub",
@@ -333,8 +335,8 @@
       "contact": "اتصل بنا"
     },
     "welcomeTitle": "مرحبًا بك في Chronas",
-    "welcomeIntro": "Chronas تطبيق خرائط تاريخية يضم أكثر من <highlight>50 مليون نقطة بيانات</highlight> يمكن للمستخدمين تنقيحها والمساهمة فيها (على غرار Wikipedia).",
-    "welcomeTutorial": "قبل أن تبدأ، احرص على مشاهدة <tutorial>الفيديو التعليمي</tutorial> القصير في قسم طريقة الاستخدام.",
+    "welcomeIntro": "اختر <highlight>مكانًا</highlight> على الخريطة. غيّر السنة في الأسفل لمقارنة الحدود.",
+    "welcomeTutorial": "يمكنك أيضًا مشاهدة <tutorial>الفيديو التعليمي</tutorial>.",
     "welcomeContact": "إذا كانت لديك أي استفسارات أو ملاحظات أو أسئلة، يُرجى استخدام صفحة <contact>اتصل بنا</contact>.",
     "followTwitter": "تابعنا على Twitter",
     "followFacebook": "تابعنا على Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "تابعنا على Reddit",
     "howToUseTitle": "طريقة الاستخدام في نحو 5 دقائق",
     "howToUseVideo": "Chronas - طريقة الاستخدام",
-    "howToEditTitle": "طريقة تعديل البيانات في نحو 6 دقائق (بتعليق باللغة الإنجليزية)",
-    "howToEditVideo": "Chronas - طريقة تعديل البيانات",
     "githubTitle": "شاركنا رأيك على GitHub",
     "githubText": "أبلغ عن الأخطاء، أو اقترح ميزات، أو ساهم في تطوير Chronas.",
     "githubButton": "فتح GitHub",

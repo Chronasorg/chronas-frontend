@@ -14,7 +14,7 @@
       "TUR": "オスマン帝国"
     },
     "random": "ランダム記事",
-    "search": "検索",
+    "search": "場所を検索",
     "configuration": "設定",
     "settings": "設定",
     "pro": "PROバージョン",
@@ -195,7 +195,7 @@
     "expandTimeline": "タイムラインを展開",
     "collapseTimeline": "タイムラインを折りたたむ",
     "resetView": "タイムライン表示をリセット",
-    "searchEpics": "叙事詩を検索",
+    "searchEpics": "出来事を検索",
     "autoplay": "自動再生を開始",
     "stopAutoplay": "自動再生を停止",
     "autoplayTitle": "自動再生",
@@ -231,8 +231,8 @@
     "playbackSpeed": "再生速度",
     "startSlideshowLabel": "スライドショーを開始",
     "epicSearch": {
-      "placeholder": "叙事詩を検索...",
-      "label": "叙事詩を検索",
+      "placeholder": "出来事を検索…",
+      "label": "出来事を検索",
       "results": "検索結果",
       "noResults": "「{{query}}」に一致する叙事詩は見つかりませんでした",
       "showingFirst": "最初の{{number}}件を表示",
@@ -319,6 +319,8 @@
     "refreshPage": "ページを更新"
   },
   "banner": {
+    "clickHint": "場所をクリックするか、年を変更",
+    "tapHint": "場所をタップするか、年を変更",
     "story": "<badge>新機能</badge> 帝国の物語：<try>試してみる</try>",
     "message": "<optional>Chronasへようこそ！</optional>バグを見つけましたか<optional>？アイデアがありますか</optional>？",
     "link": "GitHubでお知らせください",
@@ -333,8 +335,8 @@
       "contact": "お問い合わせ"
     },
     "welcomeTitle": "Chronasへようこそ",
-    "welcomeIntro": "Chronasは、<highlight>5,000万件を超えるデータポイント</highlight>を備えた歴史地図アプリケーションです。データはユーザーが整理・投稿できます（Wikipediaと同様です）。",
-    "welcomeTutorial": "始める前に、「使い方」セクションの短い<tutorial>チュートリアル動画</tutorial>をぜひご覧ください。",
+    "welcomeIntro": "地図上で<highlight>場所</highlight>を選びます。画面下で年を変えると国境を比較できます。",
+    "welcomeTutorial": "<tutorial>使い方の動画</tutorial>もご覧いただけます。",
     "welcomeContact": "お問い合わせ、ご意見、ご質問は<contact>お問い合わせ</contact>ページをご利用ください。",
     "followTwitter": "Twitterでフォロー",
     "followFacebook": "Facebookでフォロー",
@@ -342,8 +344,6 @@
     "followReddit": "Redditでフォロー",
     "howToUseTitle": "約5分でわかる使い方",
     "howToUseVideo": "Chronas - 使い方",
-    "howToEditTitle": "約6分でわかるデータの編集方法（英語の解説付き）",
-    "howToEditVideo": "Chronas - データの編集方法",
     "githubTitle": "GitHubでフィードバックを共有",
     "githubText": "バグの報告、機能のリクエスト、Chronasの開発への貢献をお待ちしています。",
     "githubButton": "GitHubを開く",

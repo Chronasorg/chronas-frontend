@@ -155,11 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
    * Render a navigation item with optional separator.
    */
   const renderNavItem = (item: NavItemConfig) => {
-    // Phones have no hover, so a greyed-out "coming soon" icon can't explain
-    // itself there; leave it out to keep the rail short.
-    if (isMobile && item.disabled === true) {
-      return null;
-    }
+    if (item.disabled) return null;
 
     const label = t(`nav.${item.id}`, item.label);
     return (
@@ -168,10 +164,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon={item.icon}
           showLabel={item.action === 'stories'}
           label={label}
-          to={item.disabled ? undefined : item.to}
-          onClick={item.action && !item.disabled ? () => handleItemClick(item) : undefined}
+          to={item.to}
+          onClick={item.action ? () => handleItemClick(item) : undefined}
           isActive={isItemActive(item)}
-          disabled={item.disabled === true}
           testId={`nav-item-${item.id}`}
         />
       </React.Fragment>

@@ -14,7 +14,7 @@
       "TUR": "Osmanisches Reich"
     },
     "random": "Zufälliger Artikel",
-    "search": "Suche",
+    "search": "Orte suchen",
     "configuration": "Konfiguration",
     "settings": "Konfiguration",
     "pro": "PRO Version",
@@ -195,7 +195,7 @@
     "expandTimeline": "Timeline Vergrößern",
     "collapseTimeline": "Timeline Verkleinern",
     "resetView": "Reset-Timeline-Ansicht",
-    "searchEpics": "Epen suchen",
+    "searchEpics": "Ereignisse suchen",
     "autoplay": "Slideshow-Menü öffnen",
     "stopAutoplay": "Slideshow stoppen",
     "autoplayTitle": "AUTOPLAY",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Wiedergabegeschwindigkeit",
     "startSlideshowLabel": "Diashow starten",
     "epicSearch": {
-      "placeholder": "Epen suchen...",
-      "label": "Epen suchen",
+      "placeholder": "Ereignisse suchen…",
+      "label": "Ereignisse suchen",
       "results": "Suchergebnisse",
       "noResults": "Keine Epen gefunden für „{{query}}“",
       "showingFirst": "Die ersten {{number}} Ergebnisse",
@@ -319,6 +319,8 @@
     "refreshPage": "Seite neu laden"
   },
   "banner": {
+    "clickHint": "Ort anklicken oder Jahr ändern",
+    "tapHint": "Ort antippen oder Jahr ändern",
     "story": "<badge>Neu</badge> Geschichten der Reiche: <try>ausprobieren</try>",
     "message": "<optional>Willkommen bei Chronas! </optional>Fehler gefunden<optional> oder eine Idee</optional>?",
     "link": "Schreiben Sie uns auf GitHub",
@@ -333,8 +335,8 @@
       "contact": "Kontakt"
     },
     "welcomeTitle": "Willkommen bei Chronas",
-    "welcomeIntro": "Chronas ist eine Geschichtskarten-Anwendung mit über <highlight>50 Millionen Datenpunkten</highlight>, die Nutzer pflegen und ergänzen können (ähnlich wie Wikipedia).",
-    "welcomeTutorial": "Bevor Sie loslegen, sehen Sie sich am besten das kurze <tutorial>Einführungsvideo</tutorial> im Bereich „Anleitung“ an.",
+    "welcomeIntro": "Wählen Sie <highlight>einen Ort</highlight> auf der Karte. Ändern Sie unten das Jahr, um Grenzen zu vergleichen.",
+    "welcomeTutorial": "Wenn Sie möchten, sehen Sie sich das <tutorial>Einführungsvideo</tutorial> an.",
     "welcomeContact": "Für Anfragen, Anmerkungen oder Fragen nutzen Sie bitte die Seite <contact>Kontakt</contact>.",
     "followTwitter": "Folgen Sie uns auf Twitter",
     "followFacebook": "Folgen Sie uns auf Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Folgen Sie uns auf Reddit",
     "howToUseTitle": "Bedienung in etwa 5 Minuten",
     "howToUseVideo": "Chronas – Bedienung",
-    "howToEditTitle": "Daten bearbeiten in etwa 6 Minuten (mit englischem Kommentar)",
-    "howToEditVideo": "Chronas – Daten bearbeiten",
     "githubTitle": "Feedback auf GitHub geben",
     "githubText": "Melden Sie Fehler, schlagen Sie Funktionen vor oder wirken Sie an der Entwicklung von Chronas mit.",
     "githubButton": "GitHub öffnen",

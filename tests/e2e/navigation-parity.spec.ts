@@ -11,8 +11,8 @@
  *
  * Sidebar structure:
  * - Main container: flex column, padding 8px 0
- * - top section: Logo, Layers, Discover, Random, Search, Settings
- * - bottom section: Support, Collections, Play, Help (Logout removed with the login, 2026-11)
+ * - top section: Logo, Layers, Discover, Search, Settings
+ * - bottom section: Support, Play, Help (Logout removed with the login, 2026-11)
  * - Icons: viewBox 0 0 24 24, color rgb(120, 115, 106), fill currentcolor, 22px slot
  * - Logo SVG: viewBox 0 0 14930 16000, 50px
  *
@@ -132,12 +132,13 @@ test.describe('Navigation Sidebar Markup', () => {
       await expect(page.locator(`path[d="${ICON_PATHS.logout}"]`)).toHaveCount(0);
     });
 
-    test('should have Collections icon with the Material SVG path', async ({ page }) => {
+    test('hides both unavailable actions', async ({ page }) => {
       await page.goto(DEV_URL);
       await page.waitForLoadState('networkidle');
       
       const collectionsPath = page.locator(`path[d="${ICON_PATHS.collections}"]`);
-      await expect(collectionsPath).toBeVisible({ timeout: 10000 });
+      await expect(collectionsPath).toHaveCount(0);
+      await expect(page.locator(`path[d="${ICON_PATHS.random}"]`)).toHaveCount(0);
     });
   });
 
@@ -247,7 +248,7 @@ test.describe('Navigation Sidebar Markup', () => {
   });
 
   test.describe('Navigation Order', () => {
-    test('should have icons in order: Layers, Discover, Random, Search, Settings in top', async ({ page }) => {
+    test('should have icons in order: Layers, Discover, Search, Settings in top', async ({ page }) => {
       await page.goto(DEV_URL);
       await page.waitForLoadState('networkidle');
       
@@ -266,13 +267,12 @@ test.describe('Navigation Sidebar Markup', () => {
       expect(iconPaths).toEqual([
         ICON_PATHS.layers,
         ICON_PATHS.discover,
-        ICON_PATHS.random,
         ICON_PATHS.search,
         ICON_PATHS.settings,
       ]);
     });
 
-    test('should have icons in order: Support, Collections, Play, Help in bottom', async ({ page }) => {
+    test('should have icons in order: Support, Play, Help in bottom', async ({ page }) => {
       await page.goto(DEV_URL);
       await page.waitForLoadState('networkidle');
       
@@ -291,7 +291,6 @@ test.describe('Navigation Sidebar Markup', () => {
       // Support is first, Help is last (Logout was removed)
       expect(iconPaths).toEqual([
         ICON_PATHS.support,
-        ICON_PATHS.collections,
         ICON_PATHS.play,
         ICON_PATHS.help,
       ]);

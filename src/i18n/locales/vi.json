@@ -14,7 +14,7 @@
       "TUR": "Đế quốc Ottoman"
     },
     "random": "Bài viết ngẫu nhiên",
-    "search": "Tìm kiếm",
+    "search": "Tìm địa điểm",
     "configuration": "Cấu hình",
     "settings": "Cấu hình",
     "pro": "Phiên bản PRO",
@@ -195,7 +195,7 @@
     "expandTimeline": "Mở rộng dòng thời gian",
     "collapseTimeline": "Thu gọn dòng thời gian",
     "resetView": "Đặt lại chế độ xem dòng thời gian",
-    "searchEpics": "Tìm kiếm sử thi",
+    "searchEpics": "Tìm sự kiện",
     "autoplay": "Bắt đầu phát tự động",
     "stopAutoplay": "Dừng phát tự động",
     "autoplayTitle": "PHÁT TỰ ĐỘNG",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Tốc độ phát",
     "startSlideshowLabel": "Bắt đầu trình chiếu",
     "epicSearch": {
-      "placeholder": "Tìm kiếm sử thi...",
-      "label": "Tìm kiếm sử thi",
+      "placeholder": "Tìm sự kiện…",
+      "label": "Tìm sự kiện",
       "results": "Kết quả tìm kiếm",
       "noResults": "Không tìm thấy sử thi nào khớp với “{{query}}”",
       "showingFirst": "Hiển thị {{number}} kết quả đầu tiên",
@@ -319,6 +319,8 @@
     "refreshPage": "Làm mới trang"
   },
   "banner": {
+    "clickHint": "Nhấp vào một địa điểm hoặc đổi năm",
+    "tapHint": "Chạm vào một địa điểm hoặc đổi năm",
     "story": "<badge>Mới</badge> Câu chuyện các đế chế: <try>dùng thử</try>",
     "message": "<optional>Chào mừng bạn đến với Chronas! </optional>Phát hiện lỗi<optional> hoặc có ý tưởng</optional>?",
     "link": "Hãy cho chúng tôi biết trên GitHub",
@@ -333,8 +335,8 @@
       "contact": "Liên hệ"
     },
     "welcomeTitle": "Chào mừng bạn đến với Chronas",
-    "welcomeIntro": "Chronas là một ứng dụng bản đồ lịch sử với hơn <highlight>50 triệu điểm dữ liệu</highlight> mà người dùng có thể biên tập và đóng góp (tương tự Wikipedia).",
-    "welcomeTutorial": "Trước khi bắt đầu, hãy xem <tutorial>video hướng dẫn</tutorial> ngắn trong phần Hướng dẫn.",
+    "welcomeIntro": "Chọn <highlight>một địa điểm</highlight> trên bản đồ. Đổi năm ở phía dưới để so sánh đường biên giới.",
+    "welcomeTutorial": "Bạn cũng có thể xem <tutorial>video hướng dẫn</tutorial>.",
     "welcomeContact": "Nếu có thắc mắc, góp ý hoặc câu hỏi, vui lòng dùng trang <contact>Liên hệ</contact>.",
     "followTwitter": "Theo dõi chúng tôi trên Twitter",
     "followFacebook": "Theo dõi chúng tôi trên Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Theo dõi chúng tôi trên Reddit",
     "howToUseTitle": "Cách sử dụng trong khoảng 5 phút",
     "howToUseVideo": "Chronas - Cách sử dụng",
-    "howToEditTitle": "Cách chỉnh sửa dữ liệu trong khoảng 6 phút (thuyết minh bằng tiếng Anh)",
-    "howToEditVideo": "Chronas - Cách chỉnh sửa dữ liệu",
     "githubTitle": "Chia sẻ phản hồi trên GitHub",
     "githubText": "Báo lỗi, đề xuất tính năng hoặc đóng góp vào việc phát triển Chronas.",
     "githubButton": "Mở GitHub",

@@ -14,7 +14,7 @@
       "TUR": "Imperium Osmańskie"
     },
     "random": "Losowy artykuł",
-    "search": "Szukaj",
+    "search": "Szukaj miejsc",
     "configuration": "Konfiguracja",
     "settings": "Konfiguracja",
     "pro": "Wersja PRO",
@@ -195,7 +195,7 @@
     "expandTimeline": "Rozwiń oś czasu",
     "collapseTimeline": "Zwiń oś czasu",
     "resetView": "Resetuj widok osi czasu",
-    "searchEpics": "Szukaj epopei",
+    "searchEpics": "Szukaj wydarzeń",
     "autoplay": "Uruchom automatyczne odtwarzanie",
     "stopAutoplay": "Zatrzymaj automatyczne odtwarzanie",
     "autoplayTitle": "AUTOMATYCZNE ODTWARZANIE",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Szybkość odtwarzania",
     "startSlideshowLabel": "Rozpocznij pokaz slajdów",
     "epicSearch": {
-      "placeholder": "Szukaj epopei...",
-      "label": "Szukaj epopei",
+      "placeholder": "Szukaj wydarzeń…",
+      "label": "Szukaj wydarzeń",
       "results": "Wyniki wyszukiwania",
       "noResults": "Nie znaleziono epopei dla „{{query}}”",
       "showingFirst": "Pierwsze wyniki: {{number}}",
@@ -319,6 +319,8 @@
     "refreshPage": "Odśwież stronę"
   },
   "banner": {
+    "clickHint": "Kliknij miejsce lub zmień rok",
+    "tapHint": "Dotknij miejsca lub zmień rok",
     "story": "<badge>Nowość</badge> Historie imperiów: <try>wypróbuj</try>",
     "message": "<optional>Witaj w Chronas! </optional>Znalazłeś błąd<optional> lub masz pomysł</optional>?",
     "link": "Daj nam znać na GitHubie",
@@ -333,8 +335,8 @@
       "contact": "Kontakt"
     },
     "welcomeTitle": "Witaj w Chronas",
-    "welcomeIntro": "Chronas to aplikacja z mapami historycznymi, zawierająca ponad <highlight>50 milionów punktów danych</highlight>, które użytkownicy mogą poprawiać i uzupełniać (podobnie jak w Wikipedii).",
-    "welcomeTutorial": "Zanim zaczniesz, obejrzyj krótki <tutorial>film instruktażowy</tutorial> w sekcji Jak używać.",
+    "welcomeIntro": "Wybierz <highlight>miejsce</highlight> na mapie. Zmień rok na dole ekranu, aby porównać granice.",
+    "welcomeTutorial": "Możesz też obejrzeć <tutorial>film instruktażowy</tutorial>.",
     "welcomeContact": "Jeśli masz pytania lub uwagi, skorzystaj ze strony <contact>Kontakt</contact>.",
     "followTwitter": "Obserwuj nas na Twitterze",
     "followFacebook": "Obserwuj nas na Facebooku",
@@ -342,8 +344,6 @@
     "followReddit": "Obserwuj nas na Reddicie",
     "howToUseTitle": "Jak używać – w około 5 minut",
     "howToUseVideo": "Chronas - Jak używać",
-    "howToEditTitle": "Jak edytować dane – w około 6 minut (z komentarzem po angielsku)",
-    "howToEditVideo": "Chronas - Jak edytować dane",
     "githubTitle": "Podziel się opinią na GitHubie",
     "githubText": "Zgłaszaj błędy, proponuj funkcje albo pomóż w rozwoju Chronas.",
     "githubButton": "Otwórz GitHub",

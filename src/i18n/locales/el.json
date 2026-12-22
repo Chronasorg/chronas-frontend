@@ -14,7 +14,7 @@
       "TUR": "Οθωμανική Αυτοκρατορία"
     },
     "random": "Τυχαίο άρθρο",
-    "search": "Αναζήτηση",
+    "search": "Αναζήτηση τόπων",
     "configuration": "Διαμόρφωση",
     "settings": "Ρυθμίσεις",
     "pro": "Έκδοση PRO",
@@ -195,7 +195,7 @@
     "expandTimeline": "Ανάπτυξη χρονολογίου",
     "collapseTimeline": "Σύμπτυξη χρονολογίου",
     "resetView": "Επαναφορά προβολής χρονολογίου",
-    "searchEpics": "Αναζήτηση επών",
+    "searchEpics": "Αναζήτηση γεγονότων",
     "autoplay": "Έναρξη αυτόματης αναπαραγωγής",
     "stopAutoplay": "Διακοπή αυτόματης αναπαραγωγής",
     "autoplayTitle": "ΑΥΤΟΜΑΤΗ ΑΝΑΠΑΡΑΓΩΓΗ",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Ταχύτητα αναπαραγωγής",
     "startSlideshowLabel": "Έναρξη παρουσίασης",
     "epicSearch": {
-      "placeholder": "Αναζήτηση επών...",
-      "label": "Αναζήτηση επών",
+      "placeholder": "Αναζήτηση γεγονότων…",
+      "label": "Αναζήτηση γεγονότων",
       "results": "Αποτελέσματα αναζήτησης",
       "noResults": "Δεν βρέθηκαν έπη για «{{query}}»",
       "showingFirst": "Εμφανίζονται τα πρώτα {{number}} αποτελέσματα",
@@ -319,6 +319,8 @@
     "refreshPage": "Ανανέωση σελίδας"
   },
   "banner": {
+    "clickHint": "Κάντε κλικ σε ένα μέρος ή αλλάξτε έτος",
+    "tapHint": "Πατήστε σε ένα μέρος ή αλλάξτε έτος",
     "story": "<badge>Νέο</badge> Ιστορίες αυτοκρατοριών: <try>δοκιμάστε το</try>",
     "message": "<optional>Καλώς ήρθατε στο Chronas! </optional>Βρήκατε σφάλμα<optional> ή έχετε μια ιδέα</optional>;",
     "link": "Ενημερώστε μας στο GitHub",
@@ -333,8 +335,8 @@
       "contact": "Επικοινωνία"
     },
     "welcomeTitle": "Καλώς ήρθατε στο Chronas",
-    "welcomeIntro": "Το Chronas είναι μια εφαρμογή ιστορικών χαρτών με πάνω από <highlight>50 εκατομμύρια σημεία δεδομένων</highlight>, τα οποία οι χρήστες μπορούν να επιμελούνται και να εμπλουτίζουν (όπως στη Wikipedia).",
-    "welcomeTutorial": "Πριν ξεκινήσετε, δείτε το σύντομο <tutorial>βίντεο εκμάθησης</tutorial> στην ενότητα Οδηγίες.",
+    "welcomeIntro": "Επιλέξτε <highlight>ένα μέρος</highlight> στον χάρτη. Αλλάξτε το έτος στο κάτω μέρος για να συγκρίνετε τα σύνορα.",
+    "welcomeTutorial": "Μπορείτε επίσης να δείτε το <tutorial>εισαγωγικό βίντεο</tutorial>.",
     "welcomeContact": "Για απορίες, σχόλια ή ερωτήσεις, χρησιμοποιήστε τη σελίδα <contact>Επικοινωνία</contact>.",
     "followTwitter": "Ακολουθήστε μας στο Twitter",
     "followFacebook": "Ακολουθήστε μας στο Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Ακολουθήστε μας στο Reddit",
     "howToUseTitle": "Οδηγίες χρήσης σε περίπου 5 λεπτά",
     "howToUseVideo": "Chronas - Οδηγίες χρήσης",
-    "howToEditTitle": "Επεξεργασία δεδομένων σε περίπου 6 λεπτά (με σχολιασμό στα αγγλικά)",
-    "howToEditVideo": "Chronas - Επεξεργασία δεδομένων",
     "githubTitle": "Πείτε μας τη γνώμη σας στο GitHub",
     "githubText": "Αναφέρετε σφάλματα, προτείνετε λειτουργίες ή συμβάλετε στην ανάπτυξη του Chronas.",
     "githubButton": "Άνοιγμα GitHub",
