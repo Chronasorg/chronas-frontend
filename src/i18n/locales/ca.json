@@ -41,6 +41,7 @@
     "hint": "Escriviu un nom de lloc per trobar províncies, ciutats i llocs històrics. En seleccionar un resultat, el mapa s'hi desplaça.",
     "inView": "A la vista actual",
     "acrossHistory": "Al llarg de la història",
+    "yearScope": "Els noms dels llocs poden canviar segons l’any. Has seleccionat {{year}}.",
     "empty": "No s'ha trobat cap resultat.",
     "province": "Província",
     "marker": "Marcador",

@@ -5,6 +5,7 @@ import type { Feature, MultiPolygon, Polygon } from 'geojson';
 import { useMapStore, getOwnProvinceData, DIMENSION_INDEX } from '../../../stores/mapStore';
 import { useTimelineStore } from '../../../stores/timelineStore';
 import type { Marker } from '../../../api/types';
+import { isValidYear, MIN_YEAR, MAX_YEAR } from '../../../utils/yearUtils';
 import { useIsMobile } from '../../../hooks/useIsMobile';
 import { cancelBundledEvent, trackEvent, trackEventBundled } from '../../../analytics/trackEvent';
 import {
@@ -57,6 +58,7 @@ export const SearchContent: React.FC<SearchContentProps> = ({
   testId = 'search-content',
 }) => {
   const { t } = useTranslation();
+  const yearRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
 
@@ -248,6 +250,21 @@ export const SearchContent: React.FC<SearchContentProps> = ({
     [closeOnPhone]
   );
 
+  // Keep the search and its text in place. Only an explicit submission may
+  // move the timeline, and a year change must not count as another query.
+  const submitYear = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const year = yearRef.current?.valueAsNumber;
+    if (year === undefined || !Number.isInteger(year) || !isValidYear(year)) return;
+    const timeline = useTimelineStore.getState();
+    if (timeline.selectedYear !== year) {
+      timeline.stopAutoplay();
+      timeline.stopStoryPlay();
+      timeline.setYear(year);
+    }
+    inputRef.current?.focus();
+  };
+
   const handleClear = useCallback(() => {
     setQuery('');
     inputRef.current?.focus();
@@ -338,9 +355,37 @@ export const SearchContent: React.FC<SearchContentProps> = ({
           <p role="status" className={styles['hint']}>{t('common.loading')}</p>
         )}
         {hasQuery && !hasAnyMatch && (!citiesLoading || modernLabels) && (
-          <p className={styles['empty']} data-testid="search-empty">
-            {t('search.empty', 'No matches found.')}
-          </p>
+          <div className={styles['empty']} data-testid="search-empty">
+            <p role="status">
+              {t('search.empty')} {t('search.yearScope', {
+                year: selectedYear < 0
+                  ? t('common.yearBce', { year: Math.abs(selectedYear) })
+                  : String(selectedYear),
+              })}
+            </p>
+            <form className={styles['yearForm']} onSubmit={submitYear}>
+              <input
+                key={selectedYear}
+                ref={yearRef}
+                type="number"
+                required
+                min={MIN_YEAR}
+                max={MAX_YEAR}
+                step={1}
+                defaultValue={selectedYear}
+                aria-label={t('timeline.yearDialog.enterYear')}
+                onFocus={(event) => { event.currentTarget.select(); }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Escape') return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  event.currentTarget.value = String(selectedYear);
+                  inputRef.current?.focus();
+                }}
+              />
+              <button type="submit">{t('timeline.yearDialog.submit')}</button>
+            </form>
+          </div>
         )}
 
         {hasQuery && !hasAnyMatch && modernLabels && (
