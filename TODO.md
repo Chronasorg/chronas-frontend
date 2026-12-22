@@ -1,6 +1,6 @@
 # Chronas UX TODO
 
-Review of 22 December 2026 against [frontend c37b7c9](https://github.com/Chronasorg/chronas-frontend/commit/c37b7c9c1659d61cadb77079a9f310269af6098e). This list covers the frontend and API. The issues track implementation and verification.
+Review of 22 December 2026 against [frontend c37b7c9](https://github.com/Chronasorg/chronas-frontend/commit/c37b7c9c1659d61cadb77079a9f310269af6098e). This list covers the frontend and API. The issues track implementation and verification. The remaining work from closed [#83](https://github.com/Chronasorg/chronas-frontend/issues/83) is split across #138 (touch), #139 (first visit) and #140 (discovery and startup).
 
 **Start with one task.** Ask a first-time visitor using the German interface to find Constantinople, select 1100 and explain who ruled the area. Watch where the visitor hesitates, which year the map actually shows and whether the destination is identifiable. Repeat on a phone and with a mouse, then reopen the shared view in a fresh tab.
 
@@ -22,14 +22,14 @@ Rank reflects expected reach, severity and effort. S, M and L are relative effor
 
 - [ ] **5 · High · M · [#113](https://github.com/Chronasorg/chronas-frontend/issues/113)** Compare the political default with clearer rivers and relief, then a classroom variant with fewer markers and larger labels. Use [Central Europe in 400](https://chronas.org/#/?year=400&pos=49,9,5) at projector scale. Ask readers to trace the Rhine and Danube and distinguish rivers from borders. Label modern reference geography explicitly. Treat historical reconstruction as separate research.
 
-### 4. Explain and share a discovery
+### 4. Share and explain a discovery
 
-- [ ] **6 · High · S–M · [#119](https://github.com/Chronasorg/chronas-frontend/issues/119)** Label the story chart “Provinces over time”, explain dates and the final data year, and keep the map and play action visible. Check [Byzantium in 1025](https://chronas.org/s/de/BYZ-1025-v2.html) at 320 × 568 and 390 × 700. Use a consistent year format and keep the count readable.
-- [ ] **8 · High · S–M · [#127](https://github.com/Chronasorg/chronas-frontend/issues/127)** Offer “Share this view” next to the selected place. Verify that year, location, zoom, layer, entity and story survive a round trip both in a fresh tab and in an already open map. Test native cancellation and clipboard refusal. Avoid timed prompts until the button has been evaluated.
+- [ ] **6 · High · S–M · [#127](https://github.com/Chronasorg/chronas-frontend/issues/127)** Offer “Share this view” next to the selected place. Verify that year, location, zoom, layer, entity and story survive a round trip both in a fresh tab and in an already open map. Test native cancellation and clipboard refusal. Avoid timed prompts until the button has been evaluated.
+- [ ] **7 · High · S–M · [#119](https://github.com/Chronasorg/chronas-frontend/issues/119)** Label the story chart “Provinces over time”, explain dates and the final data year, and keep the map and play action visible. Check [Byzantium in 1025](https://chronas.org/s/de/BYZ-1025-v2.html) at 320 × 568 and 390 × 700. Use a consistent year format and keep the count readable.
 
 ### Reliability and remaining work
 
-- [ ] **7 · High · M · [#132](https://github.com/Chronasorg/chronas-frontend/issues/132)** Simulate WebGL loss after startup. Show recovery until the first rendered frame, offer a manual retry if needed and preserve the selected view.
+- [ ] **8 · Parallel · High · M · [#132](https://github.com/Chronasorg/chronas-frontend/issues/132)** Simulate WebGL loss after startup. Show recovery until the first rendered frame, offer a manual retry if needed and preserve the selected view.
 - [ ] **9 · Medium · S · [#133](https://github.com/Chronasorg/chronas-frontend/issues/133)** Compare concurrent metadata loading with the current sequential path. Measure time to a usable map in English, German and Chinese. Check failed and stale translations and request counts.
 - [ ] **10 · Medium · M–L · [#116](https://github.com/Chronasorg/chronas-frontend/issues/116)** Audit frequently opened rulers that fall back to articles. Verify existing battle controls and coverage before adding more layers.
 - [ ] **11 · Medium · M · [#140](https://github.com/Chronasorg/chronas-frontend/issues/140)** Check site previews and indexing, evaluate Indonesian and Persian support with native review, and measure startup before splitting components.
@@ -40,13 +40,13 @@ Rank reflects expected reach, severity and effort. S, M and L are relative effor
 
 ## Evidence and decision criteria
 
-GA4, 14–20 December 2026. Of 4,398 total users, 1,808 changed year, 1,450 selected an area or marker, 246 changed a layer, 91 searched, 65 played a story and 10 copied a link. These groups overlap. Clipboard counts omit native sharing. The figures predate the search and touch releases on 22 December.
+GA4, 14–20 December 2026. Of 4,398 total users, 1,808 changed year, 1,450 selected an area or marker, 246 changed a layer, 91 searched, 65 played a story and 10 distinct users copied a link across Settings (`share_copy`, 2 users) and stories (`story_share_copy`, 8 users). These groups of actions overlap. Clipboard counts omit native sharing. The figures predate the search and touch releases on 22 December.
 
 | Question | Baseline | Check |
 |---|---|---|
 | Do new visitors interact with the map? | 16–21 Dec. At least one selection or year change in 927/1,670 new desktop and 703/1,134 new mobile sessions, 58.1% combined. | Aim for +5 percentage points against a stable post-fix baseline. Compare devices and acquisition channels separately. Keep story starts and shared views under review. |
 | Did the touch fix help? | Mobile iOS Safari, 16–21 Dec. Selection in 139/450 sessions, year change in 167/450. | Compare 23–28 Dec after processing. Separate embedded browsers and Android. Account for Christmas traffic and the search release. Keep onboarding unchanged during this window. |
-| Do searches lead to a usable destination? | 151/311 counted searches returned zero results on 16–20 Dec, before PR #135. | Compare at least 500 counted queries per period. Aim for a 25% relative reduction. Check selections separately because story links count as results. |
+| Do searches lead to a usable destination? | 151/311 counted searches returned zero results on 16–20 Dec, before PR #135. | Establish a fresh baseline on 23–28 Dec after PR #135. Extend the window if necessary to compare at least 500 counted queries in each comparable period. Aim for a 25% relative reduction against the new baseline. Check selections separately because story links count as results. |
 | Do visitors understand the colours? | 246 users changed a layer during 14–20 Dec. | Observe whether readers can name the active dimension and change it. Compare layer changes and selections together. |
 
 Use existing aggregate events and task observations. Panning, zooming and unsuccessful clicks are outside the first metric. New sessions approximate first visits. The targets are hypotheses. No search text, additional telemetry or paid service is needed for this review.
