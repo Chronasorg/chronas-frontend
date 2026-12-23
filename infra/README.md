@@ -7,12 +7,6 @@ ignored on purpose), refuses any account but `937826731833`, and saves the
 state it changes to `infra/backups/` (gitignored) first. Never use CDK for
 these (`chronas-cdk` is retired).
 
-The one exception is `monitoring/`: a standalone CDK app with its own
-dependencies for the map-health canary and its alarms (issue #96). It only
-creates its own resources and references nothing in the production account;
-see [monitoring/README.md](monitoring/README.md) and the runbook
-[docs/runbooks/monitoring.md](../docs/runbooks/monitoring.md).
-
 ## Security headers: `edge/`
 
 CloudFront `E2ZHTJ5XV3DHIV` (chronas.org, `*.chronas.org`) sends these headers

@@ -1,8 +1,6 @@
 /**
- * checkMapHealth(page): the map smoke check of issue #95, shared by the
- * post-deploy check (`tests/e2e/deployment.spec.ts`) and the synthetic canary
- * of issue #96 (`infra/monitoring/canary/`, bundled with esbuild). One copy, so
- * the two can't drift apart.
+ * checkMapHealth(page): the map smoke check of issue #95, used by the
+ * post-deploy check (`tests/e2e/deployment.spec.ts`).
  *
  * It loads `/?year=1000` (by default) and waits until the map is ready.
  *
