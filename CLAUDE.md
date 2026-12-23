@@ -277,7 +277,7 @@ Workflow at `.github/workflows/deploy-prod.yml`:
 - **Steps:** `npm ci` → `npm run lint` → `npm test` → `npm run deploy:prod` (which runs the build) → `npx playwright install --with-deps chromium` → `npm run test:deploy` with `DIST_DIR=dist` (the post-deploy check, issue #95) → on failure, the Playwright report, traces and screenshots are uploaded as the artifact `post-deploy-check-<run>-<attempt>`
 - **A red post-deploy check means the deploy is live but broken** (no automatic rollback): fix forward or revert the commit on `main`
 - **Concurrency:** Group `deploy-prod` with `cancel-in-progress: true` — a newer push cancels a deploy that is still running
-- **Secrets required:** `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (static keys in GitHub repo secrets, written to a `chronas-prod` profile in `eu-west-1`; no OIDC)
+- **AWS credentials:** no stored keys. The job asks GitHub for an OIDC token (`id-token: write`) and `aws-actions/configure-aws-credentials` exchanges it for the role `chronas-github-frontend-deploy` (1 hour), written to the `chronas-prod` profile that `deploy.ts` uses. The role trusts only this repository's `main` branch and may only write the bucket (not `api/*`) and invalidate `E2ZHTJ5XV3DHIV`; a deploy that needs another AWS call needs it added in `infra/github-oidc/github-oidc-config.mjs` and applied first. See [infra/README.md](infra/README.md#github-actions-roles-github-oidc).
 
 ### Env files
 

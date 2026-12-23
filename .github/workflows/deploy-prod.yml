@@ -10,6 +10,9 @@ concurrency:
 
 permissions:
   contents: read
+  # GitHub's OIDC token for the role chronas-github-frontend-deploy
+  # (infra/github-oidc): no AWS key is stored in the repository.
+  id-token: write
 
 jobs:
   deploy:
@@ -29,11 +32,18 @@ jobs:
 
       - run: npm test
 
-      - name: Configure AWS profile
-        run: |
-          aws configure set aws_access_key_id ${{ secrets.AWS_ACCESS_KEY_ID }} --profile chronas-prod
-          aws configure set aws_secret_access_key ${{ secrets.AWS_SECRET_ACCESS_KEY }} --profile chronas-prod
-          aws configure set region eu-west-1 --profile chronas-prod
+      # Credentials of the role for this run only (1 hour), written to the
+      # profile chronas-prod that scripts/deploy.ts uses. The role trusts only
+      # this repository's main branch and may only upload the site and
+      # invalidate its distribution (infra/github-oidc/github-oidc-config.mjs).
+      - name: AWS credentials (role chronas-github-frontend-deploy)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::937826731833:role/chronas-github-frontend-deploy
+          role-session-name: chronas-frontend-deploy-${{ github.run_id }}
+          aws-region: eu-west-1
+          aws-profile: chronas-prod
+          allowed-account-ids: '937826731833'
 
       - name: Build and deploy
         run: npm run deploy:prod

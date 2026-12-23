@@ -1,4 +1,4 @@
-# infra: chronas.org edge and DNS
+# infra: chronas.org edge, DNS and CI roles
 
 Scripts for the parts of chronas.org that live outside the S3 bucket. Each is a
 dry run unless called with `--apply --confirm "<phrase>"`, uses the
@@ -261,6 +261,61 @@ To delete the function after a `restore` has taken it off the distribution
 aws cloudfront describe-function --profile chronas-prod --name chronas-frontend-viewer-request --query ETag
 aws cloudfront delete-function --profile chronas-prod --name chronas-frontend-viewer-request --if-match <ETag>
 ```
+
+## GitHub Actions roles: `github-oidc/`
+
+The deploy workflows of `chronas-frontend` and `chronas-api` get their AWS
+credentials from GitHub's OIDC token, not from access keys stored as
+repository secrets. GitHub signs a token for each job; IAM gives it a role
+only for the repository and branch or environment the role names (the `sub`
+claim, and for a job with an environment also the `ref` claim, both
+compared with `StringEquals`), for one or two hours. Each workflow has its
+own role, with only the calls that workflow makes:
+
+| Role                             | Workflow                           | Trusts                                                                              | May                                                                                                                                                                 |
+| -------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chronas-github-frontend-deploy` | chronas-frontend `deploy-prod.yml` | `repo:Chronasorg/chronas-frontend:ref:refs/heads/main`                              | write `chronas-frontend-new` (not `api/*`), find and invalidate `E2ZHTJ5XV3DHIV` (1 h)                                                                              |
+| `chronas-github-api-deploy`      | chronas-api `deploy-prod.yml`      | `repo:Chronasorg/chronas-api:environment:production`, and `ref` `refs/heads/master` | upload the zip, create a revision of `chronas-api`, move its `prod` endpoint, pass its execution role, invalidate `E1KTIK2H0W8J2Q`, the rollback's checks (2 h)     |
+| `chronas-github-api-edge`        | chronas-api `api-edge-prod.yml`    | `repo:Chronasorg/chronas-api:ref:refs/heads/master`                                 | read the API edge, policies, DNS, Web Function and log deliveries; update and invalidate `E1KTIK2H0W8J2Q` only; its snapshots in `chronas-lambda-deployments` (2 h) |
+
+The API's `production` environment has no deployment branch rule, so its
+`sub` alone would let a workflow on any branch that names the environment in;
+the `ref` condition keeps the role to `master`. The edge role creates and
+deletes nothing: `policies`, `edge-logs enable|disable` and
+`test-dist-create|delete` with a confirm phrase run locally (the workflow
+refuses them).
+
+The template is rendered from `github-oidc/github-oidc-config.mjs` and
+deployed as CloudFormation stack `ChronasGitHubOidc` in eu-west-1 (the IAM
+OIDC provider `token.actions.githubusercontent.com` with the audience
+`sts.amazonaws.com`, and the roles). CloudFormation here, not a script of
+API calls, so the roles and the provider come and go as one stack.
+
+```bash
+node infra/github-oidc/github-oidc.mjs           # dry run: the roles, and the diff to the live stack
+node infra/github-oidc/github-oidc.mjs --apply --confirm "apply github oidc roles"
+node infra/github-oidc/github-oidc.mjs verify    # read-only: live roles and provider as in code
+```
+
+The dry run only reads. It saves the live stack template, the provider and
+the roles to `infra/backups/` first, and stops when a provider or a role of
+these names exists outside the stack (creating the stack would fail on
+it). `--apply` deploys the template with `aws cloudformation deploy` (a
+change set, executed and waited for) and runs `verify`, which compares each
+live role's trust policy, inline policy, attached policies and session
+length with the code: a change made by hand in the console shows up there.
+
+**A workflow that needs a new AWS call** fails with `AccessDenied` until
+the call is in its role's `statements` and `--apply` has run. Add the
+action with the narrowest resource, and apply before merging the workflow
+change.
+
+**Order of the switch** (2026-12): apply the stack, merge the workflow
+change, check that a deploy passes, then delete the repository secrets
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` and deactivate the access
+key they held. To go back: put the secrets and the `aws configure set` step
+back, then `aws cloudformation delete-stack --profile chronas-prod --region
+eu-west-1 --stack-name ChronasGitHubOidc`.
 
 ## Mail and CAA records: `dns/`
 
