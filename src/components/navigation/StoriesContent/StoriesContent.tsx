@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { useIsMobile } from '../../../hooks/useIsMobile';
-import { catalogueCards, type StoryCard } from '../../../utils/storyPreview';
+import { cards, type StoryCard } from '../../../utils/storyPreview';
 import { storyLink } from './storyLink';
 import styles from './StoriesContent.module.css';
 
-const rulers = [...new Set(catalogueCards.map((card) => card.ruler))];
+const rulers = [...new Set(cards.map((card) => card.ruler))];
 
 export function StoriesContent({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
@@ -39,7 +39,7 @@ export function StoriesContent({ onClose }: { onClose: () => void }) {
           <section key={ruler}>
             <h3>{name}</h3>
             <div className={styles['years']}>
-              {catalogueCards
+              {cards
                 .filter((c) => c.ruler === ruler)
                 .sort((a, b) => a.year - b.year)
                 .map((card) => entry(card, name))}
