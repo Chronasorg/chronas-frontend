@@ -4,9 +4,6 @@ import { expect, test } from '@playwright/test';
 // hit testing real, without contacting the API, basemap or article providers.
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => { console.error(error.message); });
-  page.on('console', (message) => {
-    if (message.type() === 'error') console.error(message.text().slice(0, 280));
-  });
   await page.route('**/styles/liberty.json', (route) =>
     route.fulfill({ path: 'public/styles/empty.json', contentType: 'application/json' })
   );
@@ -110,14 +107,31 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 1280, height: 720 
 }
 
 test.describe('Arabic phone layout', () => {
-  test.use({ viewport: { width: 390, height: 700 }, locale: 'ar', isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 390, height: 700 }, locale: 'ar-EG', isMobile: true, hasTouch: true });
 
   test('shows the shared dimension and keeps both controls visible', async ({ page }) => {
     // Chronas intentionally skips Arabic during browser-language detection.
-    await page.goto('/#/?year=1000&color=culture&locale=ar');
-    await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
-      timeout: 30_000,
+    // Centre a real shared view on our single fixture polygon.
+    const diagnostic: string[] = [];
+    page.on('requestfailed', (request) => { diagnostic.push('failed ' + request.url().slice(0, 120)); });
+    page.on('response', (response) => {
+      const url = new URL(response.url());
+      if (/^\/(v1|styles|fonts)\//.test(url.pathname)) diagnostic.push(url.pathname);
     });
+    page.on('console', (message) => {
+      if (message.type() === 'warning' || message.text().includes('[MapView]')) {
+        diagnostic.push(message.text().slice(0, 180));
+      }
+    });
+    await page.goto('/#/?year=1000&pos=37,37,4&color=culture&locale=ar');
+    try {
+      await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
+        timeout: 30_000,
+      });
+    } catch (error) {
+      console.error(page.url(), diagnostic.slice(-25));
+      throw error;
+    }
     const key = page.getByTestId('map-color-key');
     await expect(key).toBeVisible({ timeout: 30_000 });
     await expect(key).toContainText('الثقافة');
@@ -127,4 +141,12 @@ test.describe('Arabic phone layout', () => {
     await expect(page.getByTestId('label-radio-culture')).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId('area-radio-population')).toBeInViewport({ ratio: 1 });
   });
+});
+
+test('the colour key follows a shared layer without coordinates', async ({ page }) => {
+  await page.goto('/#/?year=1000&color=culture');
+  await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
+    timeout: 30_000,
+  });
+  await expect(page.getByTestId('map-color-key')).toHaveAccessibleName('Color Culture');
 });
