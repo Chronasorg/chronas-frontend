@@ -41,6 +41,7 @@
     "hint": "Geben Sie einen Ortsnamen ein, um Provinzen, Städte und historische Wahrzeichen zu finden. Bei Auswahl bewegt sich die Karte dorthin.",
     "inView": "Im Blickfeld",
     "acrossHistory": "Im Verlauf der Geschichte",
+    "yearScope": "Ortsnamen können sich je nach Jahr unterscheiden. Ausgewählt ist das Jahr {{year}}.",
     "empty": "Keine Treffer gefunden.",
     "province": "Provinz",
     "marker": "Markierung",

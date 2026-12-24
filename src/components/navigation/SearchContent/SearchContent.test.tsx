@@ -260,6 +260,46 @@ describe('SearchContent', () => {
     expect(screen.getByTestId('search-empty')).toBeInTheDocument();
   });
 
+  it('keeps the query and finds the period name after an explicit year change', () => {
+    useMapStore.setState({
+      citiesStatus: 'loaded',
+      cities: [{
+        _id: 'p', type: 'c', name: 'New Town', year: 1300,
+        coo: [1, 2], names: [[null, 1500, 'Old Town']],
+      }],
+    });
+    render(<SearchContent />);
+    const query = screen.getByTestId('search-input');
+    fireEvent.change(query, { target: { value: 'New Town' } });
+    expect(screen.getByTestId('search-empty')).toHaveTextContent('1453');
+    const year = screen.getByRole('spinbutton');
+    fireEvent.change(year, { target: { value: '1500' } });
+    expect(useTimelineStore.getState().selectedYear).toBe(1453);
+    fireEvent.click(screen.getByRole('button', { name: 'Go to year' }));
+    expect(useTimelineStore.getState().selectedYear).toBe(1500);
+    expect(query).toHaveValue('New Town');
+    expect(query).toHaveFocus();
+    expect(screen.getByTestId('search-marker-p')).toHaveTextContent('New Town');
+    expect(screen.queryByTestId('search-empty')).toBeNull();
+  });
+
+  it('rejects invalid years and lets Escape cancel without changing the map', () => {
+    useTimelineStore.setState({ selectedYear: -44 });
+    render(<SearchContent />);
+    const query = screen.getByTestId('search-input');
+    fireEvent.change(query, { target: { value: 'zzzzzz' } });
+    expect(screen.getByTestId('search-empty')).toHaveTextContent('44 BCE');
+    const year = screen.getByRole('spinbutton');
+    for (const value of ['', '22.5', '99999']) {
+      fireEvent.change(year, { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: 'Go to year' }));
+      expect(useTimelineStore.getState().selectedYear).toBe(-44);
+    }
+    fireEvent.keyDown(year, { key: 'Escape' });
+    expect(year).toHaveValue(-44);
+    expect(query).toHaveFocus();
+  });
+
   it('clears input when clear button is clicked', () => {
     render(<SearchContent />);
     fireEvent.change(screen.getByTestId('search-input'), { target: { value: 'rome' } });

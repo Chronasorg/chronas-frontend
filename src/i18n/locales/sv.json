@@ -41,6 +41,7 @@
     "hint": "Skriv ett ortnamn för att hitta provinser, städer och historiska platser. När du väljer ett resultat flyttas kartan dit.",
     "inView": "I vyn",
     "acrossHistory": "Genom historien",
+    "yearScope": "Ortnamn kan ändras över tid. Det valda året är {{year}}.",
     "empty": "Inga träffar hittades.",
     "province": "Provins",
     "marker": "Markör",

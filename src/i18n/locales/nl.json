@@ -41,6 +41,7 @@
     "hint": "Typ een plaatsnaam om provincies, steden en historische bezienswaardigheden te vinden. Als je een resultaat kiest, gaat de kaart ernaartoe.",
     "inView": "In beeld",
     "acrossHistory": "Door de geschiedenis heen",
+    "yearScope": "Plaatsnamen kunnen door de tijd heen veranderen. Het gekozen jaar is {{year}}.",
     "empty": "Geen resultaten gevonden.",
     "province": "Provincie",
     "marker": "Markering",

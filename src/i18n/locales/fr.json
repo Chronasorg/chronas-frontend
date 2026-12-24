@@ -41,6 +41,7 @@
     "hint": "Saisissez un nom de lieu pour trouver des provinces, des villes et des sites historiques. Sélectionner un résultat y déplace la carte.",
     "inView": "Dans la vue actuelle",
     "acrossHistory": "À travers l'histoire",
+    "yearScope": "Les noms de lieux peuvent changer au fil du temps. L’année sélectionnée est {{year}}.",
     "empty": "Aucun résultat trouvé.",
     "province": "Province",
     "marker": "Marqueur",

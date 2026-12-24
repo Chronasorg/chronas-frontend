@@ -41,6 +41,7 @@
     "hint": "Escreva o nome de um local para encontrar províncias, cidades e locais históricos. Ao selecionar um resultado, o mapa desloca-se para lá.",
     "inView": "Na vista atual",
     "acrossHistory": "Ao longo da história",
+    "yearScope": "Os nomes dos lugares podem mudar com o tempo. O ano selecionado é {{year}}.",
     "empty": "Nenhum resultado encontrado.",
     "province": "Província",
     "marker": "Marcador",
