@@ -126,6 +126,8 @@ function App() {
      * Requirement 9.6: THE application SHALL update drawer state on browser navigation.
      */
     const handleURLStateChange = () => {
+      // A shared destination opened in this tab also ends the initial visit.
+      if (useUIStore.getState().firstVisitHint) useUIStore.setState({ firstVisitHint: false });
       const newYearFromURL = getYearFromURL();
       if (newYearFromURL !== null) {
         setYear(newYearFromURL);

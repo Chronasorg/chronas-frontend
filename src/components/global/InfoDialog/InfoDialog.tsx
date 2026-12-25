@@ -249,16 +249,6 @@ function HowToTab() {
           allowFullScreen
         />
       </div>
-
-      <h3 className={styles['sectionTitle']}>{t('info.howToEditTitle')}</h3>
-      <div className={styles['videoWrapper']}>
-        <iframe
-          src="https://www.youtube.com/embed/r4x4aYfQNp4"
-          title={t('info.howToEditVideo')}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
-      </div>
     </div>
   );
 }

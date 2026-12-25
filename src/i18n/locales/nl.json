@@ -14,7 +14,7 @@
       "TUR": "Ottomaanse Rijk"
     },
     "random": "Willekeurig artikel",
-    "search": "Zoeken",
+    "search": "Plaatsen zoeken",
     "configuration": "Configuratie",
     "settings": "Configuratie",
     "pro": "PRO-versie",
@@ -195,7 +195,7 @@
     "expandTimeline": "Tijdlijn uitvouwen",
     "collapseTimeline": "Tijdlijn invouwen",
     "resetView": "Tijdlijnweergave resetten",
-    "searchEpics": "Heldendichten zoeken",
+    "searchEpics": "Gebeurtenissen zoeken",
     "autoplay": "Automatisch afspelen starten",
     "stopAutoplay": "Automatisch afspelen stoppen",
     "autoplayTitle": "AUTOMATISCH AFSPELEN",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Afspeelsnelheid",
     "startSlideshowLabel": "Diavoorstelling starten",
     "epicSearch": {
-      "placeholder": "Heldendichten zoeken...",
-      "label": "Heldendichten zoeken",
+      "placeholder": "Gebeurtenissen zoeken…",
+      "label": "Gebeurtenissen zoeken",
       "results": "Zoekresultaten",
       "noResults": "Geen heldendichten gevonden voor ‘{{query}}’",
       "showingFirst": "De eerste {{number}} resultaten",
@@ -319,6 +319,8 @@
     "refreshPage": "Pagina vernieuwen"
   },
   "banner": {
+    "clickHint": "Klik op een plek of wijzig het jaar",
+    "tapHint": "Tik op een plek of wijzig het jaar",
     "story": "<badge>Nieuw</badge> Verhalen van rijken: <try>probeer het</try>",
     "message": "<optional>Welkom bij Chronas! </optional>Een bug gevonden<optional> of een idee</optional>?",
     "link": "Laat het ons weten op GitHub",
@@ -333,8 +335,8 @@
       "contact": "Contact"
     },
     "welcomeTitle": "Welkom bij Chronas",
-    "welcomeIntro": "Chronas is een historische kaartapplicatie met meer dan <highlight>50 miljoen gegevenspunten</highlight> die gebruikers kunnen beheren en aanvullen (vergelijkbaar met Wikipedia).",
-    "welcomeTutorial": "Bekijk voordat je begint de korte <tutorial>instructievideo</tutorial> in het onderdeel Uitleg.",
+    "welcomeIntro": "Kies <highlight>een plek</highlight> op de kaart. Verander onderaan het jaar om grenzen te vergelijken.",
+    "welcomeTutorial": "Je kunt ook de <tutorial>uitlegvideo</tutorial> bekijken.",
     "welcomeContact": "Heb je vragen of opmerkingen? Gebruik dan de pagina <contact>Contact</contact>.",
     "followTwitter": "Volg ons op Twitter",
     "followFacebook": "Volg ons op Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Volg ons op Reddit",
     "howToUseTitle": "Zo werkt het, in ongeveer 5 minuten",
     "howToUseVideo": "Chronas - Zo werkt het",
-    "howToEditTitle": "Gegevens bewerken, in ongeveer 6 minuten (met Engels commentaar)",
-    "howToEditVideo": "Chronas - Gegevens bewerken",
     "githubTitle": "Geef feedback op GitHub",
     "githubText": "Meld bugs, stel functies voor of draag bij aan de ontwikkeling van Chronas.",
     "githubButton": "GitHub openen",

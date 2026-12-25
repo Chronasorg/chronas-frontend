@@ -14,7 +14,7 @@
       "TUR": "Османская империя"
     },
     "random": "Случайная статья",
-    "search": "Поиск",
+    "search": "Поиск мест",
     "configuration": "Настройка",
     "settings": "Настройки",
     "pro": "PRO версия",
@@ -195,7 +195,7 @@
     "expandTimeline": "Развернуть хронологию",
     "collapseTimeline": "Свернуть хронологию",
     "resetView": "Сбросить вид хронологии",
-    "searchEpics": "Поиск эпопей",
+    "searchEpics": "Поиск событий",
     "autoplay": "Запустить автовоспроизведение",
     "stopAutoplay": "Остановить автовоспроизведение",
     "autoplayTitle": "АВТОВОСПРОИЗВЕДЕНИЕ",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Скорость воспроизведения",
     "startSlideshowLabel": "Запустить слайдшоу",
     "epicSearch": {
-      "placeholder": "Поиск эпопей...",
-      "label": "Поиск эпопей",
+      "placeholder": "Поиск событий…",
+      "label": "Поиск событий",
       "results": "Результаты поиска",
       "noResults": "Эпопеи по запросу «{{query}}» не найдены",
       "showingFirst": "Показаны первые результаты: {{number}}",
@@ -319,6 +319,8 @@
     "refreshPage": "Обновить страницу"
   },
   "banner": {
+    "clickHint": "Щёлкните по месту или измените год",
+    "tapHint": "Коснитесь места или измените год",
     "story": "<badge>Новое</badge> Истории империй: <try>попробуйте</try>",
     "message": "<optional>Добро пожаловать в Chronas! </optional>Нашли ошибку<optional> или есть идея</optional>?",
     "link": "Напишите нам на GitHub",
@@ -333,8 +335,8 @@
       "contact": "Контакты"
     },
     "welcomeTitle": "Добро пожаловать в Chronas",
-    "welcomeIntro": "Chronas — это приложение с историческими картами, в котором более <highlight>50 миллионов точек данных</highlight>; пользователи могут их проверять и дополнять (как в Wikipedia).",
-    "welcomeTutorial": "Прежде чем начать, посмотрите короткое <tutorial>обучающее видео</tutorial> в разделе «Инструкция».",
+    "welcomeIntro": "Выберите <highlight>место</highlight> на карте. Измените год внизу экрана, чтобы сравнить границы.",
+    "welcomeTutorial": "Можно также посмотреть <tutorial>обучающее видео</tutorial>.",
     "welcomeContact": "Если у вас есть вопросы или замечания, воспользуйтесь страницей <contact>Контакты</contact>.",
     "followTwitter": "Подписывайтесь на нас в Twitter",
     "followFacebook": "Подписывайтесь на нас в Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Подписывайтесь на нас в Reddit",
     "howToUseTitle": "Как пользоваться: примерно за 5 минут",
     "howToUseVideo": "Chronas - Как пользоваться",
-    "howToEditTitle": "Как редактировать данные: примерно за 6 минут (комментарий на английском)",
-    "howToEditVideo": "Chronas - Как редактировать данные",
     "githubTitle": "Оставьте отзыв на GitHub",
     "githubText": "Сообщайте об ошибках, предлагайте функции или участвуйте в разработке Chronas.",
     "githubButton": "Открыть GitHub",

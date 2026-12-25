@@ -14,7 +14,7 @@
       "TUR": "Ottoman Empire"
     },
     "random": "Random Article",
-    "search": "Search",
+    "search": "Search places",
     "configuration": "Configuration",
     "settings": "Configuration",
     "pro": "PRO Version",
@@ -195,7 +195,7 @@
     "expandTimeline": "Expand Timeline",
     "collapseTimeline": "Collapse Timeline",
     "resetView": "Reset Timeline View",
-    "searchEpics": "Search Epics",
+    "searchEpics": "Search events",
     "autoplay": "Start Autoplay",
     "stopAutoplay": "Stop Autoplay",
     "autoplayTitle": "AUTOPLAY",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Playback speed",
     "startSlideshowLabel": "Start slideshow",
     "epicSearch": {
-      "placeholder": "Search epics...",
-      "label": "Search epics",
+      "placeholder": "Search events…",
+      "label": "Search events",
       "results": "Search results",
       "noResults": "No epics found matching \"{{query}}\"",
       "showingFirst": "Showing first {{number}} results",
@@ -319,6 +319,8 @@
     "refreshPage": "Refresh Page"
   },
   "banner": {
+    "clickHint": "Click a place or change the year",
+    "tapHint": "Tap a place or change the year",
     "story": "<badge>New</badge> Empire stories: <try>try it</try>",
     "message": "<optional>Welcome to Chronas! </optional>Found a bug<optional> or have an idea</optional>?",
     "link": "Let us know on GitHub",
@@ -333,8 +335,8 @@
       "contact": "Contact"
     },
     "welcomeTitle": "Welcome to Chronas",
-    "welcomeIntro": "Chronas is a history map application with over <highlight>50 million data points</highlight> which users can curate and contribute to (similar to Wikipedia).",
-    "welcomeTutorial": "Before you dive in, make sure to watch the short <tutorial>Tutorial Video</tutorial> in the How To section.",
+    "welcomeIntro": "Select <highlight>a place</highlight> on the map. Change the year below to compare borders.",
+    "welcomeTutorial": "You can also watch the <tutorial>tutorial video</tutorial>.",
     "welcomeContact": "If you have any inquiries, comments or questions, please use the <contact>Contact</contact> page.",
     "followTwitter": "Follow us on Twitter",
     "followFacebook": "Follow us on Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Follow us on Reddit",
     "howToUseTitle": "How to use in about 5 minutes",
     "howToUseVideo": "Chronas - How to use",
-    "howToEditTitle": "How to edit data in about 6 minutes (with English commentary)",
-    "howToEditVideo": "Chronas - How to edit data",
     "githubTitle": "Share Feedback on GitHub",
     "githubText": "Report bugs, request features, or contribute to Chronas development.",
     "githubButton": "Open GitHub",

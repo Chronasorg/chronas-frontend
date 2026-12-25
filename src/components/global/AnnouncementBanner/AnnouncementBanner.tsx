@@ -25,7 +25,7 @@ export const AnnouncementBanner: React.FC = () => {
   const { t, i18n } = useTranslation();
   const bannerVisible = useUIStore((s) => s.bannerVisible);
   const toggleBanner = useUIStore((s) => s.toggleBanner);
-  const flyTo = useMapStore((s) => s.flyTo);
+  const firstVisit = useUIStore((s) => s.firstVisitHint);
 
   const bannerRef = useRef<HTMLDivElement>(null);
 
@@ -55,7 +55,31 @@ export const AnnouncementBanner: React.FC = () => {
   if (!bannerVisible) return null;
 
   return (
-    <div ref={bannerRef} className={styles['banner']} role="banner">
+    <div ref={bannerRef} className={styles['banner']} data-first-visit={firstVisit} role="banner">
+      {firstVisit ? (
+        <span dir={i18n.dir(i18n.resolvedLanguage)} data-testid="first-visit-hint">
+          <span className={styles['mouse']}>{t('banner.clickHint')}</span>
+          <span className={styles['touch']}>{t('banner.tapHint')}</span>
+        </span>
+      ) : (
+        <Announcement />
+      )}
+      <button
+        className={styles['closeButton']}
+        onClick={toggleBanner}
+        aria-label={t('banner.dismiss')}
+      >
+        &times;
+      </button>
+    </div>
+  );
+};
+
+function Announcement() {
+  const { t, i18n } = useTranslation();
+  const flyTo = useMapStore((s) => s.flyTo);
+  return (
+    <>
       {/* The app's layout is left-to-right only; the link takes the direction of
           its text, so an Arabic one reads in order (and its arrow points left) */}
       <a
@@ -96,13 +120,6 @@ export const AnnouncementBanner: React.FC = () => {
       >
         {t('banner.link')}
       </a>
-      <button
-        className={styles['closeButton']}
-        onClick={toggleBanner}
-        aria-label={t('banner.dismiss')}
-      >
-        &times;
-      </button>
-    </div>
+    </>
   );
-};
+}

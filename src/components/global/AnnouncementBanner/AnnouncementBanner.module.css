@@ -139,3 +139,46 @@
     font-size: 22px;
   }
 }
+
+/* Reserve the space on mount. Revealing the hint must not move the map. */
+.banner[data-first-visit='true'] {
+  visibility: hidden;
+  text-transform: none;
+  letter-spacing: normal;
+  pointer-events: none;
+}
+
+body:has([data-map-state='ready']) .banner[data-first-visit='true'] {
+  visibility: visible;
+}
+
+.banner[data-first-visit='true'] .closeButton {
+  pointer-events: auto;
+}
+
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .mouse {
+    display: none;
+  }
+
+  .touch {
+    display: inline;
+  }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .banner[data-first-visit='true'] {
+    min-height: 44px;
+    padding-right: 48px;
+  }
+
+  .banner[data-first-visit='true'] .closeButton {
+    width: 44px;
+    height: 44px;
+    right: 0;
+  }
+}

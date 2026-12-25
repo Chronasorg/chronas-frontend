@@ -12,7 +12,7 @@ import { AnnouncementBanner, STORY_DEMO_HREF } from './AnnouncementBanner';
  */
 describe('AnnouncementBanner', () => {
   beforeEach(() => {
-    useUIStore.setState({ bannerVisible: true });
+    useUIStore.setState({ bannerVisible: true, firstVisitHint: false });
   });
 
   afterEach(async () => {
@@ -113,6 +113,21 @@ describe('AnnouncementBanner', () => {
     );
     expect(screen.getByRole('banner')).not.toHaveAttribute('dir');
     expect(screen.getByTestId('banner-message')).not.toHaveAttribute('dir');
+  });
+
+  it('offers one hint in place of the announcement, without moving focus', async () => {
+    useUIStore.setState({ firstVisitHint: true });
+    const previous = document.activeElement;
+    render(<AnnouncementBanner />);
+    expect(screen.getByText('Click a place or change the year')).toBeInTheDocument();
+    expect(screen.getByText('Tap a place or change the year')).toBeInTheDocument();
+    expect(screen.queryByTestId('banner-message')).toBeNull();
+    expect(document.activeElement).toBe(previous);
+    await act(() => i18n.changeLanguage('ar'));
+    expect(screen.getByTestId('first-visit-hint')).toHaveAttribute('dir', 'rtl');
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(useUIStore.getState().firstVisitHint).toBe(false);
   });
 
   it('shows nothing once the banner was dismissed', () => {

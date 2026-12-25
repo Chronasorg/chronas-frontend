@@ -14,7 +14,7 @@
       "TUR": "Osmanlı İmparatorluğu"
     },
     "random": "Rastgele makale",
-    "search": "Ara",
+    "search": "Yer ara",
     "configuration": "Yapılandırma",
     "settings": "Yapılandırma",
     "pro": "PRO Sürüm",
@@ -195,7 +195,7 @@
     "expandTimeline": "Zaman çizelgesini genişlet",
     "collapseTimeline": "Zaman çizelgesini daralt",
     "resetView": "Zaman çizelgesi görünümünü sıfırla",
-    "searchEpics": "Destanları ara",
+    "searchEpics": "Olay ara",
     "autoplay": "Otomatik oynatmayı başlat",
     "stopAutoplay": "Otomatik oynatmayı durdur",
     "autoplayTitle": "OTOMATİK OYNATMA",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Oynatma hızı",
     "startSlideshowLabel": "Slayt gösterisini başlat",
     "epicSearch": {
-      "placeholder": "Destanları ara...",
-      "label": "Destanları ara",
+      "placeholder": "Olay ara…",
+      "label": "Olay ara",
       "results": "Arama sonuçları",
       "noResults": "“{{query}}” ile eşleşen destan bulunamadı",
       "showingFirst": "İlk {{number}} sonuç gösteriliyor",
@@ -319,6 +319,8 @@
     "refreshPage": "Sayfayı Yenile"
   },
   "banner": {
+    "clickHint": "Bir yere tıklayın veya yılı değiştirin",
+    "tapHint": "Bir yere dokunun veya yılı değiştirin",
     "story": "<badge>Yeni</badge> İmparatorlukların hikâyeleri: <try>deneyin</try>",
     "message": "<optional>Chronas'a hoş geldiniz! </optional>Bir hata mı buldunuz<optional> ya da bir fikriniz mi var</optional>?",
     "link": "GitHub'da bize bildirin",
@@ -333,8 +335,8 @@
       "contact": "İletişim"
     },
     "welcomeTitle": "Chronas'a Hoş Geldiniz",
-    "welcomeIntro": "Chronas, kullanıcıların düzenleyip katkıda bulunabildiği (Wikipedia'ya benzer şekilde), <highlight>50 milyondan fazla veri noktası</highlight> içeren bir tarih haritası uygulamasıdır.",
-    "welcomeTutorial": "Başlamadan önce Nasıl Kullanılır bölümündeki kısa <tutorial>tanıtım videosunu</tutorial> izleyin.",
+    "welcomeIntro": "Haritada <highlight>bir yer</highlight> seçin. Sınırları karşılaştırmak için aşağıdan yılı değiştirin.",
+    "welcomeTutorial": "Dilerseniz <tutorial>tanıtım videosunu</tutorial> da izleyebilirsiniz.",
     "welcomeContact": "Sorularınız, yorumlarınız veya talepleriniz için <contact>İletişim</contact> sayfasını kullanın.",
     "followTwitter": "Bizi Twitter'da takip edin",
     "followFacebook": "Bizi Facebook'ta takip edin",
@@ -342,8 +344,6 @@
     "followReddit": "Bizi Reddit'te takip edin",
     "howToUseTitle": "Yaklaşık 5 dakikada kullanım",
     "howToUseVideo": "Chronas - Nasıl kullanılır",
-    "howToEditTitle": "Yaklaşık 6 dakikada veri düzenleme (İngilizce anlatımlı)",
-    "howToEditVideo": "Chronas - Veriler nasıl düzenlenir",
     "githubTitle": "GitHub'da Geri Bildirim Paylaşın",
     "githubText": "Hata bildirin, özellik isteyin veya Chronas'ın geliştirilmesine katkıda bulunun.",
     "githubButton": "GitHub'ı Aç",

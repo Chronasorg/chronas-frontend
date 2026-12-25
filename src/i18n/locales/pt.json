@@ -14,7 +14,7 @@
       "TUR": "Império Otomano"
     },
     "random": "Artigo aleatório",
-    "search": "Pesquisar",
+    "search": "Buscar lugares",
     "configuration": "Configuração",
     "settings": "Configuração",
     "pro": "Versão PRO",
@@ -195,7 +195,7 @@
     "expandTimeline": "Expandir cronologia",
     "collapseTimeline": "Recolher cronologia",
     "resetView": "Repor vista da cronologia",
-    "searchEpics": "Pesquisar epopeias",
+    "searchEpics": "Buscar eventos",
     "autoplay": "Iniciar reprodução automática",
     "stopAutoplay": "Parar reprodução automática",
     "autoplayTitle": "REPRODUÇÃO AUTOMÁTICA",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Velocidade da reprodução",
     "startSlideshowLabel": "Iniciar apresentação",
     "epicSearch": {
-      "placeholder": "Pesquisar epopeias...",
-      "label": "Pesquisar epopeias",
+      "placeholder": "Buscar eventos…",
+      "label": "Buscar eventos",
       "results": "Resultados da pesquisa",
       "noResults": "Nenhuma epopeia encontrada para «{{query}}»",
       "showingFirst": "A mostrar os primeiros {{number}} resultados",
@@ -319,6 +319,8 @@
     "refreshPage": "Atualizar a página"
   },
   "banner": {
+    "clickHint": "Clique em um lugar ou mude o ano",
+    "tapHint": "Toque em um lugar ou mude o ano",
     "story": "<badge>Novo</badge> Histórias de impérios: <try>experimente</try>",
     "message": "<optional>Bem-vindo ao Chronas! </optional>Encontrou um erro<optional> ou tem uma ideia</optional>?",
     "link": "Diga-nos no GitHub",
@@ -333,8 +335,8 @@
       "contact": "Contacto"
     },
     "welcomeTitle": "Bem-vindo ao Chronas",
-    "welcomeIntro": "O Chronas é uma aplicação de mapas históricos com mais de <highlight>50 milhões de dados</highlight> que os utilizadores podem rever e completar (à semelhança da Wikipedia).",
-    "welcomeTutorial": "Antes de começar, veja o breve <tutorial>vídeo tutorial</tutorial> na secção Como usar.",
+    "welcomeIntro": "Escolha <highlight>um lugar</highlight> no mapa. Mude o ano na parte inferior para comparar as fronteiras.",
+    "welcomeTutorial": "Você também pode assistir ao <tutorial>vídeo explicativo</tutorial>.",
     "welcomeContact": "Para pedidos, comentários ou perguntas, use a página de <contact>Contacto</contact>.",
     "followTwitter": "Siga-nos no Twitter",
     "followFacebook": "Siga-nos no Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Siga-nos no Reddit",
     "howToUseTitle": "Como usar, em cerca de 5 minutos",
     "howToUseVideo": "Chronas - Como usar",
-    "howToEditTitle": "Como editar os dados, em cerca de 6 minutos (com comentário em inglês)",
-    "howToEditVideo": "Chronas - Como editar os dados",
     "githubTitle": "Partilhe a sua opinião no GitHub",
     "githubText": "Comunique erros, sugira funcionalidades ou contribua para o desenvolvimento do Chronas.",
     "githubButton": "Abrir o GitHub",

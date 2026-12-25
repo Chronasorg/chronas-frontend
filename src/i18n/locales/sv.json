@@ -14,7 +14,7 @@
       "TUR": "Osmanska riket"
     },
     "random": "Slumpmässig artikel",
-    "search": "Sök",
+    "search": "Sök platser",
     "configuration": "Konfiguration",
     "settings": "Konfiguration",
     "pro": "PRO-version",
@@ -195,7 +195,7 @@
     "expandTimeline": "Expandera tidslinje",
     "collapseTimeline": "Minimera tidslinje",
     "resetView": "Återställ tidslinjevy",
-    "searchEpics": "Sök epos",
+    "searchEpics": "Sök händelser",
     "autoplay": "Starta automatisk uppspelning",
     "stopAutoplay": "Stoppa automatisk uppspelning",
     "autoplayTitle": "AUTOMATISK UPPSPELNING",
@@ -231,8 +231,8 @@
     "playbackSpeed": "Uppspelningshastighet",
     "startSlideshowLabel": "Starta bildspel",
     "epicSearch": {
-      "placeholder": "Sök epos...",
-      "label": "Sök epos",
+      "placeholder": "Sök händelser…",
+      "label": "Sök händelser",
       "results": "Sökresultat",
       "noResults": "Inga epos hittades för ”{{query}}”",
       "showingFirst": "Visar de första {{number}} resultaten",
@@ -319,6 +319,8 @@
     "refreshPage": "Uppdatera sidan"
   },
   "banner": {
+    "clickHint": "Klicka på en plats eller byt år",
+    "tapHint": "Tryck på en plats eller byt år",
     "story": "<badge>Nytt</badge> Rikenas historia: <try>prova</try>",
     "message": "<optional>Välkommen till Chronas! </optional>Hittat en bugg<optional> eller har du en idé</optional>?",
     "link": "Hör av dig på GitHub",
@@ -333,8 +335,8 @@
       "contact": "Kontakt"
     },
     "welcomeTitle": "Välkommen till Chronas",
-    "welcomeIntro": "Chronas är en historisk kartapplikation med över <highlight>50 miljoner datapunkter</highlight> som användarna kan granska och bidra till (ungefär som Wikipedia).",
-    "welcomeTutorial": "Titta gärna på den korta <tutorial>introduktionsvideon</tutorial> under Så gör du innan du sätter i gång.",
+    "welcomeIntro": "Välj <highlight>en plats</highlight> på kartan. Byt år längst ned för att jämföra gränser.",
+    "welcomeTutorial": "Du kan också titta på <tutorial>introduktionsvideon</tutorial>.",
     "welcomeContact": "Har du frågor eller synpunkter? Använd sidan <contact>Kontakt</contact>.",
     "followTwitter": "Följ oss på Twitter",
     "followFacebook": "Följ oss på Facebook",
@@ -342,8 +344,6 @@
     "followReddit": "Följ oss på Reddit",
     "howToUseTitle": "Så använder du Chronas, på cirka 5 minuter",
     "howToUseVideo": "Chronas - Så använder du Chronas",
-    "howToEditTitle": "Så redigerar du data, på cirka 6 minuter (med engelsk kommentar)",
-    "howToEditVideo": "Chronas - Så redigerar du data",
     "githubTitle": "Lämna synpunkter på GitHub",
     "githubText": "Rapportera buggar, föreslå funktioner eller bidra till utvecklingen av Chronas.",
     "githubButton": "Öppna GitHub",

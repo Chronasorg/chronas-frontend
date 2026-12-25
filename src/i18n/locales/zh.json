@@ -14,7 +14,7 @@
       "TUR": "奥斯曼帝国"
     },
     "random": "随机文章",
-    "search": "搜索",
+    "search": "搜索地点",
     "configuration": "配置",
     "settings": "配置",
     "pro": "专业版",
@@ -195,7 +195,7 @@
     "expandTimeline": "展开时间轴",
     "collapseTimeline": "收起时间轴",
     "resetView": "重置时间轴视图",
-    "searchEpics": "搜索重大事件",
+    "searchEpics": "搜索事件",
     "autoplay": "开始自动播放",
     "stopAutoplay": "停止自动播放",
     "autoplayTitle": "自动播放",
@@ -231,8 +231,8 @@
     "playbackSpeed": "播放速度",
     "startSlideshowLabel": "开始幻灯片放映",
     "epicSearch": {
-      "placeholder": "搜索重大事件...",
-      "label": "搜索重大事件",
+      "placeholder": "搜索事件…",
+      "label": "搜索事件",
       "results": "搜索结果",
       "noResults": "未找到与“{{query}}”匹配的重大事件",
       "showingFirst": "显示前 {{number}} 条结果",
@@ -319,6 +319,8 @@
     "refreshPage": "刷新页面"
   },
   "banner": {
+    "clickHint": "点击地点或更改年份",
+    "tapHint": "轻点地点或更改年份",
     "story": "<badge>新</badge> 帝国故事：<try>试一试</try>",
     "message": "<optional>欢迎使用 Chronas！</optional>发现了问题<optional>或有新想法</optional>？",
     "link": "请在 GitHub 上告诉我们",
@@ -333,8 +335,8 @@
       "contact": "联系我们"
     },
     "welcomeTitle": "欢迎使用 Chronas",
-    "welcomeIntro": "Chronas 是一款历史地图应用，拥有超过 <highlight>5000 万个数据点</highlight>，用户可以整理并贡献数据（类似 Wikipedia）。",
-    "welcomeTutorial": "开始之前，请先观看“使用方法”部分的简短<tutorial>教程视频</tutorial>。",
+    "welcomeIntro": "在地图上选择<highlight>一个地点</highlight>，更改下方的年份即可比较边界。",
+    "welcomeTutorial": "您也可以观看<tutorial>使用教程</tutorial>。",
     "welcomeContact": "如有任何咨询、意见或问题，请使用<contact>联系我们</contact>页面。",
     "followTwitter": "在 Twitter 上关注我们",
     "followFacebook": "在 Facebook 上关注我们",
@@ -342,8 +344,6 @@
     "followReddit": "在 Reddit 上关注我们",
     "howToUseTitle": "约 5 分钟了解使用方法",
     "howToUseVideo": "Chronas - 使用方法",
-    "howToEditTitle": "约 6 分钟了解如何编辑数据（英语解说）",
-    "howToEditVideo": "Chronas - 如何编辑数据",
     "githubTitle": "在 GitHub 上分享反馈",
     "githubText": "报告问题、提出功能建议，或为 Chronas 的开发做贡献。",
     "githubButton": "打开 GitHub",
