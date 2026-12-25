@@ -11,8 +11,9 @@ import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './LayersContent.module.css';
 import { LayerToggle } from '../../map/LayerToggle/LayerToggle';
+import { getOwn } from '@/utils/ownProperty';
 import { ToggleSwitch } from '../../ui/ToggleSwitch/ToggleSwitch';
-import { useMapStore, type AreaColorDimension, type BasemapType } from '@/stores/mapStore';
+import { useMapStore, type EntityMetadata, type AreaColorDimension, type BasemapType } from '@/stores/mapStore';
 import { useTimelineStore, EPIC_TYPES, type EpicType } from '@/stores/timelineStore';
 import { trackEvent, trackEventBundled } from '@/analytics/trackEvent';
 
@@ -24,6 +25,19 @@ interface MarkerTypeConfig {
   label: string;
   iconX: number;
   iconY: number;
+}
+
+// Only show a grouping that is actually present in the localized metadata.
+function getFaithExample(metadata: EntityMetadata | null) {
+  if (!metadata) return null;
+  for (const religion of Object.values(metadata.religion)) {
+    if (!religion.parent || !religion.name) continue;
+    const faith = getOwn(metadata.religionGeneral, religion.parent);
+    if (faith?.name && faith.name !== religion.name) {
+      return { religion: religion.name, faith: faith.name };
+    }
+  }
+  return null;
 }
 
 const ICON_WIDTH = 135;
@@ -259,6 +273,25 @@ export interface LayersContentProps {
  */
 export const LayersContent: React.FC<LayersContentProps> = ({ className, testId = 'layers-content', onClose }) => {
   const { t } = useTranslation();
+  const closeButton = React.useRef<HTMLButtonElement>(null);
+  // Layers has its own heading, so MenuDrawer's usual close button is hidden.
+  React.useEffect(() => {
+    // The drawer can still be visibility:hidden on its first animation frame.
+    let frame = 0;
+    let attempts = 0;
+    const focusClose = () => {
+      const button = closeButton.current;
+      if (!button) return;
+      button.focus({ preventScroll: true });
+      if (document.activeElement !== button && attempts < 30) {
+        attempts += 1;
+        frame = requestAnimationFrame(focusClose);
+      }
+    };
+    focusClose();
+    return () => { cancelAnimationFrame(frame); };
+  }, []);
+
   const [areaExpanded, setAreaExpanded] = useState(true);
   const [markersExpanded, setMarkersExpanded] = useState(true);
   const [epicsExpanded, setEpicsExpanded] = useState(true);
@@ -268,6 +301,8 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
   // Map store
   const activeColor = useMapStore((s) => s.activeColor);
   const activeLabel = useMapStore((s) => s.activeLabel);
+  const metadata = useMapStore((s) => s.metadata);
+  const faithExample = getFaithExample(metadata);
   const colorLabelLocked = useMapStore((s) => s.colorLabelLocked);
   const markerFilters = useMapStore((s) => s.markerFilters);
   const setActiveColor = useMapStore((s) => s.setActiveColor);
@@ -305,7 +340,7 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
         </div>
         {onClose && (
           <div className={styles['layersBannerClose']}>
-            <button type="button" onClick={onClose} aria-label={t('layers.collapsePanel')} data-testid="layers-collapse-button">
+            <button ref={closeButton} type="button" onClick={onClose} aria-label={t('layers.collapsePanel')} data-testid="layers-collapse-button">
               <div>
                 <svg viewBox="0 0 24 24" className={styles['chevronLeft']} aria-hidden="true">
                   <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor" />
@@ -328,6 +363,13 @@ export const LayersContent: React.FC<LayersContentProps> = ({ className, testId 
               onToggle={() => setAreaExpanded(!areaExpanded)} testId="area-section">
               <LayerToggle activeColor={activeColor} activeLabel={activeLabel} locked={colorLabelLocked}
                 onColorChange={handleColorChange} onLabelChange={handleLabelChange} onLockChange={handleLockChange} />
+              {faithExample && (
+                <p className={styles['faithExample']}>
+                  {t('map.religion')} · <bdi>{faithExample.religion}</bdi>
+                  <br />
+                  {t('map.religionGeneral')} · <bdi>{faithExample.faith}</bdi>
+                </p>
+              )}
             </ListItem>
             <ListItem icon={ICONS.markers} label={t('layers.markers', 'Markers')} expanded={markersExpanded}
               onToggle={() => setMarkersExpanded(!markersExpanded)} testId="markers-section">
