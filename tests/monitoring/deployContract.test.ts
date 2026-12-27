@@ -187,7 +187,21 @@ describe('the asset contract', () => {
     ]);
   });
 
-  it('accepts HTML only for versioned story cards and checks their cache policy', () => {
+  it('requires revalidation and the correct MIME type for discovery files', () => {
+    for (const [path, type] of [
+      ['/atlas.html', 'text/html'],
+      ['/atlas/roman-empire-117.html', 'text/html'],
+      ['/robots.txt', 'text/plain'],
+      ['/sitemap.xml', 'application/xml'],
+    ] as const) {
+      expect(assetProblems({ path }, file(type, NO_CACHE))).toEqual([]);
+      expect(assetProblems({ path }, file(type, YEAR))).not.toEqual([]);
+      expect(assetProblems({ path }, file('application/json', NO_CACHE))).not.toEqual([]);
+    }
+    expect(assetProblems({ path: '/atlas/index.html' }, file('text/html', YEAR))).not.toEqual([]);
+  });
+
+  it('accepts HTML for versioned story cards and checks their cache policy', () => {
     const card = { path: '/s/KHA-1263-v1.html' };
     const response = file('text/html', YEAR);
     expect(assetProblems(card, response)).toEqual([]);

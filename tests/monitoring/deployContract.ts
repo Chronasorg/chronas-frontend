@@ -125,6 +125,8 @@ export function encodePath(path: string): string {
  * entry (a unit test checks it), so a new kind of file can't ship unchecked.
  */
 export const CONTENT_TYPES: Readonly<Record<string, RegExp>> = {
+  txt: /^text\/plain\b/,
+  xml: /^application\/xml\b/,
   html: /^text\/html\b/,
   js: /^(application|text)\/javascript\b/,
   mjs: /^(application|text)\/javascript\b/,
@@ -146,10 +148,15 @@ export function extensionOf(path: string): string {
   return dot <= 0 ? '' : name.slice(dot + 1).toLowerCase();
 }
 
+function isAtlasPage(path: string): boolean {
+  return path === '/atlas.html' || /^\/atlas\/[a-z-]+-\d+\.html$/.test(path);
+}
+
 export type CacheRule = 'revalidate' | 'one-hour' | 'immutable';
 
 /** The Cache-Control rule of a path, as `scripts/deploy.ts` uploads it. */
 export function cacheRuleOf(path: string): CacheRule {
+  if (isAtlasPage(path) || path === '/robots.txt' || path === '/sitemap.xml') return 'revalidate';
   if (path === '/index.html' || path === '/') return 'revalidate';
   if (/^\/styles\/[^/]+\.json$/.test(path)) return 'one-hour';
   return 'immutable';
@@ -198,7 +205,7 @@ export function assetProblems(file: DeployFile, answer: HttpAnswer): string[] {
   const type = (answer.headers['content-type'] ?? '').toLowerCase();
   const expected = CONTENT_TYPES[extensionOf(path)];
   const preview = /^\/s\/(?:[a-z]{2}\/)?[A-Z]+-\d+-v\d+\.html$/.test(path);
-  if (type.startsWith('text/html') && !preview) {
+  if (type.startsWith('text/html') && !preview && !isAtlasPage(path)) {
     problems.push(`${path}: served as text/html (index.html instead of the file)`);
   } else if (expected !== undefined && !expected.test(type)) {
     problems.push(`${path}: content type "${type || 'none'}" does not match .${extensionOf(path)}`);
