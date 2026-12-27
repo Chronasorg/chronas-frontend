@@ -41,7 +41,12 @@ for (const width of [320, 1280]) {
         width
       );
       const href = await page.locator('.open').getAttribute('href');
-      const query = new URLSearchParams(href?.split('?')[1]);
+      const map = new URL(href ?? '', page.url());
+      expect(map.pathname).toBe('/');
+      expect(map.searchParams.get('utm_source')).toBe('atlas');
+      expect(map.searchParams.get('utm_medium')).toBe('referral');
+      expect(map.hash).toMatch(/^#\/\?/);
+      const query = new URLSearchParams(map.hash.slice(3));
       expect(path).toContain('-' + String(query.get('year')) + '.html');
       expect(await page.locator('img').getAttribute('src')).toBe(
         '/s/' + String(query.get('story')) + '-' + String(query.get('year')) + '-v2.jpg'

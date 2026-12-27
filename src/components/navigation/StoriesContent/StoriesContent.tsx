@@ -47,7 +47,6 @@ export function StoriesContent({ onClose }: { onClose: () => void }) {
           </section>
         );
       })}
-      {i18n.resolvedLanguage === 'en' && <a href="/atlas.html">Historical atlas</a>}
     </div>
   );
 }

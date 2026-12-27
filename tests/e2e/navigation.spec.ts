@@ -52,12 +52,7 @@ test.describe('Navigation', () => {
       const discover = page.getByTestId('nav-item-discover');
       await expect(discover).toHaveAccessibleName('Stories');
       await discover.press('Enter');
-      const catalogue = page.getByTestId('stories-content');
-      await expect(catalogue.locator('section a')).toHaveCount(9);
-      await expect(catalogue.getByRole('link', { name: 'Historical atlas' })).toHaveAttribute(
-        'href',
-        '/atlas.html'
-      );
+      await expect(page.getByTestId('stories-content').getByRole('link')).toHaveCount(9);
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('menu-drawer')).toBeHidden();
       await expect(page).not.toHaveURL(/\/discover/);

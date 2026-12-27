@@ -94,11 +94,7 @@ test.describe('Stories in the sidebar', () => {
       await expect(compass).toHaveText('Stories');
       await compass.click();
       const catalogue = page.getByTestId('stories-content');
-      await expect(catalogue.locator('section a')).toHaveCount(9);
-      await expect(catalogue.getByRole('link', { name: 'Historical atlas' })).toHaveAttribute(
-        'href',
-        '/atlas.html'
-      );
+      await expect(catalogue.getByRole('link')).toHaveCount(9);
       await expect(catalogue.getByRole('heading')).toHaveCount(5);
       const entry = page.getByTestId(`story-entry-${ruler}-${String(year)}`);
       if (width === 375) await entry.click();

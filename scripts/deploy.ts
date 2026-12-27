@@ -516,6 +516,7 @@ function deploy(environment: string): void {
   ] as const) {
     run(
       `aws s3 sync dist/ s3://${config.s3Bucket}/ --exclude "*" --include "${pattern}" ` +
+      (pattern === 'atlas/*.html' ? '--delete ' : '') +
       `--content-type "${type}; charset=utf-8" --cache-control "public, max-age=0, must-revalidate" ` +
       `--profile ${config.awsProfile} --region ${config.awsRegion}`
     );

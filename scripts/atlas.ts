@@ -23,7 +23,7 @@ const articles = [
     year: 1025,
     title: 'The Byzantine Empire in 1025',
     lead: 'Look west from Constantinople into the Balkans and east across Anatolia at the end of Basil II’s reign.',
-    text: 'Basil II annexed Bulgaria in 1018 after a long struggle for control of the Balkans. Some local autonomy survived the conquest. In the east, Byzantine power reached into the Caucasus. By the time Basil died in 1025, the empire governed territories on both sides of the Black Sea’s southern shore.',
+    text: 'Basil II annexed Bulgaria in 1018 after a long struggle for control of the Balkans. Some local autonomy survived the conquest. In the east, Byzantine power reached into the Caucasus. By the time Basil died in 1025, the empire held territory in both the Balkans and Anatolia.',
     guide:
       'Find the narrow Bosporus between Europe and Asia. Switch between 1000 and 1025 while looking northwest of Constantinople. The change in colour represents a change of ruler. It tells us little about the languages or local institutions that persisted.',
     alt: 'Byzantine lands across the Balkans and Anatolia in 1025',
@@ -47,7 +47,9 @@ const articles = [
 
 export function atlasPages(noindex: boolean) {
   const pages = new Map<string, string>();
-  const links = articles.map((a) => `<li><a href="${a.path}">${a.title}</a></li>`).join('');
+  const links = articles
+    .map((a) => `<li><a href="${a.path}">${escapeHtml(a.title)}</a></li>`)
+    .join('');
   function add(path: string, title: string, lead: string, image: string, body: string) {
     const canonical = origin + path;
     pages.set(
@@ -57,11 +59,11 @@ export function atlasPages(noindex: boolean) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${noindex ? '<meta name="robots" content="noindex">' : ''}
-<title>${title} | Chronas</title>
+<title>${escapeHtml(title)} | Chronas</title>
 <meta name="description" content="${escapeHtml(lead)}">
 <link rel="canonical" href="${canonical}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:title" content="${title}">
+<meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:type" content="website">
 <meta property="og:description" content="${escapeHtml(lead)}">
 <meta property="og:image" content="${origin + image}">
@@ -69,7 +71,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <link rel="stylesheet" href="/atlas-v1.css">
 </head><body>
 <nav><a href="/">Chronas</a> / <a href="${catalogue}">Historical atlas</a></nav>
-<main><h1>${title}</h1><p class="lead">${lead}</p>${body}</main>
+<main><h1>${escapeHtml(title)}</h1><p class="lead">${escapeHtml(lead)}</p>${body}</main>
 <footer>Map by Chronas · Wikipedia · Natural Earth · OpenFreeMap · OpenMapTiles ·
 <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> ·
 <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>
@@ -93,10 +95,10 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
       a.lead,
       image,
       `
-<img width="1200" height="630" src="${image}" alt="${a.alt}">
-<a class="open" href="/#/?${escapeHtml(mapQuery(card))}">Explore the interactive map in ${String(a.year)} →</a>
-<p>${a.text}</p><h2>Reading the map</h2><p>${a.guide}</p>
-<p>Source · <a href="${a.url}">${a.source}</a></p>
+<img width="1200" height="630" src="${image}" alt="${escapeHtml(a.alt)}">
+<a class="open" href="/?utm_source=atlas&amp;utm_medium=referral#/?${escapeHtml(mapQuery(card))}">Explore the interactive map in ${String(a.year)} →</a>
+<p>${escapeHtml(a.text)}</p><h2>Reading the map</h2><p>${escapeHtml(a.guide)}</p>
+<p>Source · <a href="${escapeHtml(a.url)}">${escapeHtml(a.source)}</a></p>
 <h2>Explore the atlas</h2><ul>${links}</ul>`
     );
   }
