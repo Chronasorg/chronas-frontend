@@ -1,3 +1,5 @@
+import { escapeHtml, mapQuery } from './staticHtml.ts';
+import { atlasPages } from './atlas.ts';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
@@ -155,27 +157,11 @@ const copy: Record<CardLanguage, Copy> = {
   },
 };
 
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
-}
-
 function render(card: StoryCard, code: CardLanguage, image: string): string {
-  const { ruler, year, province, position } = card;
-  const { latitude, longitude, zoom } = position;
+  const { ruler, year } = card;
   const translation = copy[code];
   const title = escapeHtml(`${translation[ruler]} · ${String(year)} · Chronas`);
   const description = escapeHtml(translation.description);
-  const query = new URLSearchParams({
-    year: String(year),
-    type: 'area',
-    value: province,
-    story: ruler,
-    pos: [latitude, longitude, zoom].join(','),
-  });
   return `<!doctype html>
 <html lang="${code}" dir="${code === 'ar' ? 'rtl' : 'ltr'}">
 <head>
@@ -198,7 +184,7 @@ function render(card: StoryCard, code: CardLanguage, image: string): string {
   <script defer src="/s/open-v1.js"></script>
 </head>
 <body>
-  <main><a href="/#/?${escapeHtml(query.toString())}">${title}</a><p>${description}</p></main>
+  <main><a href="/#/?${escapeHtml(mapQuery(card))}">${title}</a><p>${description}</p></main>
   <footer dir="ltr"><a href="https://chronas.org/">Chronas</a> · Wikipedia ·
     <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> ·
     Natural Earth · OpenFreeMap · OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
@@ -219,9 +205,19 @@ export function previewPages(): Map<string, string> {
 }
 
 export function storyCards(): Plugin {
+  let noindex = false;
   const pages = previewPages();
   return {
     name: 'chronas-story-cards',
+    configResolved(config) {
+      const environment = process.env.CHRONAS_ENV ?? config.mode;
+      noindex =
+        environment === 'staging' || (config.command === 'build' && environment !== 'production');
+      for (const [path, content] of atlasPages(noindex)) pages.set(path, content);
+    },
+    transformIndexHtml() {
+      return noindex ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }] : [];
+    },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const html = pages.get(req.url?.split('?')[0] ?? '');
@@ -229,7 +225,12 @@ export function storyCards(): Plugin {
           next();
           return;
         }
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        const type = req.url?.split('?')[0]?.endsWith('.xml')
+          ? 'application/xml'
+          : req.url?.split('?')[0]?.endsWith('.txt')
+            ? 'text/plain'
+            : 'text/html';
+        res.setHeader('Content-Type', type + '; charset=utf-8');
         res.end(html);
       });
     },

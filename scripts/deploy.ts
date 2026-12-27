@@ -408,6 +408,7 @@ function deploy(environment: string): void {
 
   // Step 4: Build the application
   console.log('📦 Building application...');
+  process.env.CHRONAS_ENV = environment;
   run('npm run build');
 
   // Step 5: Upload to S3 with correct content types and cache headers
@@ -422,6 +423,7 @@ function deploy(environment: string): void {
   run(
     `aws s3 sync dist/ s3://${config.s3Bucket}/ --delete ` +
     `--exclude "*.js" --exclude "*.js.map" --exclude "index.html" --exclude "api/*" ` +
+    `--exclude "atlas.html" --exclude "atlas/*.html" --exclude "robots.txt" --exclude "sitemap.xml" ` +
     `--exclude "styles/*" --exclude "*.woff2" --exclude "*.css" ` +
     `--cache-control "public, max-age=31536000, immutable" ` +
     `--profile ${config.awsProfile} --region ${config.awsRegion}`
@@ -505,6 +507,20 @@ function deploy(environment: string): void {
     `--profile ${config.awsProfile} --region ${config.awsRegion}`
   );
   
+  // Stable discovery URLs must revalidate, unlike versioned share previews.
+  for (const [pattern, type] of [
+    ['atlas.html', 'text/html'],
+    ['atlas/*.html', 'text/html'],
+    ['robots.txt', 'text/plain'],
+    ['sitemap.xml', 'application/xml'],
+  ] as const) {
+    run(
+      `aws s3 sync dist/ s3://${config.s3Bucket}/ --exclude "*" --include "${pattern}" ` +
+      `--content-type "${type}; charset=utf-8" --cache-control "public, max-age=0, must-revalidate" ` +
+      `--profile ${config.awsProfile} --region ${config.awsRegion}`
+    );
+  }
+
   // Upload index.html with no-cache
   console.log('   Uploading index.html...');
   run(
