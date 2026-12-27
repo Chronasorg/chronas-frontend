@@ -317,7 +317,13 @@ export const RightDrawer: React.FC<RightDrawerProps> = ({
         onPointerDown={handleSheetPointerDown}
         onPointerUp={handleSheetPointerUp}
       >
-        <h2 className={titleClass} data-testid="right-drawer-title">
+        {/* Translation tools can replace the text node. On close or selection change,
+            replace the heading as a unit so React never removes a detached child. */}
+        <h2
+          key={JSON.stringify([storyName, title])}
+          className={titleClass}
+          data-testid="right-drawer-title"
+        >
           {storyName ?? title}
           {storyName && <small className={styles['province']}>{title}</small>}
         </h2>
