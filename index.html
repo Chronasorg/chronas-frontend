@@ -6,7 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Chronas - Explore world history through an interactive map. Discover how civilizations, cultures, and political boundaries evolved over 5000 years." />
     <meta name="theme-color" content="#1a1a2e" />
-    <!-- Open Graph -->
+    <link rel="canonical" href="https://chronas.org/" />
+    <meta property="og:url" content="https://chronas.org/" />
+    <meta property="og:image" content="https://chronas.org/s/ROM-117-v2.jpg" />
+    <meta property="og:image:alt" content="Chronas map of the Roman Empire in 117 AD" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:title" content="Chronas - Interactive Historical Map" />
     <meta property="og:description" content="Explore world history through an interactive map spanning 5000 years." />
     <meta property="og:type" content="website" />
@@ -21,6 +25,10 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>Chronas Interactive Historical Map</h1>
+      <p>Explore changing borders through time or read the <a href="/atlas.html">historical atlas</a>.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
