@@ -24,6 +24,9 @@ describe('localized preview files', () => {
         expect(doc.documentElement.dir).toBe(code === 'ar' ? 'rtl' : 'ltr');
         const meta = (key: string) =>
           doc.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.getAttribute('content');
+        expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+          meta('og:url')
+        );
         expect(meta('og:url')).toBe(url.origin + url.pathname);
         expect(meta('og:title')).toContain(String(year));
         if (ruler === 'GLH') {
@@ -42,4 +45,38 @@ describe('localized preview files', () => {
       }
     }
   );
+});
+
+describe('German home page', () => {
+  it('localizes the built shell without dropping assets, canonical or staging noindex', async () => {
+    const { germanHome } = await import('../../scripts/storyCards');
+    const generate = germanHome().generateBundle;
+    if (typeof generate !== 'function') throw new Error('Expected the build hook');
+    const source = readFileSync('index.html', 'utf8')
+      .replace('/src/main.tsx', '/assets/index-123.js')
+      .replace('</head>', '<meta name="robots" content="noindex"></head>');
+    const files: Record<string, string> = {};
+    Reflect.apply(
+      generate,
+      {
+        emitFile(file: { fileName: string; source: string }) {
+          files[file.fileName] = file.source;
+        },
+      },
+      [{}, { 'index.html': { type: 'asset', source } }]
+    );
+    const doc = new DOMParser().parseFromString(files['index.de.html'] ?? '', 'text/html');
+    expect(doc.documentElement.lang).toBe('de');
+    expect(doc.title).toContain('Weltkarte');
+    expect(doc.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(doc.title);
+    for (const selector of ['meta[name="description"]', 'meta[property="og:description"]']) {
+      expect(doc.querySelector(selector)?.getAttribute('content')).toContain('Weltgeschichte');
+    }
+    expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://chronas.org/'
+    );
+    expect(doc.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+    expect(doc.querySelector('script')?.getAttribute('src')).toBe('/assets/index-123.js');
+    expect(doc.querySelector('noscript')?.textContent).toContain('Geschichtskarte');
+  });
 });

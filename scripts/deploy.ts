@@ -423,7 +423,7 @@ function deploy(environment: string): void {
   run(
     `aws s3 sync dist/ s3://${config.s3Bucket}/ --delete ` +
     `--exclude "*.js" --exclude "*.js.map" --exclude "index.html" --exclude "api/*" ` +
-    `--exclude "atlas.html" --exclude "atlas/*.html" --exclude "robots.txt" --exclude "sitemap.xml" ` +
+    `--exclude "index.de.html" --exclude "atlas.html" --exclude "atlas/*.html" --exclude "robots.txt" --exclude "sitemap.xml" ` +
     `--exclude "styles/*" --exclude "*.woff2" --exclude "*.css" ` +
     `--cache-control "public, max-age=31536000, immutable" ` +
     `--profile ${config.awsProfile} --region ${config.awsRegion}`
@@ -509,6 +509,7 @@ function deploy(environment: string): void {
   
   // Stable discovery URLs must revalidate, unlike versioned share previews.
   for (const [pattern, type] of [
+    ['index.de.html', 'text/html'],
     ['atlas.html', 'text/html'],
     ['atlas/*.html', 'text/html'],
     ['robots.txt', 'text/plain'],

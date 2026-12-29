@@ -189,6 +189,7 @@ describe('the asset contract', () => {
 
   it('requires revalidation and the correct MIME type for discovery files', () => {
     for (const [path, type] of [
+      ['/index.de.html', 'text/html'],
       ['/atlas.html', 'text/html'],
       ['/atlas/roman-empire-117.html', 'text/html'],
       ['/robots.txt', 'text/plain'],

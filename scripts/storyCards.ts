@@ -171,6 +171,7 @@ function render(card: StoryCard, code: CardLanguage, image: string): string {
   <meta property="og:type" content="website">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
+  <link rel="canonical" href="https://chronas.org${cardPath(card, code)}">
   <meta property="og:url" content="https://chronas.org${cardPath(card, code)}">
   <meta property="og:image" content="https://chronas.org${image}">
   <meta property="og:image:width" content="1200">
@@ -242,6 +243,43 @@ export function storyCards(): Plugin {
       for (const [path, source] of pages) {
         this.emitFile({ type: 'asset', fileName: path.slice(1), source });
       }
+    },
+  };
+}
+
+// Reuse the final app shell, including asset hashes, CSP-compatible scripts and staging noindex.
+export function germanHome(): Plugin {
+  return {
+    name: 'chronas-german-home',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const index = bundle['index.html'];
+      if (index?.type !== 'asset' || typeof index.source !== 'string')
+        this.error('Missing built app shell');
+      const source = index.source
+        .replace('<html lang="en">', '<html lang="de">')
+        .replaceAll(
+          'Chronas - Interactive Historical Map',
+          'Chronas – Interaktive Weltkarte zur Geschichte'
+        )
+        .replace(
+          /<meta name="description" content="[^"]*"/,
+          '<meta name="description" content="Entdecke 5.000 Jahre Weltgeschichte auf einer interaktiven Karte. Verfolge, wie sich Grenzen, Reiche und Kulturen verändert haben."'
+        )
+        .replace(
+          /<meta property="og:description" content="[^"]*"/,
+          '<meta property="og:description" content="Erkunde 5.000 Jahre Weltgeschichte und verfolge, wie sich Grenzen und Reiche verändert haben."'
+        )
+        .replace(
+          'Chronas map of the Roman Empire in 117 AD',
+          'Karte des Römischen Reichs im Jahr 117 n. Chr.'
+        )
+        .replace('Chronas Interactive Historical Map', 'Interaktive Geschichtskarte von Chronas')
+        .replace(
+          'Explore changing borders through time or read the <a href="/atlas.html">historical atlas</a>.',
+          'Entdecke den Wandel der Grenzen im <a href="/atlas.html">historischen Atlas (Englisch)</a>.'
+        );
+      this.emitFile({ type: 'asset', fileName: 'index.de.html', source });
     },
   };
 }
