@@ -173,8 +173,10 @@ test('keeps the destination year across a malformed route and history traversal'
   await expect(year).toContainText('1789');
   expect(await page.evaluate(() => history.length)).toBe(length + 1);
   await page.goBack();
+  await expect(page).toHaveURL(/#\/\?year=1025(?:&|$)/);
   await expect(year).toContainText('1025');
   await page.goForward();
+  await expect(page).toHaveURL(/#\/\?year=1789(?:&|$)/);
   await expect(year).toContainText('1789');
   await page.reload();
   await expect(year).toContainText('1789');

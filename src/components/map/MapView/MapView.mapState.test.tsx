@@ -196,6 +196,28 @@ describe('MapView during a story play (issue #116)', () => {
   const markerYears = (): unknown[] => loadMarkers.mock.calls.map((call: unknown[]) => call[0]);
   const areaYears = (): unknown[] => loadAreaData.mock.calls.map((call: unknown[]) => call[0]);
 
+  it('preserves the history destination when Back overtakes a queued year update', () => {
+    const original = window.location.href;
+    try {
+      render(<MapView />);
+      step({ selectedYear: 1789 }, 0);
+      act(() => {
+        vi.advanceTimersByTime(300);
+        window.history.replaceState({}, '', '/#/?year=1000&pos=37,37,2');
+        useTimelineStore.setState({ selectedYear: 1000 });
+      });
+      expect(window.location.hash).toBe('#/?year=1000&pos=37,37,2');
+      expect(areaYears()).toEqual([1000]);
+      expect(markerYears()).toEqual([1000]);
+      step({}, 300);
+      expect(window.location.hash).toContain('year=1000');
+      step({ selectedYear: 1800 });
+      expect(window.location.hash).toContain('year=1800');
+    } finally {
+      window.history.replaceState({}, '', original);
+    }
+  });
+
   it('reads the area data of each step, the markers only of the year the play ends on', () => {
     render(<MapView />);
     expect(markerYears()).toEqual([1000]);

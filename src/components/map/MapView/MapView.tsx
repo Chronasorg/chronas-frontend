@@ -644,6 +644,10 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
    * Requirement 11.2: THE MapView SHALL debounce year change events (300ms)
    */
   useEffect(() => {
+    // Back/Forward can change the store after a debounce timer fires but before
+    // React runs this effect. Never overwrite the destination with that old year.
+    if (selectedYear !== debouncedYear || useTimelineStore.getState().selectedYear !== debouncedYear) return;
+
     // Handle initial render - load data for the initial year
     // Note: selectedYear is now initialized from URL synchronously in timelineStore,
     // so debouncedYear will have the correct value from the start
@@ -700,8 +704,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         void loadMarkers(debouncedYear);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedYear is intentionally omitted; we use debouncedYear to avoid excessive API calls (Requirement 11.2).
-  }, [debouncedYear, loadAreaData, loadMarkers, cancelAreaDataRequest, cancelMarkersRequest]);
+  }, [selectedYear, debouncedYear, loadAreaData, loadMarkers, cancelAreaDataRequest, cancelMarkersRequest]);
 
   // The end of a story play (issue #116): the markers of the year it stopped
   // on, unless the year still changes (then the year-change effect reads them)
