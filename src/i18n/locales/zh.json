@@ -72,6 +72,8 @@
     "population": "人口",
     "unknownEntity": "未知",
     "provinceInfo": "{{name}} 的省份信息",
+    "recovering": "正在恢复地图…",
+    "recoveryFailed": "无法恢复地图。",
     "webglTitle": "地图无法启动",
     "webglMessage": "交互式地图需要 WebGL 2。",
     "webglHint": "请重试或使用最新版本的浏览器打开此链接。",

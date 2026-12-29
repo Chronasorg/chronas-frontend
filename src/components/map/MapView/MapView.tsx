@@ -300,7 +300,10 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   const error = useMapStore((state) => state.error);
   const setError = useMapStore((state) => state.setError);
   // `data-map-state` on the container: the map-ready signal of issue #95.
-  const { mapState, startupError, handleRender, handleMapError } = useMapState(isLoaded, error !== null);
+  const {
+    mapState, startupError, handleRender, handleMapError,
+    recovery, handleContextLost, handleContextRestored, retryMap, mapKey,
+  } = useMapState(isLoaded, error !== null);
   const isLoadingAreaData = useMapStore((state) => state.isLoadingAreaData);
   const currentAreaData = useMapStore((state) => state.currentAreaData);
 
@@ -881,16 +884,17 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
 
     installMarkerIcons(map);
 
-    // A lost WebGL context leaves an empty map (mobile browsers under memory
-    // pressure, GPU process crashes). Reported to see how often it happens.
-    // MapLibre usually gets the context back; without the second event the map stayed empty.
     map.on('webglcontextlost', () => {
+      if (mapRef.current?.getMap() !== map) return;
+      handleContextLost();
       trackException('webgl context lost');
     });
     map.on('webglcontextrestored', () => {
+      if (mapRef.current?.getMap() !== map) return;
+      handleContextRestored();
       trackException('webgl context restored');
     });
-  }, []);
+  }, [handleContextLost, handleContextRestored]);
 
   /**
    * Bumps on every `styledata` event so the label effects below re-run once a
@@ -1545,10 +1549,15 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       }}
     >
       {/* Style readiness alone does not mean the user can select a province. */}
-      {mapState === 'loading' && !showNoDataMessage && (
+      {(recovery !== null || (mapState === 'loading' && !showNoDataMessage)) && (
         <div role="status" className={styles['loading']}>
-          <div className={styles['spinner']} />
-          <p>{t('map.loading')}</p>
+          {recovery !== 'retry' && <div className={styles['spinner']} />}
+          <p>{t(recovery === 'retry' ? 'map.recoveryFailed' : recovery ? 'map.recovering' : 'map.loading')}</p>
+          {recovery === 'retry' && (
+            <button type="button" className={styles['retryButton']} onClick={retryMap}>
+              {t('common.retry')}
+            </button>
+          )}
         </div>
       )}
 
@@ -1607,7 +1616,9 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
       {/* Requirement 1.2: WHEN the basemap state changes, THE MapView SHALL update the map style */}
       {/* Requirement 1.3: THE MapView SHALL support four basemap options: topographic, satellite, light, and none */}
       {/* Requirement 1.4: WHEN basemap is set to "none", THE MapView SHALL display only province fill layers */}
+      {/* A manual retry must create a fresh canvas. Reuse would recycle the lost context. */}
       <Map
+        key={mapKey}
         ref={attachMap}
         transformRequest={transformRequest}
         initialViewState={{
@@ -1634,7 +1645,6 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
         onClick={handleClick}
         interactiveLayerIds={Array.from(interactiveSources.keys())}
         attributionControl={ATTRIBUTION_OPTIONS}
-        reuseMaps
         // Requirement 5.3: WHEN the user hovers over a marker, THE Cursor SHALL change to a pointer
         {...(hoveredMarkerId ? { cursor: 'pointer' } : {})}
       >

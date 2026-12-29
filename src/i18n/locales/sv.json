@@ -72,6 +72,8 @@
     "population": "Befolkning",
     "unknownEntity": "Okänd",
     "provinceInfo": "Information om provinsen {{name}}",
+    "recovering": "Återställer kartan…",
+    "recoveryFailed": "Kartan kunde inte återställas.",
     "webglTitle": "Kartan kunde inte startas",
     "webglMessage": "Den interaktiva kartan kräver WebGL 2.",
     "webglHint": "Försök igen eller öppna länken i en uppdaterad webbläsare.",

@@ -72,6 +72,8 @@
     "population": "Població",
     "unknownEntity": "Desconegut",
     "provinceInfo": "Informació de la província {{name}}",
+    "recovering": "S’està restaurant el mapa…",
+    "recoveryFailed": "No s’ha pogut restaurar el mapa.",
     "webglTitle": "No s’ha pogut iniciar el mapa",
     "webglMessage": "El mapa interactiu necessita WebGL 2.",
     "webglHint": "Torna-ho a provar o obre l’enllaç en un navegador actualitzat.",

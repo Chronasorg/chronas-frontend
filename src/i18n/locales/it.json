@@ -72,6 +72,8 @@
     "population": "Popolazione",
     "unknownEntity": "Sconosciuto",
     "provinceInfo": "Informazioni sulla provincia {{name}}",
+    "recovering": "Ripristino della mappa…",
+    "recoveryFailed": "Impossibile ripristinare la mappa.",
     "webglTitle": "Impossibile avviare la mappa",
     "webglMessage": "La mappa interattiva richiede WebGL 2.",
     "webglHint": "Riprova o apri il link in un browser aggiornato.",

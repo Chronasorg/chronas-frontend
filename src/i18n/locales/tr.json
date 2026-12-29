@@ -72,6 +72,8 @@
     "population": "Nüfus",
     "unknownEntity": "Bilinmiyor",
     "provinceInfo": "{{name}} ili hakkında bilgi",
+    "recovering": "Harita geri yükleniyor…",
+    "recoveryFailed": "Harita geri yüklenemedi.",
     "webglTitle": "Harita başlatılamadı",
     "webglMessage": "Etkileşimli harita için WebGL 2 gerekir.",
     "webglHint": "Tekrar deneyin veya bağlantıyı güncel bir tarayıcıda açın.",

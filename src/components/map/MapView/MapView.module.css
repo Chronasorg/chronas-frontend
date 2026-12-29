@@ -72,6 +72,18 @@
   pointer-events: none;
 }
 
+@media (max-width: 600px) {
+  .loading:has(button) {
+    flex-direction: column;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+}
+
+.loading button {
+  pointer-events: auto;
+}
+
 .loading p {
   margin: 0;
   font-size: 14px;

@@ -72,6 +72,8 @@
     "population": "Population",
     "unknownEntity": "Unknown",
     "provinceInfo": "Province information for {{name}}",
+    "recovering": "Restoring map…",
+    "recoveryFailed": "Map recovery failed.",
     "webglTitle": "Map could not start",
     "webglMessage": "The interactive map needs WebGL 2.",
     "webglHint": "Try again or open this link in an up-to-date browser.",

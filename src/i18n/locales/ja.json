@@ -72,6 +72,8 @@
     "population": "人口",
     "unknownEntity": "不明",
     "provinceInfo": "州の情報: {{name}}",
+    "recovering": "地図を復元しています…",
+    "recoveryFailed": "地図を復元できませんでした。",
     "webglTitle": "地図を起動できませんでした",
     "webglMessage": "インタラクティブ地図には WebGL 2 が必要です。",
     "webglHint": "もう一度試すか、最新のブラウザーでリンクを開いてください。",

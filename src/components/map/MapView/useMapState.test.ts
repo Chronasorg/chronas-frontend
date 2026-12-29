@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { READY_CHECK_INTERVAL_MS, useMapState } from './useMapState';
+import { RECOVERY_TIMEOUT_MS, READY_CHECK_INTERVAL_MS, useMapState } from './useMapState';
 import type { RenderedFeatureSource } from './mapState';
 
 function fakeMap(featureCount: () => number): RenderedFeatureSource & {
@@ -136,6 +136,44 @@ describe('useMapState', () => {
     });
     expect(result.current.mapState).toBe('ready');
     expect(console.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards stale frames and waits for provinces after restoration', () => {
+    let count = 1;
+    const target = fakeMap(() => count);
+    const { result } = renderHook(() => useMapState(true, false));
+    const frame = () => {
+      result.current.handleRender({ target });
+      vi.advanceTimersByTime(READY_CHECK_INTERVAL_MS);
+    };
+    act(() => {
+      result.current.handleRender({ target });
+      result.current.handleContextLost();
+      frame();
+    });
+    expect(target.queryRenderedFeatures).not.toHaveBeenCalled();
+    expect(result.current.recovery).toBe('waiting');
+    count = 0;
+    act(() => {
+      result.current.handleContextRestored();
+      frame();
+      vi.advanceTimersByTime(RECOVERY_TIMEOUT_MS);
+    });
+    expect(result.current.mapState).toBe('loading');
+    expect(result.current.recovery).toBe('retry');
+    expect(result.current.mapKey).toBe(0);
+    count = 1;
+    act(frame);
+    expect(result.current.mapState).toBe('ready');
+    expect(result.current.recovery).toBeNull();
+    act(result.current.handleContextLost);
+    expect(result.current.mapState).toBe('loading');
+    act(() => { vi.advanceTimersByTime(RECOVERY_TIMEOUT_MS); });
+    act(result.current.retryMap);
+    expect(result.current.mapKey).toBe(1);
+    act(frame);
+    act(() => { vi.advanceTimersByTime(RECOVERY_TIMEOUT_MS); });
+    expect(result.current.recovery).toBeNull();
   });
 
   it('clears a pending check on unmount', () => {
