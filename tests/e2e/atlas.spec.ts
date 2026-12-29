@@ -45,6 +45,7 @@ for (const width of [320, 1280]) {
       expect(map.pathname).toBe('/');
       expect(map.searchParams.get('utm_source')).toBe('atlas');
       expect(map.searchParams.get('utm_medium')).toBe('referral');
+      expect('/atlas/' + String(map.searchParams.get('utm_content')) + '.html').toBe(path);
       expect(map.hash).toMatch(/^#\/\?/);
       const query = new URLSearchParams(map.hash.slice(3));
       expect(path).toContain('-' + String(query.get('year')) + '.html');

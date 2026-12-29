@@ -81,6 +81,31 @@ function handler(event) {
       },
     };
   }
+  // The origin cannot distinguish missing objects from denied requests.
+  // Limit the 404 to the static HTML namespaces. Keep old shared links.
+  var uri = request.uri;
+  if (
+    /^\/(s|atlas)\/.*\.html$/.test(uri) &&
+    !/^\/s\/(BYZ-1025|KHA-1263)-v1\.html$/.test(uri) &&
+    !/^\/s\/(en|de|fr|es|it|pt|nl|pl|sv|ru|el|tr|ar|hi|ja|zh|vi|ca)\/(KHA-12(59|63)|BYZ-10(00|25)|ROM-(117|200)|TUR-(1520|1683)|GLH-1300)-v2\.html$/.test(
+      uri
+    ) &&
+    !/^\/atlas\/(roman-empire-117|byzantine-empire-1025|mongol-empire-1263)\.html$/.test(uri)
+  ) {
+    return {
+      statusCode: 404,
+      statusDescription: 'Not Found',
+      headers: { 'cache-control': { value: 'no-store' }, 'x-robots-tag': { value: 'noindex' } },
+    };
+  }
+  if (
+    (uri === '/' || uri === '/index.html') &&
+    host &&
+    host.value.toLowerCase() === 'de.chronas.org'
+  ) {
+    request.uri = '/index.de.html';
+    return request;
+  }
   if (app) {
     request.uri = '/index.html';
   }

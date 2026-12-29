@@ -14,7 +14,8 @@ import { DETAIL_LEVEL_PRESETS, detectDetailLevel } from './utils/detailLevelUtil
 import { registerMapWorker } from './config/mapWorker';
 import { initGoogleAnalytics } from './analytics/googleAnalytics';
 import { migrateLegacyUrl } from './utils/legacyUrl';
-import { getPositionFromURL } from './utils/mapUtils';
+import { getPositionFromURL, getYearFromURL } from './utils/mapUtils';
+import { useTimelineStore } from './stores/timelineStore';
 
 // A path that starts with `//` names another host when the address is written
 // relative to it: give it a single slash before anything writes the address.
@@ -33,7 +34,14 @@ registerMapWorker();
 migrateLegacyUrl();
 // Run before HashRouter on history traversal and fragment navigation. Otherwise
 // the redirect remounts MapView and writes the previous year into the new entry.
-window.addEventListener('popstate', migrateLegacyUrl);
+window.addEventListener('popstate', () => {
+  migrateLegacyUrl();
+  // HashRouter may flush pending effects before App's navigation listener.
+  // Publish the destination first so MapView can reject an outdated timer.
+  const year = getYearFromURL();
+  const timeline = useTimelineStore.getState();
+  if (year !== null && year !== timeline.selectedYear) timeline.setYear(year);
+}, true);
 
 // Map position of a shared link (`pos=lat,lng,zoom`). The map reads its start
 // position once, when it mounts, so the store must have it before React renders:

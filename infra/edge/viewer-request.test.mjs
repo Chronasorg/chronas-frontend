@@ -380,3 +380,40 @@ describe('static origin request headers', () => {
     );
   }
 });
+
+describe('static discovery pages', () => {
+  it.each(['GET', 'HEAD'])('rejects unknown HTML for %s without masking the error', (method) => {
+    for (const uri of ['/s/de/KHA-9999-v2.html', '/s/unknown.html', '/atlas/unknown-123.html']) {
+      const result = handler(viewerRequest({ uri, method }));
+      expect(result.statusCode).toBe(404);
+      expect(result.headers['x-robots-tag'].value).toBe('noindex');
+    }
+  });
+  it('keeps every published story and article reachable, including legacy cards', async () => {
+    const { previewPages } = await import('../../scripts/storyCards.ts');
+    const { atlasPages } = await import('../../scripts/atlas.ts');
+    for (const uri of [
+      ...previewPages().keys(),
+      ...atlasPages(false).keys(),
+      '/s/KHA-1263-v1.html',
+      '/s/BYZ-1025-v1.html',
+      '/s/open-v1.js',
+    ]) {
+      expect(handler(viewerRequest({ uri })).uri, uri).toBe(uri);
+    }
+  });
+  it.each(['/', '/index.html'])(
+    'isolates the German shell for %s without changing query parameters',
+    (uri) => {
+      const querystring = { year: { value: '1263' } };
+      const request = handler(
+        viewerRequest({ uri, headers: { host: { value: 'DE.chronas.org' } }, querystring })
+      );
+      expect(request.uri).toBe('/index.de.html');
+      expect(request.querystring).toEqual(querystring);
+      expect(
+        handler(viewerRequest({ uri, headers: { host: { value: 'de.chronas.org.example' } } })).uri
+      ).toBe('/index.html');
+    }
+  );
+});

@@ -96,7 +96,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
       image,
       `
 <img width="1200" height="630" src="${image}" alt="${escapeHtml(a.alt)}">
-<a class="open" href="/?utm_source=atlas&amp;utm_medium=referral#/?${escapeHtml(mapQuery(card))}">Explore the interactive map in ${String(a.year)} →</a>
+<a class="open" href="/?utm_source=atlas&amp;utm_medium=referral&amp;utm_content=${escapeHtml(a.path.slice(7, -5))}#/?${escapeHtml(mapQuery(card))}">Explore the interactive map in ${String(a.year)} →</a>
 <p>${escapeHtml(a.text)}</p><h2>Reading the map</h2><p>${escapeHtml(a.guide)}</p>
 <p>Source · <a href="${escapeHtml(a.url)}">${escapeHtml(a.source)}</a></p>
 <h2>Explore the atlas</h2><ul>${links}</ul>`
