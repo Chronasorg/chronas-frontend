@@ -72,6 +72,8 @@
     "population": "السكان",
     "unknownEntity": "غير معروف",
     "provinceInfo": "معلومات عن مقاطعة {{name}}",
+    "recovering": "جارٍ استعادة الخريطة…",
+    "recoveryFailed": "تعذّرت استعادة الخريطة.",
     "webglTitle": "تعذر تشغيل الخريطة",
     "webglMessage": "تتطلب الخريطة التفاعلية WebGL 2.",
     "webglHint": "حاول مرة أخرى أو افتح الرابط في متصفح محدّث.",

@@ -72,6 +72,8 @@
     "population": "Bevolking",
     "unknownEntity": "Onbekend",
     "provinceInfo": "Informatie over de provincie {{name}}",
+    "recovering": "Kaart herstellen…",
+    "recoveryFailed": "Kaart herstellen mislukt.",
     "webglTitle": "De kaart kon niet worden gestart",
     "webglMessage": "De interactieve kaart vereist WebGL 2.",
     "webglHint": "Probeer het opnieuw of open de link in een bijgewerkte browser.",

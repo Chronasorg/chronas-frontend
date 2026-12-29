@@ -4,7 +4,7 @@
  * Pass `handleRender` to `<Map onRender>` and `handleMapError` to
  * `<Map onError>`. The province check runs after a render, at most once per
  * READY_CHECK_INTERVAL_MS and always once after the last render, until a
- * province has been drawn; after that, `ready` stays until an error.
+ * province has been drawn; after that, `ready` stays until an error or context loss.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,7 +19,14 @@ import {
 
 export const READY_CHECK_INTERVAL_MS = 200;
 
+export const RECOVERY_TIMEOUT_MS = 8000;
+
 export interface MapStateHandlers {
+  recovery: 'waiting' | 'retry' | null;
+  handleContextLost: () => void;
+  handleContextRestored: () => void;
+  retryMap: () => void;
+  mapKey: number;
   mapState: MapState;
   startupError: 'graphics' | 'map' | null;
   handleRender: (event: { target: RenderedFeatureSource }) => void;
@@ -34,6 +41,9 @@ export function useMapState(styleLoaded: boolean, dataError: boolean): MapStateH
   const [provincesRendered, setProvincesRendered] = useState(false);
   const [startupError, setStartupError] = useState<MapStateHandlers['startupError']>(null);
   const [ownMapError, setOwnMapError] = useState(false);
+  const [recovery, setRecovery] = useState<MapStateHandlers['recovery']>(null);
+  const [mapKey, setMapKey] = useState(0);
+  const contextLost = useRef(false);
   const renderedRef = useRef(false);
   const mapRef = useRef<RenderedFeatureSource | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,8 +55,36 @@ export function useMapState(styleLoaded: boolean, dataError: boolean): MapStateH
     []
   );
 
+  // Keep the original deadline if restoration fires but no usable frame follows.
+  useEffect(() => {
+    if (recovery !== 'waiting') return;
+    const timeout = setTimeout(() => { setRecovery('retry'); }, RECOVERY_TIMEOUT_MS);
+    return () => { clearTimeout(timeout); };
+  }, [recovery]);
+
+  const handleContextLost = useCallback(() => {
+    contextLost.current = true;
+    if (timerRef.current !== null) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    mapRef.current = null;
+    renderedRef.current = false;
+    setProvincesRendered(false);
+    setRecovery('waiting');
+  }, []);
+
+  const handleContextRestored = useCallback(() => {
+    contextLost.current = false;
+  }, []);
+
+  const retryMap = useCallback(() => {
+    handleContextLost();
+    contextLost.current = false;
+    setOwnMapError(false);
+    setMapKey((key) => key + 1);
+  }, [handleContextLost]);
+
   const handleRender = useCallback((event: { target: RenderedFeatureSource }) => {
-    if (renderedRef.current) return;
+    if (contextLost.current || renderedRef.current) return;
     mapRef.current = event.target;
     if (timerRef.current !== null) return;
     timerRef.current = setTimeout(() => {
@@ -56,6 +94,7 @@ export function useMapState(styleLoaded: boolean, dataError: boolean): MapStateH
       if (hasRenderedProvinces(map)) {
         renderedRef.current = true;
         setProvincesRendered(true);
+        setRecovery(null);
       }
     }, READY_CHECK_INTERVAL_MS);
   }, []);
@@ -72,6 +111,11 @@ export function useMapState(styleLoaded: boolean, dataError: boolean): MapStateH
   }, []);
 
   return {
+    recovery,
+    handleContextLost,
+    handleContextRestored,
+    retryMap,
+    mapKey,
     startupError,
     mapState: startupError ? 'error' : deriveMapState({ styleLoaded, provincesRendered, dataError, ownMapError }),
     handleRender,

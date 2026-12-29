@@ -72,6 +72,8 @@
     "population": "Population",
     "unknownEntity": "Inconnu",
     "provinceInfo": "Informations sur la province {{name}}",
+    "recovering": "Restauration de la carte…",
+    "recoveryFailed": "Impossible de restaurer la carte.",
     "webglTitle": "Impossible de démarrer la carte",
     "webglMessage": "La carte interactive nécessite WebGL 2.",
     "webglHint": "Réessayez ou ouvrez le lien dans un navigateur à jour.",
