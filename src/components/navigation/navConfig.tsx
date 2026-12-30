@@ -98,7 +98,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   {
     id: 'search',
     icon: <SearchIcon />,
-    label: 'Search',
+    label: 'Search places',
     action: 'search',
     section: 'top',
   },

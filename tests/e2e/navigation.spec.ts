@@ -27,13 +27,13 @@ test.describe('Navigation', () => {
     test('should render top navigation items', async ({ page }) => {
       await expect(page.getByTestId('nav-item-layers')).toBeVisible();
       await expect(page.getByTestId('nav-item-discover')).toBeVisible();
-      await expect(page.getByTestId('nav-item-random')).toBeVisible();
+      await expect(page.getByTestId('nav-item-random')).toHaveCount(0);
       await expect(page.getByTestId('nav-item-settings')).toBeVisible();
     });
 
     test('should render bottom navigation items', async ({ page }) => {
       await expect(page.getByTestId('nav-item-support')).toBeVisible();
-      await expect(page.getByTestId('nav-item-collections')).toBeVisible();
+      await expect(page.getByTestId('nav-item-collections')).toHaveCount(0);
       await expect(page.getByTestId('nav-item-play')).toBeVisible();
       await expect(page.getByTestId('nav-item-help')).toBeVisible();
       await expect(page.getByTestId('nav-item-logout')).toHaveCount(0);
@@ -89,15 +89,6 @@ test.describe('Navigation', () => {
       const drawer = page.getByTestId('menu-drawer');
       await expect(drawer).toBeVisible();
       await expect(drawer).toContainText('Layers');
-    });
-
-    test('should keep Collections disabled and open no drawer when it is clicked', async ({ page }) => {
-      // Collections is not implemented yet: navConfig.tsx marks it `disabled`
-      const collections = page.getByTestId('nav-item-collections');
-      await expect(collections).toBeDisabled();
-
-      await collections.click({ force: true });
-      await expect(page.getByTestId('menu-drawer')).toBeHidden();
     });
 
     test('should close drawer when close button is clicked', async ({ page }) => {

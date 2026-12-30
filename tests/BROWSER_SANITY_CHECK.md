@@ -17,7 +17,7 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 ## 2. Navigation Sidebar
 
 - [ ] Layers, Search, Settings, Play, Support, and Help nav items are visible and enabled
-- [ ] Discover, Random, and Collections items are visible and disabled; there is no Logout item
+- [ ] Stories opens the story list. Random, Collections and Logout are absent.
 - [ ] Clicking Support (hand + heart icon) opens the "Support Chronas" page: "Head over to Patreon and pledge an amount of your choice! Whatever Chronas is worth to you!", Patreon link + "Become a patron" button (new tab), no benefits list / activation code
 - [ ] Support page: GitHub link; "Contact Us" opens the Info dialog on the Contact tab; Esc / overlay / × close it
 - [ ] Clicking Layers opens the left drawer with layers content
@@ -95,9 +95,9 @@ This checklist replaces the flaky automated E2E tests that were removed due to W
 
 ## 11. Announcement Banner
 
-- [ ] Banner is visible on first load with "Welcome to Chronas" text
-- [ ] Dismiss button hides the banner
-- [ ] GitHub link points to `https://github.com/Chronasorg/chronas-frontend/issues`
+- [ ] On a fresh plain visit, a single hint appears when the map is ready. Click or tap a province without dismissing the hint. The drawer opens on the first attempt.
+- [ ] Dismiss with the keyboard and reload. The banner stays dismissed.
+- [ ] On a shared destination the hint is absent. The GitHub link points to `https://github.com/Chronasorg/chronas-frontend/issues`
 - [ ] No "Classic version" link (old.chronas.org was removed 2026-12-07)
 
 ## 12. Keyboard Accessibility

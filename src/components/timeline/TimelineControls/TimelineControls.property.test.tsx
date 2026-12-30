@@ -422,7 +422,7 @@ describe('TimelineControls Property Tests', () => {
       },
       {
         testId: 'search-button',
-        getExpectedLabel: () => 'Search Epics',
+        getExpectedLabel: () => 'Search events',
       },
       {
         testId: 'autoplay-button',
@@ -672,8 +672,8 @@ describe('TimelineControls Property Tests', () => {
 
             fireEvent.mouseEnter(searchButton);
 
-            // Search button tooltip should always be "Search Epics"
-            expect(tooltip).toHaveTextContent('Search Epics');
+            // Search button tooltip should always be "Search events"
+            expect(tooltip).toHaveTextContent('Search events');
 
             unmount();
           }
@@ -1565,7 +1565,7 @@ describe('TimelineControls Property Tests', () => {
       },
       {
         testId: 'search-button',
-        getExpectedLabel: () => 'Search Epics',
+        getExpectedLabel: () => 'Search events',
         description: 'Search button',
       },
       {
@@ -1672,8 +1672,8 @@ describe('TimelineControls Property Tests', () => {
 
             const searchButton = screen.getByTestId('search-button');
             
-            // Search button aria-label should always be "Search Epics"
-            expect(searchButton).toHaveAttribute('aria-label', 'Search Epics');
+            // Search button aria-label should always be "Search events"
+            expect(searchButton).toHaveAttribute('aria-label', 'Search events');
 
             unmount();
           }

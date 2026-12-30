@@ -36,7 +36,7 @@ const TITLE_KEYS: Record<string, { key: string; fallback: string }> = {
   collections: { key: 'nav.collections', fallback: 'Collections' },
   settings: { key: 'nav.configuration', fallback: 'Configuration' },
   stories: { key: 'nav.storiesTitle', fallback: 'Empire stories' },
-  search: { key: 'nav.search', fallback: 'Search' },
+  search: { key: 'nav.search', fallback: 'Search places' },
 };
 
 /**

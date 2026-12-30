@@ -125,7 +125,7 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
 
   test.describe('US-1.3: Navigation icons', () => {
 
-    test('top section has Layers, Discover, Random, Search, Settings icons', async ({ page }) => {
+    test('top section has Layers, Discover, Search, Settings icons', async ({ page }) => {
       await page.goto(DEV_URL, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="nav-section-top"]', { timeout: 15000 });
 
@@ -133,7 +133,7 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       // Check each expected nav item exists
       await expect(page.getByTestId('nav-item-layers')).toBeVisible();
       await expect(page.getByTestId('nav-item-discover')).toBeVisible();
-      await expect(page.getByTestId('nav-item-random')).toBeVisible();
+      await expect(page.getByTestId('nav-item-random')).toHaveCount(0);
       await expect(page.getByTestId('nav-item-search')).toBeVisible();
       await expect(page.getByTestId('nav-item-settings')).toBeVisible();
 
@@ -143,18 +143,17 @@ test.describe('Unit 1: Visual Parity Fixes', () => {
       expect(ids).toEqual([
         'nav-item-layers',
         'nav-item-discover',
-        'nav-item-random',
         'nav-item-search',
         'nav-item-settings',
       ]);
     });
 
-    test('bottom section has Star, Collections, Play, Help icons and no Logout', async ({ page }) => {
+    test('bottom section has Support, Play, Help icons and no Logout', async ({ page }) => {
       await page.goto(DEV_URL, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-testid="nav-section-bottom"]', { timeout: 15000 });
 
       await expect(page.getByTestId('nav-item-support')).toBeVisible();
-      await expect(page.getByTestId('nav-item-collections')).toBeVisible();
+      await expect(page.getByTestId('nav-item-collections')).toHaveCount(0);
       await expect(page.getByTestId('nav-item-play')).toBeVisible();
       await expect(page.getByTestId('nav-item-help')).toBeVisible();
       await expect(page.getByTestId('nav-item-logout')).toHaveCount(0);

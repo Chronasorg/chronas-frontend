@@ -229,7 +229,7 @@ describe('MenuDrawer', () => {
       expect(drawer).toHaveAttribute('aria-label', 'Layers');
     });
 
-    it('should be labelled "Search" for the search content (issue #24)', () => {
+    it('should be labelled "Search places" for the search content (issue #24)', () => {
       render(
         <MenuDrawer
           isOpen={true}
@@ -239,7 +239,7 @@ describe('MenuDrawer', () => {
       );
 
       const drawer = screen.getByTestId('menu-drawer');
-      expect(drawer).toHaveAttribute('aria-label', 'Search');
+      expect(drawer).toHaveAttribute('aria-label', 'Search places');
       expect(screen.getByTestId('menu-drawer-title')).toHaveTextContent('Search');
     });
 

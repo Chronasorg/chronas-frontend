@@ -488,8 +488,8 @@ test.describe('Timeline Controls', () => {
     await expect(page.getByRole('button', { name: 'Expand timeline' })).toBeVisible();
   });
 
-  test('search epics button is visible', async ({ page }) => {
-    await expect(page.getByRole('button', { name: 'Search epics' })).toBeVisible();
+  test('event search button is visible', async ({ page }) => {
+    await expect(page.getByRole('button', { name: 'Search events' })).toBeVisible();
   });
 
   test('autoplay button is visible', async ({ page }) => {
@@ -508,7 +508,7 @@ test.describe('Announcement Banner', () => {
 
     const banner = page.getByRole('banner');
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText('Welcome to Chronas');
+    await expect(banner.getByText('Click a place or change the year')).toBeVisible();
   });
 
   test('dismiss button hides the banner', async ({ page }) => {
@@ -522,8 +522,8 @@ test.describe('Announcement Banner', () => {
     await expect(banner).not.toBeVisible();
   });
 
-  test('GitHub link has correct href', async ({ page }) => {
-    await page.goto('/');
+  test('a shared visit keeps the GitHub feedback link', async ({ page }) => {
+    await page.goto('/#/?year=1500');
     await waitForMap(page);
 
     const link = page.getByRole('link', { name: 'Let us know on GitHub' });

@@ -219,7 +219,7 @@ export const TimelineControls: React.FC<TimelineControlsProps> = ({
 
       {/* Search Button (Requirement 6.6) */}
       <ControlButton
-        label={t('timeline.searchEpics', 'Search Epics')}
+        label={t('timeline.searchEpics', 'Search events')}
         onClick={onSearchOpen}
         icon={<SearchIcon />}
         testId="search-button"

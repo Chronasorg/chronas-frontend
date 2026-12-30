@@ -264,3 +264,9 @@
     bottom: 48px;
   }
 }
+
+@media (pointer: coarse) {
+  .zoomHint {
+    display: none;
+  }
+}

@@ -48,6 +48,22 @@ function applyThemeToDocument(theme: Theme): void {
 // localStorage key for UI preferences
 const UI_STORAGE_KEY = 'chs_ui_preferences';
 
+// Capture this before main.tsx rewrites legacy links and stores the detail level.
+// That first preference write also makes the next visit a returning one.
+export function isPlainFirstVisit(): boolean {
+  try {
+    const { pathname, search, hash } = window.location;
+    return (
+      pathname === '/' &&
+      search === '' &&
+      (hash === '' || hash === '#/') &&
+      localStorage.getItem(UI_STORAGE_KEY) === null
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The announcement the banner shows. A dismissal is stored with this id and
  * holds for this announcement only: a new announcement gets a new id and shows
@@ -103,6 +119,8 @@ export interface UIState {
   sheetCollapseRequest: number;
   /** Whether the announcement banner is visible */
   bannerVisible: boolean;
+  /** Only for the original page load. Never persisted. */
+  firstVisitHint: boolean;
   /** Whether the info dialog (Welcome/How To/Contact) is open */
   infoDialogOpen: boolean;
   /** Tab the info dialog opens on */
@@ -165,6 +183,7 @@ const defaultState: UIState = {
   rightDrawerSelection: 0,
   sheetCollapseRequest: 0,
   bannerVisible: true,
+  firstVisitHint: isPlainFirstVisit(),
   infoDialogOpen: false,
   infoDialogTab: 'welcome',
   supportDialogOpen: false,
@@ -305,7 +324,7 @@ export const useUIStore = create<UIStore>()(
       },
 
       toggleBanner: () => {
-        set((state) => ({ bannerVisible: !state.bannerVisible }));
+        set((state) => ({ bannerVisible: !state.bannerVisible, firstVisitHint: false }));
       },
 
       openInfoDialog: (tab: InfoDialogTab = 'welcome') => {

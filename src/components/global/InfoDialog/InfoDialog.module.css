@@ -163,11 +163,6 @@
 .welcomeHighlight {
   color: rgb(173, 135, 27);
   font-weight: 800;
-  cursor: pointer;
-}
-
-.welcomeHighlight:hover {
-  opacity: 0.6;
 }
 
 .welcomeLink {

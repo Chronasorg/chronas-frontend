@@ -8,10 +8,8 @@
  * all required navigation items SHALL be present:
  * - Layers icon
  * - Discover icon (compass)
- * - Random icon (dice)
  * - Settings icon
  * - Support icon (hand + heart)
- * - Collections icon
  * - Play icon (gamepad)
  * - Help icon
  * - Logout icon
@@ -44,17 +42,15 @@ const mockUseNavigationStore = useNavigationStore as unknown as ReturnType<typeo
  * These match the production sidebar at https://chronas.org
  * 
  * Production order:
- * Top: Layers, Discover, Random, Search (issue #24), Settings
- * Bottom: Support, Collections, Play, Help (Logout was removed with the login, 2026-11)
+ * Top: Layers, Discover, Search (issue #24), Settings
+ * Bottom: Support, Play, Help (Logout was removed with the login, 2026-11)
  */
 const REQUIRED_NAV_ITEMS = [
   { id: 'layers', label: 'Layers' },
   { id: 'discover', label: 'Stories' },
-  { id: 'random', label: 'Random Article' },
-  { id: 'search', label: 'Search' },
+  { id: 'search', label: 'Search places' },
   { id: 'settings', label: 'Configuration' },
   { id: 'support', label: 'Support Chronas' },
-  { id: 'collections', label: 'Collections' },
   { id: 'play', label: 'Play' },
   { id: 'help', label: 'Help' },
 ] as const;
@@ -137,8 +133,8 @@ describe('Sidebar Property Tests', () => {
      *
      * For any rendered Left_Sidebar in collapsed state, all required navigation items
      * SHALL be present matching production (https://chronas.org):
-     * Top: Layers, Discover, Random, Settings
-     * Bottom: Support, Collections, Play, Help (Logout was removed with the login, 2026-11)
+     * Top: Layers, Discover, Settings
+     * Bottom: Support, Play, Help (Logout was removed with the login, 2026-11)
      */
 
     it('should contain Layers navigation item for any sidebar state', () => {
@@ -181,7 +177,7 @@ describe('Sidebar Property Tests', () => {
       );
     });
 
-    it('should contain Random navigation item for any sidebar state', () => {
+    it('should hide the disabled Random navigation item for any sidebar state', () => {
       fc.assert(
         fc.property(
           sidebarPropsArbitrary,
@@ -191,8 +187,8 @@ describe('Sidebar Property Tests', () => {
             setupMocks(uiState, navState);
             const { unmount } = renderSidebar(props);
 
-            const randomItem = screen.getByTestId('nav-item-random');
-            expect(randomItem).toBeInTheDocument();
+            const randomItem = screen.queryByTestId('nav-item-random');
+            expect(randomItem).not.toBeInTheDocument();
 
             unmount();
           }
@@ -241,7 +237,7 @@ describe('Sidebar Property Tests', () => {
       );
     });
 
-    it('should contain Collections navigation item for any sidebar state', () => {
+    it('should hide the disabled Collections navigation item for any sidebar state', () => {
       fc.assert(
         fc.property(
           sidebarPropsArbitrary,
@@ -251,8 +247,8 @@ describe('Sidebar Property Tests', () => {
             setupMocks(uiState, navState);
             const { unmount } = renderSidebar(props);
 
-            const collectionsItem = screen.getByTestId('nav-item-collections');
-            expect(collectionsItem).toBeInTheDocument();
+            const collectionsItem = screen.queryByTestId('nav-item-collections');
+            expect(collectionsItem).not.toBeInTheDocument();
 
             unmount();
           }
@@ -324,7 +320,7 @@ describe('Sidebar Property Tests', () => {
       );
     });
 
-    it('should have exactly 9 required navigation items for any sidebar state', () => {
+    it('should have exactly 7 required navigation items for any sidebar state', () => {
       fc.assert(
         fc.property(
           sidebarPropsArbitrary,
@@ -345,7 +341,7 @@ describe('Sidebar Property Tests', () => {
             });
 
             expect(foundItems.length).toBe(REQUIRED_NAV_ITEMS.length);
-            expect(foundItems.length).toBe(9);
+            expect(foundItems.length).toBe(7);
 
             unmount();
           }
@@ -455,19 +451,19 @@ describe('Sidebar Property Tests', () => {
             setupMocks(uiState, navState);
             const { container, unmount } = renderSidebar(props);
 
-            // Top section items: layers, discover, random, settings
+            // Top section items: layers, discover, settings
             const topSection = container.querySelector('[aria-label="Primary navigation"]');
             expect(topSection).toBeInTheDocument();
             expect(topSection?.querySelector('[data-testid="nav-item-layers"]')).toBeInTheDocument();
             expect(topSection?.querySelector('[data-testid="nav-item-discover"]')).toBeInTheDocument();
-            expect(topSection?.querySelector('[data-testid="nav-item-random"]')).toBeInTheDocument();
+            expect(topSection?.querySelector('[data-testid="nav-item-random"]')).not.toBeInTheDocument();
             expect(topSection?.querySelector('[data-testid="nav-item-settings"]')).toBeInTheDocument();
 
-            // Bottom section items: support, collections, play, help; no logout
+            // Bottom section items: support, play, help; no logout
             const bottomSection = container.querySelector('[aria-label="Secondary navigation"]');
             expect(bottomSection).toBeInTheDocument();
             expect(bottomSection?.querySelector('[data-testid="nav-item-support"]')).toBeInTheDocument();
-            expect(bottomSection?.querySelector('[data-testid="nav-item-collections"]')).toBeInTheDocument();
+            expect(bottomSection?.querySelector('[data-testid="nav-item-collections"]')).not.toBeInTheDocument();
             expect(bottomSection?.querySelector('[data-testid="nav-item-play"]')).toBeInTheDocument();
             expect(bottomSection?.querySelector('[data-testid="nav-item-help"]')).toBeInTheDocument();
             expect(bottomSection?.querySelector('[data-testid="nav-item-logout"]')).not.toBeInTheDocument();

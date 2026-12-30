@@ -169,7 +169,7 @@ describe('TimelineControls', () => {
       render(<TimelineControls {...defaultProps} />);
       
       const searchButton = screen.getByTestId('search-button');
-      expect(searchButton).toHaveAttribute('aria-label', 'Search Epics');
+      expect(searchButton).toHaveAttribute('aria-label', 'Search events');
     });
 
     it('renders search icon', () => {
@@ -269,7 +269,7 @@ describe('TimelineControls', () => {
       
       // Find the tooltip associated with search button
       const tooltips = screen.getAllByRole('tooltip');
-      const searchTooltip = tooltips.find(t => t.textContent === 'Search Epics');
+      const searchTooltip = tooltips.find(t => t.textContent === 'Search events');
       expect(searchTooltip?.className).toContain('visible');
     });
 
