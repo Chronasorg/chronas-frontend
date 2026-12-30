@@ -41,6 +41,7 @@
     "hint": "Type a placename to find provinces, cities, and historical landmarks. Selecting a result moves the map there.",
     "inView": "In view",
     "acrossHistory": "Across history",
+    "yearScope": "Place names can change over time. The selected year is {{year}}.",
     "empty": "No matches found.",
     "province": "Province",
     "marker": "Marker",

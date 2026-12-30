@@ -458,3 +458,50 @@
 [data-theme='luther'] .resultItem.active .resultIcon {
   color: #d4a84b;
 }
+
+.searchContent .empty {
+  font-size: 13.5px;
+  color: inherit;
+  font-style: normal;
+}
+
+.empty p { margin: 0 0 12px; }
+
+.yearForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.yearForm input,
+.yearForm button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  border-radius: 6px;
+  border: 1px solid #94866b;
+}
+
+.yearForm input {
+  width: 6em;
+  font-size: 16px;
+  background: transparent;
+  color: inherit;
+}
+
+.yearForm button {
+  flex: 1 1 7em;
+  color: white;
+  background: #705222;
+  cursor: pointer;
+}
+
+.yearForm button:hover { background: #563e17; }
+
+.yearForm :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.yearForm button:focus-visible { outline-color: #b38a36; }

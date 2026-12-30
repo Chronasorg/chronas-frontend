@@ -41,6 +41,7 @@
     "hint": "Wpisz nazwę miejsca, aby znaleźć prowincje, miasta i miejsca historyczne. Wybranie wyniku przesuwa tam mapę.",
     "inView": "W bieżącym widoku",
     "acrossHistory": "Na przestrzeni dziejów",
+    "yearScope": "Nazwy miejsc mogą się zmieniać z czasem. Wybrany rok to {{year}}.",
     "empty": "Nie znaleziono wyników.",
     "province": "Prowincja",
     "marker": "Znacznik",

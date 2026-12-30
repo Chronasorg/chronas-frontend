@@ -41,6 +41,7 @@
     "hint": "İlleri, şehirleri ve tarihi yerleri bulmak için bir yer adı yazın. Bir sonuç seçtiğinizde harita oraya gider.",
     "inView": "Görünümde",
     "acrossHistory": "Tarih boyunca",
+    "yearScope": "Yer adları zamanla değişebilir. Seçilen yıl {{year}}.",
     "empty": "Sonuç bulunamadı.",
     "province": "İl",
     "marker": "İşaretçi",

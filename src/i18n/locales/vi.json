@@ -41,6 +41,7 @@
     "hint": "Nhập một địa danh để tìm tỉnh, thành phố và di tích lịch sử. Khi chọn một kết quả, bản đồ sẽ di chuyển đến đó.",
     "inView": "Trong khung nhìn hiện tại",
     "acrossHistory": "Xuyên suốt lịch sử",
+    "yearScope": "Địa danh có thể thay đổi theo thời gian. Năm đang chọn là {{year}}.",
     "empty": "Không tìm thấy kết quả.",
     "province": "Tỉnh",
     "marker": "Điểm đánh dấu",
