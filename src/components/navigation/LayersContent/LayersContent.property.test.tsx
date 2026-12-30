@@ -261,7 +261,7 @@ describe('LayersContent Property Tests', () => {
       );
     });
 
-    it('should contain Area/Label column headers in LayerToggle for any panel state', () => {
+    it('should contain Color/Label column headers in LayerToggle for any panel state', () => {
       fc.assert(
         fc.property(
           layersContentPropsArbitrary,
@@ -273,7 +273,7 @@ describe('LayersContent Property Tests', () => {
             const { unmount } = render(<LayersContent {...props} />);
 
             const layerToggle = screen.getByTestId('layer-toggle');
-            expect(within(layerToggle).getByText('Area')).toBeInTheDocument();
+            expect(within(layerToggle).getByText('Color')).toBeInTheDocument();
             expect(within(layerToggle).getByText('Label')).toBeInTheDocument();
 
             unmount();

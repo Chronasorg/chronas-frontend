@@ -27,7 +27,7 @@
 .layersContent :global(.layerToggle),
 .layersContent [class*='layerToggle'] {
   --color-text-primary: #3a3731 !important;
-  --color-text-secondary: #8a847a !important;
+  --color-text-secondary: #665f52 !important;
   --color-border: rgba(120, 95, 40, 0.18) !important;
   --color-border-strong: rgba(120, 95, 40, 0.45) !important;
   --color-hover-background: rgba(173, 135, 27, 0.06) !important;
@@ -262,6 +262,12 @@
 /* ============================================================
  * Area controls (LayerToggle wrapper)
  * ============================================================ */
+/* Let the colour grid use the full card width instead of the icon indent. */
+.listItemContent:has([role='grid']) {
+  padding-left: 0;
+  margin-inline: -6px;
+}
+
 .areaControls { display: flex; flex-direction: column; gap: 4px; }
 .areaHeader {
   display: flex;
@@ -735,3 +741,11 @@
 [data-theme='luther'] .slider { accent-color: #d4a84b; }
 
 [data-theme='luther'] .suggestionsText p { color: rgba(255, 243, 211, 0.65); }
+
+.faithExample {
+  margin: 6px 4px;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid #ad872d;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
