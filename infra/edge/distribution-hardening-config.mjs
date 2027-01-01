@@ -525,6 +525,44 @@ function viewerRequest(request) {
  * unit tests run the same events through viewer-request.js.
  */
 export const FUNCTION_TESTS = [
+  ...['/atlas', '/atlas/roman-empire-117', '/s/en/ROM-117-v2', '/s/BYZ-1025-v1'].map((uri) => ({
+    name: 'Canonical static path ' + uri,
+    event: viewerRequest({
+      method: 'GET',
+      uri: uri + '/',
+      headers: { ...HOST },
+      querystring: { year: { value: '117' } },
+    }),
+    expected: {
+      response: {
+        statusCode: 301,
+        headers: {
+          location: { value: uri + '.html?year=117' },
+          'cache-control': { value: 'max-age=300' },
+        },
+      },
+    },
+  })),
+  ...['/', '/index.html'].map((uri) => {
+    const headers = { host: { value: 'de.chronas.org' } };
+    return {
+      name: 'German home ' + uri,
+      event: viewerRequest({ method: 'GET', uri, headers }),
+      expected: { request: { method: 'GET', uri: '/index.de.html', headers, querystring: {} } },
+    };
+  }),
+  ...['/atlas/missing.html', '/s/en/missing.html', '/atlas/missing', '/s/en/missing/'].map(
+    (uri) => ({
+      name: 'Unknown static page ' + uri,
+      event: viewerRequest({ method: 'GET', uri, headers: { ...HOST } }),
+      expected: {
+        response: {
+          statusCode: 404,
+          headers: { 'cache-control': { value: 'no-store' }, 'x-robots-tag': { value: 'noindex' } },
+        },
+      },
+    })
+  ),
   {
     name: 'GET of an app path with a query string',
     event: viewerRequest({
