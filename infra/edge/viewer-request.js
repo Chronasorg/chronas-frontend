@@ -30,7 +30,7 @@
  *    (?markersOff -> ?markersOff=). The app reads all of these the same, by
  *    name. The host must be www.chronas.org exactly, in any case: with a port
  *    or a trailing dot the request gets the app on www, as before.
- * 4. The app for every path without a file extension (/, /de/, /a/b): when
+ * 4. Outside /atlas and /s, the app for every extensionless path (/, /de/, /a/b): when
  *    the last path segment has no dot, the request gets /index.html. Files
  *    keep their path, so a missing file gets the error from S3, not the app.
  *    The query string is passed on as it is.
@@ -82,10 +82,14 @@ function handler(event) {
     };
   }
   // The origin cannot distinguish missing objects from denied requests.
-  // Limit the 404 to the static HTML namespaces. Keep old shared links.
+  // Resolve clean aliases only inside the two static namespaces.
+  // Leave legacy extensionless app routes and missing assets alone.
   var uri = request.uri;
+  var alias = app && /^\/(?:atlas|s)(?:\/|$)/.test(uri);
+  if (alias) uri = uri.replace(/\/+$/, '') + '.html';
   if (
-    /^\/(s|atlas)\/.*\.html$/.test(uri) &&
+    (alias || /^\/(s|atlas)\/.*\.html$/.test(uri)) &&
+    uri !== '/atlas.html' &&
     !/^\/s\/(BYZ-1025|KHA-1263)-v1\.html$/.test(uri) &&
     !/^\/s\/(en|de|fr|es|it|pt|nl|pl|sv|ru|el|tr|ar|hi|ja|zh|vi|ca)\/(KHA-12(59|63)|BYZ-10(00|25)|ROM-(117|200)|TUR-(1520|1683)|GLH-1300)-v2\.html$/.test(
       uri
@@ -96,6 +100,16 @@ function handler(event) {
       statusCode: 404,
       statusDescription: 'Not Found',
       headers: { 'cache-control': { value: 'no-store' }, 'x-robots-tag': { value: 'noindex' } },
+    };
+  }
+  if (alias) {
+    return {
+      statusCode: 301,
+      statusDescription: 'Moved Permanently',
+      headers: {
+        location: { value: uri + queryString(request.querystring) },
+        'cache-control': { value: 'max-age=300' },
+      },
     };
   }
   if (
