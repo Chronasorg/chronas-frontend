@@ -382,6 +382,19 @@ describe('static origin request headers', () => {
 });
 
 describe('static discovery pages', () => {
+  it.each(['/atlas', '/atlas/roman-empire-117', '/s/en/ROM-117-v2', '/s/BYZ-1025-v1'])(
+    'redirects the bare alias %s to its HTML file',
+    (uri) => {
+      const result = handler(viewerRequest({ uri, querystring: { year: { value: '117' } } }));
+      expect(result.statusCode).toBe(301);
+      expect(result.headers.location.value).toBe(uri + '.html?year=117');
+    }
+  );
+
+  it('rejects the story namespace without a card', () => {
+    expect(handler(viewerRequest({ uri: '/s' })).statusCode).toBe(404);
+  });
+
   it.each(['GET', 'HEAD'])('rejects unknown HTML for %s without masking the error', (method) => {
     for (const uri of ['/s/de/KHA-9999-v2.html', '/s/unknown.html', '/atlas/unknown-123.html']) {
       const result = handler(viewerRequest({ uri, method }));
