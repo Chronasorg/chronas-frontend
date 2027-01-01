@@ -549,7 +549,7 @@ describe('the function and the plan', () => {
     ]);
     expect(functionPlanLines(none, CODE)).toEqual([
       'DEVELOPMENT: none -> create from viewer-request.js',
-      'LIVE: none -> publish after test-function (5 events)',
+      `LIVE: none -> publish after test-function (${FUNCTION_TESTS.length} events)`,
     ]);
   });
 
@@ -671,7 +671,9 @@ describe('test-function results', () => {
       ComputeUtilization: '12',
       FunctionOutput: JSON.stringify(output),
     });
-  const [appPath, post, range] = FUNCTION_TESTS;
+  const appPath = FUNCTION_TESTS.find(({ event }) => event.request.uri === '/some/spa/path');
+  const post = FUNCTION_TESTS.find(({ event }) => event.request.method === 'POST');
+  const range = FUNCTION_TESTS.find(({ event }) => event.request.headers.range);
 
   it('accepts what the function gives, including the cookies CloudFront adds', () => {
     expect(
