@@ -83,6 +83,11 @@ describe('MapErrorBoundary', () => {
     expect(screen.getByRole('heading', { name: 'Etwas ist schiefgelaufen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Erneut versuchen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Seite neu laden' })).toBeInTheDocument();
+
+    await act(() => i18n.changeLanguage('zh'));
+    expect(screen.getByRole('heading', { name: '出了点问题' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '刷新页面' })).toBeInTheDocument();
     expect(screen.getByText('WebGL2 not supported')).toBeInTheDocument();
   });
 });

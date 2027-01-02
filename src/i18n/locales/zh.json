@@ -131,8 +131,8 @@
     },
     "basemapTypes": {
       "topographic": "地形图",
-      "satellite": "Satellite",
-      "light": "Light",
+      "satellite": "卫星图",
+      "light": "浅色",
       "none": "无"
     },
     "mapLabels": "地图标签",

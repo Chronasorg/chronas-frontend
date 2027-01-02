@@ -61,7 +61,7 @@ export function AtThisTime({
   const setYear = useTimelineStore((s) => s.setYear);
   const stopAutoplay = useTimelineStore((s) => s.stopAutoplay);
   const flyTo = useMapStore((s) => s.flyTo);
-  const locale = useUIStore((s) => s.locale);
+  const locale = useUIStore((s) => s.fallbackLocale ?? s.locale);
   const collapseSheet = useUIStore((s) => s.collapseSheet);
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);

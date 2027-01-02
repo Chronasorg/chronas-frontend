@@ -265,7 +265,7 @@ export function MapView({ className, isBlurred = false }: MapViewProps) {
   const setHoveredMarker = useMapStore((state) => state.setHoveredMarker);
   const getEntityWiki = useMapStore((state) => state.getEntityWiki);
   const theme = useUIStore((state) => state.theme);
-  const locale = useUIStore((state) => state.locale);
+  const locale = useUIStore((state) => state.fallbackLocale ?? state.locale);
   const { t } = useTranslation();
   const openRightDrawer = useUIStore((state) => state.openRightDrawer);
   // Right drawer state for width adjustment

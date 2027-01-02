@@ -24,10 +24,12 @@ const LABEL_NAME_MODE_OPTIONS: LabelNameModeOption[] = [
 const DETAIL_LEVEL_VALUES: DetailLevel[] = ['low', 'medium', 'high'];
 
 export const SettingsContent: React.FC<SettingsContentProps> = ({ onClose: _onClose }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useUIStore((s) => s.theme);
   const setTheme = useUIStore((s) => s.setTheme);
   const locale = useUIStore((s) => s.locale);
+  const languageUnavailable =
+    locale !== 'en' && i18n.language === locale && i18n.resolvedLanguage === 'en';
   const setLocale = useUIStore((s) => s.setLocale);
   const labelNameMode = useMapStore((s) => s.labelNameMode);
   const setLabelNameMode = useMapStore((s) => s.setLabelNameMode);
@@ -115,6 +117,15 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({ onClose: _onCl
             </option>
           ))}
         </select>
+        {languageUnavailable && (
+          // Only the bundled English texts are available. Reload retries the failed import.
+          <div className={styles['caption']} role="status" lang="en">
+            The selected language could not be loaded. Showing English.{' '}
+            <button type="button" className={styles['actionBtn']} onClick={() => window.location.reload()}>
+              {t('errors.refreshPage')}
+            </button>
+          </div>
+        )}
       </div>
 
       <div className={styles['section']}>
