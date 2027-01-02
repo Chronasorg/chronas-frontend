@@ -22,13 +22,27 @@ test.use({ actionTimeout: 15_000 });
 
 async function waitForMap(page: Page): Promise<void> {
   await page.waitForSelector('[data-testid="app-shell"]', { timeout: 30_000 });
-  // Let map tiles and API calls settle
-  await page.waitForTimeout(3_000);
+  await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
+    timeout: 30_000,
+  });
 }
 
 async function openSettings(page: Page): Promise<void> {
   await page.getByTestId('nav-item-settings').click();
   await page.getByTestId('settings-content').waitFor({ state: 'visible', timeout: 5_000 });
+}
+
+// Observe the completed locale transition and a further quiet window, so
+// matching the very first request cannot hide a delayed second base read.
+async function switchAndSettle(page: Page, locale: string): Promise<void> {
+  const names = locale === 'en' ? undefined : page.waitForResponse((response) =>
+    response.url().includes('/metadata?type=g&locale=' + locale + '&') && response.ok()
+  );
+  await page.getByTestId('language-select').selectOption(locale);
+  if (names) await (await names).finished();
+  await expect(page.locator('html')).toHaveAttribute('lang', locale);
+  await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
+  await page.waitForTimeout(1_000);
 }
 
 // ---------------------------------------------------------------------------
@@ -90,7 +104,7 @@ test.describe('Locale metadata loading', () => {
     expect(locReq).toContain('religion_de');
   });
 
-  test('should also re-fetch standard metadata when switching locale', async ({ page }) => {
+  test('loads only names when switching locale on a ready map', async ({ page }) => {
     const metadataRequests: string[] = [];
 
     page.on('request', (request) => {
@@ -107,19 +121,11 @@ test.describe('Locale metadata loading', () => {
 
     // Switch to Spanish
     await openSettings(page);
-    const langSelect = page.getByTestId('language-select');
-    await langSelect.selectOption('es');
-    await page.waitForTimeout(3_000);
-
-    // Should have new requests after locale switch
-    const requestsAfter = metadataRequests.length;
-    expect(requestsAfter).toBeGreaterThan(requestsBefore);
-
-    // Standard metadata request (with provinces, ruler, culture...) should still be made
-    const standardAfterSwitch = metadataRequests
-      .slice(requestsBefore)
-      .filter((u) => u.includes('f=provinces,ruler,culture'));
-    expect(standardAfterSwitch.length).toBeGreaterThan(0);
+    await switchAndSettle(page, 'es');
+    expect(metadataRequests.slice(requestsBefore)).toEqual([
+      expect.stringContaining('locale=es'),
+    ]);
+    await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
   });
 });
 
@@ -241,18 +247,10 @@ test.describe('Locale round-trip', () => {
 
     // Switch to German
     await openSettings(page);
-    const langSelect = page.getByTestId('language-select');
-    await langSelect.selectOption('de');
-    await page.waitForTimeout(3_000);
-
-    const afterDe = metadataRequests.length;
-
-    // Switch back to English
-    await langSelect.selectOption('en');
-    await page.waitForTimeout(3_000);
-
-    // Should have made new metadata requests for English
-    expect(metadataRequests.length).toBeGreaterThan(afterDe);
+    const before = metadataRequests.length;
+    await switchAndSettle(page, 'de');
+    await switchAndSettle(page, 'en');
+    expect(metadataRequests.slice(before)).toEqual([expect.stringContaining('locale=de')]);
 
     // Map should still be visible
     const canvas = page.locator('.maplibregl-canvas');
