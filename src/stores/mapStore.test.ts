@@ -1854,6 +1854,22 @@ describe('entity outline', () => {
         expect(result!.ruler['_Almohad_Caliphate']?.name).toBe('Almohad Caliphate');
       });
 
+      it('ignores a late German response after switching back to English', async () => {
+        let release!: () => void;
+        const delayed = new Promise<void>((resolve) => { release = resolve; });
+        mockGet.mockImplementation((url: string) =>
+          url.includes('locale=de')
+            ? delayed.then(() => localizedDeResponse)
+            : Promise.resolve(standardApiResponse)
+        );
+        const german = useMapStore.getState().loadMetadata('de');
+        await vi.waitFor(() => expect(mockGet).toHaveBeenCalledWith(expect.stringContaining('locale=de')));
+        const english = await useMapStore.getState().loadMetadata('en');
+        release();
+        await german;
+        expect(useMapStore.getState().metadata).toBe(english);
+      });
+
       it('should overlay localized names when locale is non-English', async () => {
         setupMetadataMock(localizedDeResponse);
 

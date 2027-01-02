@@ -1038,6 +1038,8 @@ export function calculateFontSize(area: number): number {
   return LABEL_FONT_SIZE_MIN + (LABEL_FONT_SIZE_MAX - LABEL_FONT_SIZE_MIN) * ratio;
 }
 
+let metadataRequest = 0;
+
 /**
  * Zustand map store
  *
@@ -1763,6 +1765,8 @@ export const useMapStore = create<MapStore>((set, get) => ({
    * @returns Promise that resolves with the metadata or null on error
    */
   loadMetadata: async (locale?: string): Promise<EntityMetadata | null> => {
+    // A previous language may still be fetching names when the next one wins.
+    const request = ++metadataRequest;
     set({ isLoadingMetadata: true });
 
     try {
@@ -1770,6 +1774,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
       // Every part is checked before use (see api/sanitize.ts): a malformed
       // entry or province costs that entry, not the metadata or the map.
       const response = await apiClient.get<unknown>(METADATA.GET_INIT);
+      if (request !== metadataRequest) return null;
       if (!isRecord(response)) {
         throw new Error('metadata: not an object');
       }
@@ -1796,6 +1801,8 @@ export const useMapStore = create<MapStore>((set, get) => ({
           // Localized names are optional — fall back to English
         }
       }
+
+      if (request !== metadataRequest) return null;
 
       // Convert array format to MetadataEntry format
       // Original format: [name, color, wiki?, icon?, parent?]
@@ -1831,6 +1838,7 @@ export const useMapStore = create<MapStore>((set, get) => ({
 
       return metadata;
     } catch (error) {
+      if (request !== metadataRequest) return null;
       // Log error with details
       const axiosError = error as {
         response?: {

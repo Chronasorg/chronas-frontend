@@ -512,7 +512,7 @@ export function StoryPictures({
   // An overlay makes the story under it inert, its Pause too: it ends a play
   const stopStoryPlay = useTimelineStore((s) => s.stopStoryPlay);
   const flyTo = useMapStore((s) => s.flyTo);
-  const locale = useUIStore((s) => s.locale);
+  const locale = useUIStore((s) => s.fallbackLocale ?? s.locale);
   const collapseSheet = useUIStore((s) => s.collapseSheet);
   const isMobile = useIsMobile();
   const headingId = useId();

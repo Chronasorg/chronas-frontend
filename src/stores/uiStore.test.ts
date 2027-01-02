@@ -174,15 +174,34 @@ describe('uiStore', () => {
       });
     });
 
+    it('keeps the existing choice on unrelated writes under a language subdomain', async () => {
+      const location = window.location;
+      localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ state: { locale: 'zh' }, version: 3 }));
+      try {
+        Object.defineProperty(window, 'location', { value: { hostname: 'de.chronas.org' }, writable: true });
+        await useUIStore.persist.rehydrate();
+        expect(useUIStore.getState().locale).toBe('de');
+        useUIStore.getState().setTheme('dark');
+        expect(JSON.parse(localStorage.getItem(UI_STORAGE_KEY)!).state.locale).toBe('zh');
+        useUIStore.getState().setLocale('en');
+        expect(JSON.parse(localStorage.getItem(UI_STORAGE_KEY)!).state.locale).toBe('en');
+      } finally {
+        Object.defineProperty(window, 'location', { value: location, writable: true });
+      }
+    });
+
     it('ends in the language picked last when the file of an earlier choice arrives after it', async () => {
       const { setLocale } = useUIStore.getState();
       // Polish is there already, Japanese is not
       await i18n.loadLanguages(['pl']);
 
+      setLocale('en');
       setLocale('ja'); // waits for its file
+      expect(useUIStore.getState().fallbackLocale).toBe('en');
       setLocale('pl'); // changes at once
 
       expect(useUIStore.getState().locale).toBe('pl');
+      expect(useUIStore.getState().fallbackLocale).toBeUndefined();
       expect(i18n.language).toBe('pl');
 
       // The Japanese file arrives after the later choice and must not replace it

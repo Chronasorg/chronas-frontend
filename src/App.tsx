@@ -36,7 +36,7 @@ function App() {
   const selectedYear = useTimelineStore((state) => state.selectedYear);
   const setYear = useTimelineStore((state) => state.setYear);
   const loadEpicItems = useTimelineStore((state) => state.loadEpicItems);
-  const locale = useUIStore((state) => state.locale);
+  const locale = useUIStore((state) => state.fallbackLocale ?? state.locale);
   const openRightDrawer = useUIStore((state) => state.openRightDrawer);
   const closeRightDrawer = useUIStore((state) => state.closeRightDrawer);
 

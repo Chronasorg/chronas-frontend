@@ -78,6 +78,10 @@ export type DetailLevel = 'low' | 'medium' | 'high';
 export interface UIState {
   theme: Theme;
   locale: string;
+  /** Language actually visible while a requested bundle is pending or unavailable. */
+  fallbackLocale?: string | undefined;
+  /** Saved choice overridden for this visit by a language subdomain. */
+  overriddenLocale?: string | undefined;
   /**
    * Whether the visitor picked `locale` in Settings. Only then is it stored;
    * a language taken from the browser, a language subdomain or a legacy link
@@ -158,6 +162,8 @@ const defaultState: UIState = {
   theme: 'light',
   locale: 'en',
   localeChosen: false,
+  fallbackLocale: undefined,
+  overriddenLocale: undefined,
   sidebarOpen: true,
   isFullscreen: false,
   rightDrawerOpen: false,
@@ -211,6 +217,7 @@ export const useUIStore = create<UIStore>()(
       ...defaultState,
       // The language i18next started with, so both agree when nothing is stored
       locale: initialLocale,
+      fallbackLocale: initialLocale === 'en' ? undefined : i18n.resolvedLanguage ?? 'en',
 
       /**
        * Sets the application theme and applies it to the document element.
@@ -237,8 +244,13 @@ export const useUIStore = create<UIStore>()(
           console.warn(`Invalid locale value: ${String(locale)}, ignoring`);
           return;
         }
+        set({
+          locale,
+          localeChosen: true,
+          overriddenLocale: undefined,
+          fallbackLocale: i18n.resolvedLanguage ?? 'en',
+        });
         void i18n.changeLanguage(locale);
-        set({ locale, localeChosen: true });
       },
 
       /**
@@ -340,7 +352,7 @@ export const useUIStore = create<UIStore>()(
         theme: state.theme,
         // Only a language picked in Settings. Storing a detected one would turn
         // it into a "choice" that the next visit could not tell from a real one.
-        ...(state.localeChosen ? { locale: state.locale } : {}),
+        ...(state.localeChosen ? { locale: state.overriddenLocale ?? state.locale } : {}),
         sidebarOpen: state.sidebarOpen,
         isFullscreen: state.isFullscreen,
         detailLevel: state.detailLevel,
@@ -401,6 +413,7 @@ export const useUIStore = create<UIStore>()(
           // Subdomain locale takes precedence over persisted locale
           const subdomainLocale = getSubdomainLocale();
           const effectiveLocale = subdomainLocale ?? state.locale;
+          state.overriddenLocale = subdomainLocale && state.localeChosen ? state.locale : undefined;
           state.locale = effectiveLocale;
           void i18n.changeLanguage(effectiveLocale);
         }
@@ -408,6 +421,15 @@ export const useUIStore = create<UIStore>()(
     }
   )
 );
+
+i18n.on('languageChanged', (language) => {
+  const resolved = i18n.resolvedLanguage ?? 'en';
+  const state = useUIStore.getState();
+  const fallbackLocale = resolved === language ? undefined : resolved;
+  if (state.locale === language && state.fallbackLocale !== fallbackLocale) {
+    useUIStore.setState({ fallbackLocale });
+  }
+});
 
 // Export the storage key for testing purposes
 export { UI_STORAGE_KEY };
