@@ -528,7 +528,7 @@ export interface MapActions {
    *
    * @returns Promise that resolves with the metadata or null on error
    */
-  loadMetadata: (locale?: string) => Promise<EntityMetadata | null>;
+  loadMetadata: (locale?: string, reuseBase?: boolean) => Promise<EntityMetadata | null>;
 
   /**
    * Gets the color for an entity value from metadata.
@@ -1039,6 +1039,54 @@ export function calculateFontSize(area: number): number {
 }
 
 let metadataRequest = 0;
+// Only a language switch can reuse the current map. Explicit loads still refresh
+// geometry. Replacing the graph invalidates the association automatically.
+const dimensionsByGraph = new WeakMap<AdjacencyGraph, Record<string, unknown>>();
+const TRANSLATION_GRACE_MS = 250;
+
+function buildMetadata(
+  dimensions: Record<string, unknown>,
+  names?: Record<string, Record<string, string>>
+): EntityMetadata {
+  const convert = (key: string) => sanitizeMetadataDimension(dimensions[key], {
+    hasParent: key === 'religion',
+    localizedNames: names?.[key],
+    fallbackColor: FALLBACK_COLOR,
+  });
+  return {
+    ruler: convert('ruler'),
+    culture: convert('culture'),
+    religion: convert('religion'),
+    religionGeneral: convert('religionGeneral'),
+  };
+}
+
+// StrictMode and rapid language changes can overlap before the first map
+// exists. Share only outstanding reads, never settled responses or failures.
+const pendingMetadata = new Map<string, Promise<unknown>>();
+function readMetadata(url: string): Promise<unknown> {
+  const pending = pendingMetadata.get(url);
+  if (pending) return pending;
+  const read = apiClient.get<unknown>(url).finally(() => pendingMetadata.delete(url));
+  pendingMetadata.set(url, read);
+  return read;
+}
+
+async function fetchNames(locale: string) {
+  try {
+    const loc = await readMetadata(METADATA.GET_INIT_LOCALIZED(locale));
+    if (!isRecord(loc)) return undefined;
+    return {
+      ruler: sanitizeLocalizedNames(loc['ruler']),
+      culture: sanitizeLocalizedNames(loc['culture']),
+      religion: sanitizeLocalizedNames(loc['religion']),
+      religionGeneral: sanitizeLocalizedNames(loc['religionGeneral']),
+    };
+  } catch {
+    // Optional, including when the base request fails first.
+    return undefined;
+  }
+}
 
 /**
  * Zustand map store
@@ -1764,78 +1812,54 @@ export const useMapStore = create<MapStore>((set, get) => ({
    *
    * @returns Promise that resolves with the metadata or null on error
    */
-  loadMetadata: async (locale?: string): Promise<EntityMetadata | null> => {
+  loadMetadata: async (locale?: string, reuseBase = false): Promise<EntityMetadata | null> => {
     // A previous language may still be fetching names when the next one wins.
     const request = ++metadataRequest;
     set({ isLoadingMetadata: true });
 
     try {
-      // Fetch combined metadata including provinces GeoJSON and entity colors.
-      // Every part is checked before use (see api/sanitize.ts): a malformed
-      // entry or province costs that entry, not the metadata or the map.
-      const response = await apiClient.get<unknown>(METADATA.GET_INIT);
+      const { adjacencyGraph, provincesGeoJSON } = get();
+      const cached = reuseBase && adjacencyGraph && provincesGeoJSON
+        ? dimensionsByGraph.get(adjacencyGraph)
+        : undefined;
+      const base = cached ?? readMetadata(METADATA.GET_INIT);
+      const names = locale && locale !== 'en' ? fetchNames(locale) : undefined;
+      const data = await base;
       if (request !== metadataRequest) return null;
-      if (!isRecord(response)) {
-        throw new Error('metadata: not an object');
-      }
-      const data = response;
+      if (!isRecord(data)) throw new Error('metadata: not an object');
 
-      // Province shapes, without features that have no usable geometry
-      const provincesData = sanitizeProvincesGeoJSON(data['provinces']);
-
-      // If non-English locale, fetch localized names (API returns plain strings, not arrays)
-      let localizedNames: Record<string, Record<string, string>> | undefined;
-      if (locale && locale !== 'en') {
-        try {
-          const locData = await apiClient.get<unknown>(
-            METADATA.GET_INIT_LOCALIZED(locale)
-          );
-          const loc = isRecord(locData) ? locData : {};
-          localizedNames = {
-            ruler: sanitizeLocalizedNames(loc['ruler']),
-            culture: sanitizeLocalizedNames(loc['culture']),
-            religion: sanitizeLocalizedNames(loc['religion']),
-            religionGeneral: sanitizeLocalizedNames(loc['religionGeneral']),
-          };
-        } catch {
-          // Localized names are optional — fall back to English
-        }
-      }
-
-      if (request !== metadataRequest) return null;
-
-      // Convert array format to MetadataEntry format
-      // Original format: [name, color, wiki?, icon?, parent?]
-      const convertToMetadataEntry = (
-        record: unknown,
-        hasParent = false,
-        locNames?: Record<string, string>
-      ): Record<string, MetadataEntry> =>
-        sanitizeMetadataDimension(record, {
-          hasParent,
-          localizedNames: locNames,
-          fallbackColor: FALLBACK_COLOR,
-        });
-
-      // Build EntityMetadata from the response
-      const metadata: EntityMetadata = {
-        ruler: convertToMetadataEntry(data['ruler'], false, localizedNames?.['ruler']),
-        culture: convertToMetadataEntry(data['culture'], false, localizedNames?.['culture']),
-        religion: convertToMetadataEntry(data['religion'], true, localizedNames?.['religion']),
-        religionGeneral: convertToMetadataEntry(data['religionGeneral'], false, localizedNames?.['religionGeneral']),
+      const provinces = cached ? null : sanitizeProvincesGeoJSON(data['provinces']);
+      const geometry = provinces
+        ? { provincesGeoJSON: provinces, adjacencyGraph: computeAdjacencyGraph(provinces) }
+        : undefined;
+      const dimensions = cached ?? {
+        ruler: data['ruler'],
+        culture: data['culture'],
+        religion: data['religion'],
+        religionGeneral: data['religionGeneral'],
       };
+      if (geometry) dimensionsByGraph.set(geometry.adjacencyGraph, dimensions);
 
-      // Set provinces GeoJSON and compute adjacency graph if available
-      if (provincesData) {
-        const adjacencyGraph = computeAdjacencyGraph(provincesData);
-        set({ provincesGeoJSON: provincesData, adjacencyGraph });
+      // Bound the extra wait only after geometry is ready. A late translation
+      // updates names alone, never remounting provinces or fetching again.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const localized = names && await Promise.race([
+        names,
+        new Promise<undefined>((resolve) => {
+          timer = setTimeout(() => resolve(undefined), TRANSLATION_GRACE_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (request !== metadataRequest) return null;
+      const metadata = buildMetadata(dimensions, localized);
+      set({ ...geometry, metadata, isLoadingMetadata: false });
+      if (names && !localized) {
+        void names.then((late) => {
+          if (late && request === metadataRequest && get().metadata === metadata) {
+            set({ metadata: buildMetadata(dimensions, late) });
+          }
+        });
       }
-
-      set({
-        metadata,
-        isLoadingMetadata: false,
-      });
-
       return metadata;
     } catch (error) {
       if (request !== metadataRequest) return null;

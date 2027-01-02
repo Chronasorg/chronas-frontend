@@ -58,7 +58,7 @@ function App() {
   useEffect(() => {
     if (localeRef.current !== locale) {
       localeRef.current = locale;
-      void loadMetadata(locale);
+      void loadMetadata(locale, true);
     }
   }, [locale, loadMetadata]);
 

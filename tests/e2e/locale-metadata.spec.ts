@@ -22,8 +22,9 @@ test.use({ actionTimeout: 15_000 });
 
 async function waitForMap(page: Page): Promise<void> {
   await page.waitForSelector('[data-testid="app-shell"]', { timeout: 30_000 });
-  // Let map tiles and API calls settle
-  await page.waitForTimeout(3_000);
+  await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready', {
+    timeout: 30_000,
+  });
 }
 
 async function openSettings(page: Page): Promise<void> {
@@ -90,7 +91,7 @@ test.describe('Locale metadata loading', () => {
     expect(locReq).toContain('religion_de');
   });
 
-  test('should also re-fetch standard metadata when switching locale', async ({ page }) => {
+  test('loads only names when switching locale on a ready map', async ({ page }) => {
     const metadataRequests: string[] = [];
 
     page.on('request', (request) => {
@@ -109,17 +110,10 @@ test.describe('Locale metadata loading', () => {
     await openSettings(page);
     const langSelect = page.getByTestId('language-select');
     await langSelect.selectOption('es');
-    await page.waitForTimeout(3_000);
-
-    // Should have new requests after locale switch
-    const requestsAfter = metadataRequests.length;
-    expect(requestsAfter).toBeGreaterThan(requestsBefore);
-
-    // Standard metadata request (with provinces, ruler, culture...) should still be made
-    const standardAfterSwitch = metadataRequests
-      .slice(requestsBefore)
-      .filter((u) => u.includes('f=provinces,ruler,culture'));
-    expect(standardAfterSwitch.length).toBeGreaterThan(0);
+    await expect.poll(() => metadataRequests.slice(requestsBefore)).toEqual([
+      expect.stringContaining('locale=es'),
+    ]);
+    await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
   });
 });
 
@@ -251,8 +245,8 @@ test.describe('Locale round-trip', () => {
     await langSelect.selectOption('en');
     await page.waitForTimeout(3_000);
 
-    // Should have made new metadata requests for English
-    expect(metadataRequests.length).toBeGreaterThan(afterDe);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    expect(metadataRequests).toHaveLength(afterDe);
 
     // Map should still be visible
     const canvas = page.locator('.maplibregl-canvas');

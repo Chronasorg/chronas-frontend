@@ -1854,6 +1854,80 @@ describe('entity outline', () => {
         expect(result!.ruler['_Almohad_Caliphate']?.name).toBe('Almohad Caliphate');
       });
 
+      function pendingResponse() {
+        let resolve!: (value: unknown) => void;
+        let reject!: (error: Error) => void;
+        const promise = new Promise<unknown>((accept, fail) => {
+          resolve = accept;
+          reject = fail;
+        });
+        return { promise, resolve, reject };
+      }
+
+      it('shares pending reads across repeated mounts and a switch before base arrives', async () => {
+        setupMetadataMock(localizedDeResponse);
+        const load = useMapStore.getState().loadMetadata;
+        const first = load('de');
+        const second = load('de');
+        const english = load('en', true);
+        expect(mockGet).toHaveBeenCalledTimes(2);
+        expect(await first).toBeNull();
+        expect(await second).toBeNull();
+        expect((await english)?.ruler['_Almohad_Caliphate']?.name).toBe('Almohad Caliphate');
+      });
+
+      it('starts both reads together and does not wait for names on base failure', async () => {
+        const base = pendingResponse();
+        const names = pendingResponse();
+        mockGet.mockImplementation((url: string) => url.includes('locale=') ? names.promise : base.promise);
+        const load = useMapStore.getState().loadMetadata('de');
+        expect(mockGet).toHaveBeenCalledTimes(2);
+        base.reject(new Error('base unavailable'));
+        expect(await load).toBeNull();
+        expect(useMapStore.getState().isLoadingMetadata).toBe(false);
+        names.reject(new Error('optional request also failed'));
+      });
+
+      it('keeps the graph and current provinces when switching from German to English', async () => {
+        setupMetadataMock(localizedDeResponse);
+        await useMapStore.getState().loadMetadata('de');
+        const { provincesGeoJSON, adjacencyGraph } = useMapStore.getState();
+        expect(adjacencyGraph).not.toBeNull();
+        const english = await useMapStore.getState().loadMetadata('en', true);
+        expect(english?.ruler['_Almohad_Caliphate']?.name).toBe('Almohad Caliphate');
+        expect(mockGet).toHaveBeenCalledTimes(2);
+        expect(useMapStore.getState().provincesGeoJSON).toBe(provincesGeoJSON);
+        expect(useMapStore.getState().adjacencyGraph).toBe(adjacencyGraph);
+        await useMapStore.getState().loadMetadata('en');
+        expect(mockGet).toHaveBeenCalledTimes(3);
+        expect(useMapStore.getState().adjacencyGraph).not.toBe(adjacencyGraph);
+      });
+
+      it.each([true, false])('bounds the wait and applies late names only for the current locale (switch %s)', async (switchLocale) => {
+        vi.useFakeTimers();
+        try {
+          const names = pendingResponse();
+          mockGet.mockImplementation((url: string) =>
+            url.includes('locale=') ? names.promise : Promise.resolve(standardApiResponse)
+          );
+          const german = useMapStore.getState().loadMetadata('de');
+          await vi.advanceTimersByTimeAsync(250);
+          expect((await german)?.ruler['_Almohad_Caliphate']?.name).toBe('Almohad Caliphate');
+          const { adjacencyGraph, provincesGeoJSON, isLoadingMetadata } = useMapStore.getState();
+          expect(isLoadingMetadata).toBe(false);
+          if (switchLocale) await useMapStore.getState().loadMetadata('en', true);
+          names.resolve(localizedDeResponse);
+          await vi.advanceTimersByTimeAsync(0);
+          expect(useMapStore.getState().metadata?.ruler['_Almohad_Caliphate']?.name)
+            .toBe(switchLocale ? 'Almohad Caliphate' : 'Almohaden');
+          expect(useMapStore.getState().adjacencyGraph).toBe(adjacencyGraph);
+          expect(useMapStore.getState().provincesGeoJSON).toBe(provincesGeoJSON);
+          expect(mockGet).toHaveBeenCalledTimes(2);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
       it('ignores a late German response after switching back to English', async () => {
         let release!: () => void;
         const delayed = new Promise<void>((resolve) => { release = resolve; });
