@@ -32,6 +32,19 @@ async function openSettings(page: Page): Promise<void> {
   await page.getByTestId('settings-content').waitFor({ state: 'visible', timeout: 5_000 });
 }
 
+// Observe the completed locale transition and a further quiet window, so
+// matching the very first request cannot hide a delayed second base read.
+async function switchAndSettle(page: Page, locale: string): Promise<void> {
+  const names = locale === 'en' ? undefined : page.waitForResponse((response) =>
+    response.url().includes('/metadata?type=g&locale=' + locale + '&') && response.ok()
+  );
+  await page.getByTestId('language-select').selectOption(locale);
+  if (names) await (await names).finished();
+  await expect(page.locator('html')).toHaveAttribute('lang', locale);
+  await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
+  await page.waitForTimeout(1_000);
+}
+
 // ---------------------------------------------------------------------------
 // 1. Metadata API calls on locale switch
 // ---------------------------------------------------------------------------
@@ -108,9 +121,8 @@ test.describe('Locale metadata loading', () => {
 
     // Switch to Spanish
     await openSettings(page);
-    const langSelect = page.getByTestId('language-select');
-    await langSelect.selectOption('es');
-    await expect.poll(() => metadataRequests.slice(requestsBefore)).toEqual([
+    await switchAndSettle(page, 'es');
+    expect(metadataRequests.slice(requestsBefore)).toEqual([
       expect.stringContaining('locale=es'),
     ]);
     await expect(page.getByTestId('map-container')).toHaveAttribute('data-map-state', 'ready');
@@ -235,18 +247,10 @@ test.describe('Locale round-trip', () => {
 
     // Switch to German
     await openSettings(page);
-    const langSelect = page.getByTestId('language-select');
-    await langSelect.selectOption('de');
-    await page.waitForTimeout(3_000);
-
-    const afterDe = metadataRequests.length;
-
-    // Switch back to English
-    await langSelect.selectOption('en');
-    await page.waitForTimeout(3_000);
-
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    expect(metadataRequests).toHaveLength(afterDe);
+    const before = metadataRequests.length;
+    await switchAndSettle(page, 'de');
+    await switchAndSettle(page, 'en');
+    expect(metadataRequests.slice(before)).toEqual([expect.stringContaining('locale=de')]);
 
     // Map should still be visible
     const canvas = page.locator('.maplibregl-canvas');

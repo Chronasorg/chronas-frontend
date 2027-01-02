@@ -25,10 +25,15 @@ test('a shared map is selectable while translated names are pending', async ({ p
     await page.touchscreen.tap(195, 422);
     await expect(page.getByTestId('right-drawer')).toBeVisible();
     await expect(page).toHaveURL(/type=area&value=%C3%8Ele-de-France/);
+    const drawer = page.getByTestId('right-drawer');
+    await expect(drawer.getByText('Kingdom of France', { exact: true }).first()).toBeVisible();
+    const originalDrawer = await drawer.elementHandle();
     const destination = page.url();
     const translated = page.waitForResponse(/metadata\?type=g&locale=de/);
     releaseNames();
     await (await translated).finished();
+    await expect(drawer.getByText('Königreich Frankreich', { exact: true }).first()).toBeVisible();
+    expect(await originalDrawer.isVisible()).toBe(true);
     await expect(map).toHaveAttribute('data-map-state', 'ready');
     expect(await canvas.isVisible()).toBe(true);
     expect(page.url()).toBe(destination);

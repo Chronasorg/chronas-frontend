@@ -1039,8 +1039,8 @@ export function calculateFontSize(area: number): number {
 }
 
 let metadataRequest = 0;
-// Only a language switch can reuse the current map. Explicit loads still refresh
-// geometry. Replacing the graph invalidates the association automatically.
+// Only a language switch can reuse settled data. Explicit loads start a base
+// read or join an identical pending one. The graph identifies the current map.
 const dimensionsByGraph = new WeakMap<AdjacencyGraph, Record<string, unknown>>();
 const TRANSLATION_GRACE_MS = 250;
 
@@ -1838,7 +1838,6 @@ export const useMapStore = create<MapStore>((set, get) => ({
         religion: data['religion'],
         religionGeneral: data['religionGeneral'],
       };
-      if (geometry) dimensionsByGraph.set(geometry.adjacencyGraph, dimensions);
 
       // Bound the extra wait only after geometry is ready. A late translation
       // updates names alone, never remounting provinces or fetching again.
@@ -1852,6 +1851,10 @@ export const useMapStore = create<MapStore>((set, get) => ({
       clearTimeout(timer);
       if (request !== metadataRequest) return null;
       const metadata = buildMetadata(dimensions, localized);
+      // A refresh without usable provinces retains the current map. Associate
+      // its graph with the new dimensions only once this request has won.
+      const currentGraph = geometry?.adjacencyGraph ?? get().adjacencyGraph;
+      if (currentGraph && !cached) dimensionsByGraph.set(currentGraph, dimensions);
       set({ ...geometry, metadata, isLoadingMetadata: false });
       if (names && !localized) {
         void names.then((late) => {

@@ -1888,6 +1888,25 @@ describe('entity outline', () => {
         names.reject(new Error('optional request also failed'));
       });
 
+      it('retains refreshed dimensions when a reload has unusable provinces', async () => {
+        setupMetadataMock(localizedDeResponse);
+        const load = useMapStore.getState().loadMetadata;
+        await load('en');
+        const { adjacencyGraph, provincesGeoJSON } = useMapStore.getState();
+        mockGet.mockResolvedValueOnce({
+          ...standardApiResponse,
+          provinces: {},
+          ruler: { refreshed: ['New ruler', '#123456'] },
+        });
+        expect((await load('en'))?.ruler['refreshed']?.name).toBe('New ruler');
+        const switched = await load('de', true);
+        expect(switched?.ruler['refreshed']?.name).toBe('New ruler');
+        expect(switched?.ruler['_Almohad_Caliphate']).toBeUndefined();
+        expect(useMapStore.getState().adjacencyGraph).toBe(adjacencyGraph);
+        expect(useMapStore.getState().provincesGeoJSON).toBe(provincesGeoJSON);
+        expect(mockGet).toHaveBeenCalledTimes(3);
+      });
+
       it('keeps the graph and current provinces when switching from German to English', async () => {
         setupMetadataMock(localizedDeResponse);
         await useMapStore.getState().loadMetadata('de');
